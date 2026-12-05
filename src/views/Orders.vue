@@ -944,6 +944,11 @@ const confirmPayment = async () => {
       } else {
         await generatePaymentQRCode(paymentResult.data)
       }
+    } else if (paymentResult.type === -1) {
+      // 免费 / 余额全额抵扣，后端已直接开通
+      message.success('订单已完成')
+      updateLocalOrderStatus(paymentOrderInfo.value.trade_no, 3)
+      loadOrders()
     } else {
       message.error('未知的支付类型，请重试')
     }

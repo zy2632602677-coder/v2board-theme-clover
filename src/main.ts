@@ -8,7 +8,9 @@ import App from './App.vue'
 import router, { initializeAdminRoute } from './router'
 import { useAuthStore } from './stores/auth'
 import { apiClient } from './api/client'
-import { initializeConfig, getLogoConfig } from './utils/configLoader'
+import { initializeConfig, getLogoConfig, isXboardBackend } from './utils/configLoader'
+import { initCrisp } from './utils/crisp'
+import { initSessionNotice } from './utils/sessionNotice'
 import { exposeAppVersion } from './utils/appVersion'
 import { useGlobalI18n } from './i18n'
 
@@ -55,8 +57,10 @@ async function initApp() {
     initializeConfig()
   ])
 
-  // 初始化管理员路由
-  await initializeAdminRoute()
+  // 初始化管理员路由（Xboard 使用原生后台，不初始化）
+  if (!isXboardBackend()) {
+    await initializeAdminRoute()
+  }
 
   // 初始化API客户端baseURL
   // 不使用配置中的真实API URL，始终通过代理访问
@@ -84,6 +88,9 @@ async function initApp() {
     }
   })
   app.use(ToastService)
+  app.config.globalProperties.$isXboard = isXboardBackend()
+  initCrisp()
+  initSessionNotice(router)
 
   // 初始化认证状态
   const authStore = useAuthStore()

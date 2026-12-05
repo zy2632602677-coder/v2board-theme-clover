@@ -230,8 +230,46 @@
                   </div>
                 </div>
 
+                <div v-if="backendConfig?.is_login_email_code" class="text-right -mb-1">
+                  <a
+                    href="#"
+                    tabindex="-1"
+                    class="login-link text-[13px] font-medium"
+                    @click.prevent="loginMode = loginMode === 'password' ? 'code' : 'password'"
+                  >{{ loginMode === 'password' ? '使用邮箱验证码登录' : '使用密码登录' }}</a>
+                </div>
+
+                <!-- 邮箱验证码登录 -->
+                <div v-if="loginMode === 'code'" class="space-y-1.5">
+                  <Label for="login-email-code" class="login-field-label">邮箱验证码</Label>
+                  <div class="flex gap-2">
+                    <div class="login-input-wrap flex-1">
+                      <KeyRound class="login-input-icon" />
+                      <Input
+                        id="login-email-code"
+                        v-model="loginForm.emailCode"
+                        type="text"
+                        maxlength="6"
+                        placeholder="请输入 6 位验证码"
+                        class="login-input login-input-with-icon"
+                        :disabled="isLoading"
+                        @keyup.enter="handleLogin"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      class="login-outline-btn whitespace-nowrap"
+                      :disabled="loginCodeSending || loginCodeCountdown > 0 || !loginForm.email"
+                      @click="sendLoginCode"
+                    >
+                      {{ loginCodeCountdown > 0 ? `${loginCodeCountdown}s` : '获取验证码' }}
+                    </Button>
+                  </div>
+                </div>
+
                 <!-- 密码输入 -->
-                <div class="space-y-1.5">
+                <div v-if="loginMode === 'password'" class="space-y-1.5">
                   <div class="flex items-center justify-between">
                     <Label for="password" class="login-field-label">{{ tString('auth.loginForm.passwordLabel') }}</Label>
                     <a
@@ -1335,9 +1373,10 @@ const forgotForm = reactive({
 
 // 后端配置
 const backendConfig = ref({
-  email_whitelist_suffix: ['@gmail.com', '@qq.com', '@163.com', '@outlook.com'] as string[] | null, // 默认显示邮箱后缀选择器，避免延迟
-  is_email_verify: true, // 默认显示邮箱验证码框，避免延迟
-  is_invite_force: false
+  email_whitelist_suffix: null as string[] | null,
+  is_email_verify: false,
+  is_invite_force: false,
+  is_login_email_code: false
 })
 
 // 注册邮箱验证码相关
@@ -1415,6 +1454,7 @@ const sendRegisterEmailCode = async () => {
     }, 1000)
 
   } catch (error: any) {
+    if (error?.code === 'CAPTCHA_CANCELLED') return
     console.error('发送注册验证码失败:', error)
     showError(extractBackendErrorMessage(error, '发送验证码失败，请稍后重试'))
   } finally {
@@ -1454,6 +1494,7 @@ const sendForgotEmailCode = async () => {
     }, 1000)
 
   } catch (error: any) {
+    if (error?.code === 'CAPTCHA_CANCELLED') return
     console.error('发送忘记密码验证码失败:', error)
     forgotMessage.error(extractBackendErrorMessage(error, '发送验证码失败，请稍后重试'))
   } finally {
@@ -1525,6 +1566,7 @@ const handleForgotPassword = async () => {
     }, 1500)
 
   } catch (error: any) {
+    if (error?.code === 'CAPTCHA_CANCELLED') return
     console.error('重置密码失败:', error)
     forgotMessage.error(extractBackendErrorMessage(error, '重置密码失败，请稍后重试'))
   } finally {
@@ -1547,8 +1589,56 @@ const rememberedEmail = readRememberedEmail()
 const loginForm = reactive({
   email: rememberedEmail,
   password: '',
+  emailCode: '',
   remember: Boolean(rememberedEmail)
 })
+
+// 登录方式：密码 / 邮箱验证码
+const loginMode = ref<'password' | 'code'>('password')
+const loginCodeSending = ref(false)
+const loginCodeCountdown = ref(0)
+
+const sendLoginCode = async () => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailRegex.test(loginForm.email)) {
+    showError('请输入有效的邮箱地址')
+    return
+  }
+  try {
+    loginCodeSending.value = true
+    await apiClient.sendLoginEmailCode(loginForm.email.trim())
+    showSuccess('验证码已发送到您的邮箱')
+    loginCodeCountdown.value = 60
+    const timer = setInterval(() => {
+      loginCodeCountdown.value--
+      if (loginCodeCountdown.value <= 0) clearInterval(timer)
+    }, 1000)
+  } catch (error: any) {
+    if (error?.code === 'CAPTCHA_CANCELLED') return
+    showError(extractBackendErrorMessage(error, '发送验证码失败，请稍后重试'))
+  } finally {
+    loginCodeSending.value = false
+  }
+}
+
+const handleCodeLogin = async () => {
+  if (!loginForm.email || !/^\d{6}$/.test(loginForm.emailCode.trim())) {
+    showError('请填写邮箱并输入 6 位验证码')
+    return
+  }
+  isLoading.value = true
+  try {
+    const data = await apiClient.loginWithEmailCode(loginForm.email.trim(), loginForm.emailCode.trim())
+    await authStore.setAuthData(data, loginForm.remember)
+    showSuccess('登录成功！正在跳转...')
+    setTimeout(() => router.push('/dashboard'), 800)
+  } catch (error: any) {
+    if (error?.code === 'CAPTCHA_CANCELLED') return
+    showError(extractBackendErrorMessage(error, '登录失败，请检查验证码'))
+  } finally {
+    isLoading.value = false
+  }
+}
 
 const registerForm = reactive({
   email: '',
@@ -1563,6 +1653,9 @@ const registerForm = reactive({
 
 // 登录处理
 const handleLogin = async () => {
+  if (loginMode.value === 'code') {
+    return handleCodeLogin()
+  }
   if (!loginForm.email || !loginForm.password) {
     showError('请填写完整的登录信息')
     return
@@ -1625,6 +1718,7 @@ const handleLogin = async () => {
     }, 1000)
 
   } catch (error: any) {
+    if (error?.code === 'CAPTCHA_CANCELLED') return
     console.error('登录失败:', error)
     if (captchaConfig.value.login.hasAny && loginCaptchaRef.value) {
       loginCaptchaRef.value.reset()
@@ -1776,6 +1870,7 @@ const handleRegister = async () => {
     }
 
   } catch (error: any) {
+    if (error?.code === 'CAPTCHA_CANCELLED') return
     console.error('注册失败:', error)
 
     // 重置验证码
@@ -1800,9 +1895,12 @@ const loadBackendConfig = async () => {
     applyBackendCaptchaConfig(configData)
 
     backendConfig.value = {
-      email_whitelist_suffix: configData.email_whitelist_suffix || null,
-      is_email_verify: configData.is_email_verify || false,
-      is_invite_force: configData.is_invite_force || false
+      email_whitelist_suffix: Array.isArray(configData.email_whitelist_suffix) && configData.email_whitelist_suffix.length > 0
+        ? configData.email_whitelist_suffix
+        : null,
+      is_email_verify: Boolean(configData.is_email_verify),
+      is_invite_force: Boolean(configData.is_invite_force),
+      is_login_email_code: Boolean(configData.is_login_email_code)
     }
 
     // 加载服务条款配置（优先顶层 TERMS_OF_SERVICE，向后兼容旧位置）
@@ -1816,11 +1914,6 @@ const loadBackendConfig = async () => {
         title: windowConfig.TITLE || '服务条款',
         content: windowConfig.CONTENT
       }
-    }
-
-    // 临时测试：如果后端没有返回邮箱白名单，我们设置一个测试用的
-    if (!backendConfig.value.email_whitelist_suffix) {
-      backendConfig.value.email_whitelist_suffix = ['@gmail.com', '@qq.com', '@163.com', '@outlook.com']
     }
 
     // 确保所有后缀都包含@符号
@@ -1839,22 +1932,37 @@ const loadBackendConfig = async () => {
     console.log('服务条款配置:', termsConfig.value)
   } catch (error) {
     console.error('获取后端配置失败:', error)
-    // 设置测试数据以便开发调试
-    backendConfig.value = {
-      email_whitelist_suffix: ['@gmail.com', '@qq.com', '@163.com', '@outlook.com'],
-      is_email_verify: true,
-      is_invite_force: false
-    }
-    registerForm.emailSuffix = '@gmail.com'
-    console.log('使用测试配置:', backendConfig.value)
   }
 }
 
 // 初始化
+// 快速登录链接 ?verify=xxx
+const tryTokenLogin = async () => {
+  const raw = route.query.verify
+  const verify = Array.isArray(raw) ? raw[0] : raw
+  if (!verify || typeof verify !== 'string') return
+  try {
+    isLoading.value = true
+    const data = await apiClient.token2Login(verify)
+    await authStore.setAuthData(data, true)
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : 'dashboard'
+    router.replace('/' + redirect.replace(/^\/+/, ''))
+  } catch (error: any) {
+    showError(extractBackendErrorMessage(error, '快速登录链接已失效，请重新登录'))
+  } finally {
+    isLoading.value = false
+  }
+}
 onMounted(async () => {
   console.log('开始获取后端配置...')
   await loadBackendConfig()
   console.log('配置获取完成，当前配置:', backendConfig.value)
+
+  // 邀请链接访问统计
+  const inviteFromUrl = readRouteInviteCode()
+  if (inviteFromUrl) apiClient.reportInvitePv(inviteFromUrl)
+
+  tryTokenLogin()
 
   // 初始化弹窗
   initializePopup()

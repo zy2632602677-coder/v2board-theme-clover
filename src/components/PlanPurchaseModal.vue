@@ -492,7 +492,11 @@ const applyCoupon = async () => {
   couponLoading.value = true
   couponError.value = ''
   try {
-    const result = await apiClient.checkCoupon(code, props.plan.id)
+    const result = await apiClient.checkCoupon(
+      code,
+      props.plan.id,
+      selectedPeriod.value ? periodCycleMap[selectedPeriod.value] : undefined
+    )
     couponInfo.value = result
     couponApplied.value = true
   } catch (error: any) {

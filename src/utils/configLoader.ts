@@ -363,7 +363,7 @@ export interface NormalizedContactInfo {
 export function getBackendType(config?: AppConfig | null): BackendType {
   const source = config || (typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG : null)
   const raw = String(source?.BACKEND_TYPE || '').trim().toLowerCase()
-  return raw === 'xboard' ? 'xboard' : 'v2board'
+  return raw.includes('xboard') ? 'xboard' : 'v2board'
 }
 
 /**

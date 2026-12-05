@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAdminAuthStore } from '@/stores/adminAuth'
-import { getAdminPath, getLogoConfig } from '@/utils/configLoader'
+import { getAdminPath, getLogoConfig, isXboardBackend } from '@/utils/configLoader'
 import { toast } from '@/composables/useToast'
 
 // 路由配置
@@ -336,10 +336,10 @@ const router = createRouter({
 router.beforeEach(async (to, _from, next) => {
   // 向后兼容历史已分享的 Hash 邀请链接（如 /#/register?code=xxx）
   if (to.path === '/' && to.hash) {
-    const legacyRegisterMatch = to.hash.match(/^#\/register(?:\?(.*))?$/i)
+    const legacyRegisterMatch = to.hash.match(/^#\/(register|login)(?:\?(.*))?$/i)
     if (legacyRegisterMatch) {
-      const searchParams = new URLSearchParams(legacyRegisterMatch[1] || '')
-      const query: Record<string, string> = { tab: 'register' }
+      const searchParams = new URLSearchParams(legacyRegisterMatch[2] || '')
+      const query: Record<string, string> = legacyRegisterMatch[1].toLowerCase() === 'register' ? { tab: 'register' } : {}
       searchParams.forEach((value, key) => {
         query[key] = value
       })
@@ -350,6 +350,12 @@ router.beforeEach(async (to, _from, next) => {
 
   const authStore = useAuthStore()
   const adminAuthStore = useAdminAuthStore()
+
+  // Xboard 后端使用原生管理后台，Clover 内置（V2Board 接口）管理端不可用
+  if (isXboardBackend() && to.path.startsWith('/admin')) {
+    next('/')
+    return
+  }
 
   // 设置页面标题
   if (to.meta.title) {

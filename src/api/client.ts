@@ -1,6 +1,8 @@
 import axios, { type AxiosInstance, type AxiosResponse } from 'axios'
 import { normalizeApiError } from '@/utils/apiError'
 import { getBackendType, type BackendType } from '@/utils/configLoader'
+import { resolveCaptchaConfig } from '@/utils/captchaConfig'
+import { resolvePurposeFromUrl, attachCaptchaHeaders } from '@/utils/imageCaptchaChallenge'
 
 // API响应类型
 export interface ApiResponse<T = any> {
@@ -206,6 +208,13 @@ export interface Plan {
 
 // 订阅信息类型
 export interface SubscribeInfo {
+  subscribe_expire?: {
+    mode?: 'first_use' | 'reusable' | string
+    minutes?: number
+    expires_at?: number
+    single_use?: boolean
+    [key: string]: any
+  }
   plan: Plan | null
   subscribe_url: string
   subscribe_urls?: string[]
@@ -526,7 +535,17 @@ class ApiClient {
   private setupInterceptors() {
     // 请求拦截器
     this.instance.interceptors.request.use(
-      (config) => {
+      async (config) => {
+        // Xboard 自研本地验证码：登录/注册/找回/发验证码等 Passport POST 自动弹出挑战
+        const purpose = resolvePurposeFromUrl(String(config.url || ''), String(config.method || 'get'))
+        if (purpose && resolveCaptchaConfig().SERVICE === 'image') {
+          const ok = await attachCaptchaHeaders(config, purpose)
+          if (!ok) {
+            const err: any = new Error('已取消安全验证')
+            err.code = 'CAPTCHA_CANCELLED'
+            throw err
+          }
+        }
         return config
       },
       (error) => {
@@ -675,7 +694,7 @@ class ApiClient {
 
   // 获取订单详情
   async getOrder(tradeNo: string): Promise<any> {
-    const response = await this.instance.get<ApiResponse>(`/api/v1/user/order/details?trade_no=${tradeNo}`)
+    const response = await this.instance.get<ApiResponse>(`/api/v1/user/order/detail?trade_no=${tradeNo}`)
     return response.data.data
   }
 
@@ -710,10 +729,13 @@ class ApiClient {
   }
 
   // 验证优惠券
-  async checkCoupon(code: string, planId?: number): Promise<CouponCheckResponse> {
+  async checkCoupon(code: string, planId?: number, period?: string): Promise<CouponCheckResponse> {
     const data: any = { code }
     if (planId) {
       data.plan_id = planId
+    }
+    if (period) {
+      data.period = period
     }
     const response = await this.instance.post<ApiResponse<CouponCheckResponse>>('/api/v1/user/coupon/check', data)
     return response.data.data!
@@ -741,7 +763,7 @@ class ApiClient {
     const response = await this.instance.get<ApiResponse<Notice[]>>(`/api/v1/user/notice/fetch?current=${current}&pageSize=${pageSize}`)
     return {
       data: response.data.data || [],
-      total: 0
+      total: Number((response.data as any).total) || 0
     }
   }
 
@@ -938,6 +960,43 @@ class ApiClient {
       console.error('获取文档详情失败:', error)
       throw error
     }
+  }
+
+  // 邮箱验证码登录（Xboard）
+  async sendLoginEmailCode(email: string): Promise<any> {
+    const response = await this.instance.post('/api/v1/passport/auth/sendLoginEmailCode', { email })
+    return response.data
+  }
+
+  async loginWithEmailCode(email: string, emailCode: string): Promise<LoginResponse> {
+    const response = await this.instance.post<ApiResponse<LoginResponse>>('/api/v1/passport/auth/loginWithEmailCode', {
+      email,
+      email_code: emailCode
+    })
+    return response.data.data!
+  }
+
+  // 快速登录令牌换登录态（?verify=xxx）
+  async token2Login(verify: string): Promise<LoginResponse> {
+    const response = await this.instance.get<ApiResponse<LoginResponse>>('/api/v1/passport/auth/token2Login', {
+      params: { verify }
+    })
+    return response.data.data!
+  }
+
+  // 邀请码访问统计
+  async reportInvitePv(inviteCode: string): Promise<void> {
+    await this.instance.post('/api/v1/passport/comm/pv', { invite_code: inviteCode }).catch(() => undefined)
+  }
+
+  // 会话公告（Xboard SessionNotice）
+  async getSessionNotices(session: string): Promise<any[]> {
+    const response = await this.instance.get<ApiResponse<any[]>>('/api/v1/session-notice/current', { params: { session } })
+    return Array.isArray(response.data.data) ? response.data.data : []
+  }
+
+  async ackSessionNotice(id: number, session: string): Promise<void> {
+    await this.instance.post('/api/v1/session-notice/ack', { id, session }).catch(() => undefined)
   }
 
   // 登录相关接口

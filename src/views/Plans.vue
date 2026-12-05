@@ -657,6 +657,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
 import { apiClient, type Plan } from '@/api/client'
 import QRCode from 'qrcode'
+import { isXboardBackend } from '@/utils/configLoader'
 
 const { tString } = useGlobalI18n()
 
@@ -977,6 +978,8 @@ const loadPlans = async () => {
 
 // 检查套餐购买状态（仅对有购买限制的套餐）
 const checkPlansPurchaseStatus = async () => {
+  // Xboard 无限购探测接口，跳过以避免大量 404
+  if (isXboardBackend()) return
   if (!authStore.isAuthenticated || checkingPurchaseStatus.value) return
 
   try {
@@ -1011,7 +1014,10 @@ const isCurrentPlan = (plan: Plan) => {
 
 // 判断套餐是否已售罄（与V2Board原版逻辑一致）
 const isSoldOut = (plan: Plan) => {
-  return plan.capacity_limit !== null && plan.capacity_limit <= 0
+  const cap: any = plan.capacity_limit
+  // Xboard 售罄时 capacity_limit 返回文字（如 "Sold out"），且可能 sell=false
+  if (typeof cap === 'string' || (plan as any).sell === false) return true
+  return cap !== null && cap <= 0
 }
 
 // 判断套餐是否即将售罄（与V2Board原版逻辑一致）

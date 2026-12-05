@@ -262,7 +262,7 @@
               </div>
 
               <!-- 自动续费开关 -->
-              <div class="user-subscription-item auto-renewal-item" v-if="subscribeInfo?.plan">
+              <div class="user-subscription-item auto-renewal-item" v-if="subscribeInfo?.plan && !$isXboard">
                 <div class="sub-item-head">
                   <span class="subscription-label">{{ tString('app.dashboard.autoRenewal') }}</span>
                 </div>
@@ -858,8 +858,11 @@
     :mode="modalMode as 'normal' | 'manual'"
     :manual-instructions="manualInstructions"
     :client-icon="getClientIcon(currentSubscriptionType)"
+    :subscribe-expire="subscribeInfo?.subscribe_expire"
+    :refreshing="subscriptionLoading"
     @copy="handleCopySubscription"
     @import="handleImportToClient"
+    @refresh="refreshCurrentSubscriptionUrl"
   />
 
   <!-- 通知详情模态框 -->
@@ -2444,8 +2447,23 @@ const openClientAppHandler = (app: any) => {
   downloadClientApp(app)
 }
 
+// 刷新订阅链接并同步弹窗内展示的 URL（适配 Xboard SubscribeExpire 限时/单次 grant）
+const refreshCurrentSubscriptionUrl = async () => {
+  try {
+    subscriptionLoading.value = true
+    subscribeInfo.value = await apiClient.getSubscribe()
+    if (currentSubscriptionType.value) {
+      currentSubscriptionUrl.value = getSubscriptionUrlByType(currentSubscriptionType.value)
+    }
+  } catch (error: any) {
+    message.error(error?.response?.data?.message || '刷新订阅链接失败')
+  } finally {
+    subscriptionLoading.value = false
+  }
+}
+
 // 打开订阅链接模态框
-const openSubscriptionModal = (type: string) => {
+const openSubscriptionModal = async (type: string) => {
   if (!subscribeInfo.value?.subscribe_url) {
     message.error('订阅链接不可用')
     return
@@ -2458,6 +2476,11 @@ const openSubscriptionModal = (type: string) => {
   modalMode.value = 'normal'  // 重置为普通模式
   manualInstructions.value = ''  // 清空手动指导
   showSubscriptionModal.value = true
+
+  // Xboard SubscribeExpire 模式下每次打开弹窗即时刷新 grant 令牌，确保链接处于最新有效期
+  if (isXboard.value) {
+    refreshCurrentSubscriptionUrl()
+  }
 }
 
 // 根据类型获取订阅链接

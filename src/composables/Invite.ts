@@ -129,29 +129,9 @@ export function useInvite() {
       }
     } catch (error: any) {
       console.error('加载邀请数据失败:', error)
-
-      // 如果API失败，使用模拟数据进行演示
-      inviteCodes.value = [{
-        id: 1,
-        user_id: 1,
-        code: 'DEMO123',
-        status: 0,
-        pv: 0,
-        created_at: Date.now() / 1000,
-        updated_at: Date.now() / 1000
-      }]
-
-      inviteStats.value = {
-        total_users: 15,
-        valid_users: 12,
-        commission_balance: 150000, // 1500.00元 - 测试绿色显示
-        total_commission: 256000    // 2560.00元
-      }
-
-      // 只在开发环境显示API错误提示
-      if (process.env.NODE_ENV === 'development') {
-        message.warning('邀请API暂未实现，显示模拟数据')
-      }
+      inviteCodes.value = []
+      inviteStats.value = {}
+      message.error(error?.response?.data?.message || '加载邀请数据失败，请稍后重试')
     }
   }
 
@@ -167,36 +147,7 @@ export function useInvite() {
       inviteRecords.value = Array.isArray(records) ? records : []
     } catch (error: any) {
       console.error('加载邀请记录失败:', error)
-
-      // 如果API失败，提供模拟数据用于演示
-      inviteRecords.value = [
-        {
-          id: 1,
-          email: 'user1@example.com',
-          status: 2,
-          commission_amount: 1500, // 15.00元
-          created_at: Date.now() / 1000 - 3600
-        },
-        {
-          id: 2,
-          email: 'user2@example.com',
-          status: 1,
-          commission_amount: 0,
-          created_at: Date.now() / 1000 - 7200
-        },
-        {
-          id: 3,
-          email: 'user3@example.com',
-          status: 0,
-          commission_amount: 0,
-          created_at: Date.now() / 1000 - 10800
-        }
-      ]
-
-      // 只在开发环境显示API错误提示
-      if (process.env.NODE_ENV === 'development') {
-        message.warning('邀请记录API暂未实现，显示模拟数据')
-      }
+      inviteRecords.value = []
     } finally {
       loading.value = false
     }
@@ -578,10 +529,9 @@ export function useInvite() {
     }
   }
 
-  // 初始化
+  // 初始化（loadInviteStats 与 loadInviteCodes 请求同一接口，避免重复请求）
   const initInvite = () => {
     loadInviteStats()
-    loadInviteCodes()
     loadInviteRecords()
   }
 

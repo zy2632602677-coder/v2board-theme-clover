@@ -705,9 +705,11 @@ const applyCoupon = async () => {
 
   couponLoading.value = true
   try {
-    const response = await apiClient.checkCoupon(couponCode.value.trim())
+    const response = await apiClient.checkCoupon(couponCode.value.trim(), selectedPlan.value?.id, selectedPeriod.value ? `${selectedPeriod.value}_price` : undefined)
     couponInfo.value = response
-    couponDiscount.value = response.value || 0
+    couponDiscount.value = response.type === 2
+      ? Math.round(getSelectedPrice() * (response.value || 0) / 100)
+      : (response.value || 0)
     couponApplied.value = true
     message.success('优惠券应用成功')
   } catch (error: any) {
@@ -828,6 +830,10 @@ const processPayment = async (tradeNo: string, method: any) => {
         // 桌面端生成二维码
         await generatePaymentQRCode(paymentResult.data)
       }
+    } else if (paymentResult.type === -1) {
+      message.success('订单已完成，套餐已激活')
+      showPaymentMethodModal.value = false
+      await authStore.fetchUserInfo()
     } else {
       message.error('未知的支付类型，请重试')
     }

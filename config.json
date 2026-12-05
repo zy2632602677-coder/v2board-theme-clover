@@ -180,5 +180,10 @@
 
     // 是否在Servers页面显示地址列（桌面端表格和移动端列表）
     "SERVERS_SHOW_ADDRESS_COLUMN": false
+  },
+
+  // Crisp 在线客服配置（填入 Website ID 后自动加载）
+  "CRISP": {
+    "WEBSITE_ID": ""
   }
 }

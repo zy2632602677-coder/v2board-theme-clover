@@ -16,6 +16,20 @@
 
       <!-- 对话框内容 -->
       <div class="dialog-content">
+        <!-- Xboard SubscribeExpire 限时/单次订阅提示 -->
+        <div v-if="expireMeta" class="expire-notice">
+          <div class="expire-notice-row">
+            <span class="expire-badge">{{ expireMeta.single_use ? '单次有效' : '限时链接' }}</span>
+            <span class="expire-countdown">{{ expireStatusText }}</span>
+            <button type="button" class="expire-refresh-btn" :disabled="refreshing" @click="emit('refresh')">
+              {{ refreshing ? '刷新中…' : '换新链接' }}
+            </button>
+          </div>
+          <p class="expire-desc">
+            {{ expireMeta.single_use ? '链接用过一次即失效，如需再次导入请点击「换新链接」。' : '请在有效期内完成客户端导入或复制。' }}
+          </p>
+        </div>
+
         <!-- 普通模式内容 -->
         <div v-if="mode === 'normal'">
           <!-- 复制订阅链接按钮 -->
@@ -101,10 +115,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick, onMounted, Teleport } from 'vue'
+import { ref, watch, nextTick, onMounted, onUnmounted, computed, Teleport } from 'vue'
 import QRCode from 'qrcode'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
+import type { SubscribeInfo } from '@/api/client'
 
 const { tString } = useGlobalI18n()
 
@@ -119,6 +134,8 @@ interface Props {
   mode?: 'normal' | 'manual'
   manualInstructions?: string
   clientIcon?: string
+  subscribeExpire?: SubscribeInfo['subscribe_expire']
+  refreshing?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -127,7 +144,8 @@ const props = withDefaults(defineProps<Props>(), {
   maskClosable: true,
   mode: 'normal',
   manualInstructions: '',
-  clientIcon: ''
+  clientIcon: '',
+  refreshing: false
 })
 
 // Emits定义
@@ -135,7 +153,27 @@ const emit = defineEmits<{
   'update:show': [value: boolean]
   'copy': [url: string]
   'import': [client: any, url: string]
+  'refresh': []
 }>()
+
+// SubscribeExpire 倒计时状态
+const nowSec = ref(Math.floor(Date.now() / 1000))
+let expireTimer: ReturnType<typeof setInterval> | null = null
+
+const expireMeta = computed(() => {
+  const m = props.subscribeExpire
+  return m && m.expires_at ? m : null
+})
+
+const expireStatusText = computed(() => {
+  if (!expireMeta.value?.expires_at) return ''
+  const rem = Math.max(0, Number(expireMeta.value.expires_at) - nowSec.value)
+  if (rem <= 0) return '链接已过期，请点击换新'
+  if (rem >= 3600) return `约 ${Math.round(rem / 3600)} 小时后失效`
+  const mm = String(Math.floor(rem / 60)).padStart(2, '0')
+  const ss = String(rem % 60).padStart(2, '0')
+  return `剩余 ${mm}:${ss}`
+})
 
 // 响应式数据
 const qrcodeCanvas = ref<HTMLCanvasElement>()
@@ -190,12 +228,19 @@ const importToClient = (client: any) => {
 
 // 监听显示状态变化
 watch(() => props.show, (newShow) => {
+  if (expireTimer) { clearInterval(expireTimer); expireTimer = null }
   if (newShow) {
+    nowSec.value = Math.floor(Date.now() / 1000)
+    expireTimer = setInterval(() => { nowSec.value = Math.floor(Date.now() / 1000) }, 1000)
     nextTick(() => {
       generateQRCode()
     })
   }
 }, { immediate: true })
+
+onUnmounted(() => {
+  if (expireTimer) clearInterval(expireTimer)
+})
 
 // 组件挂载时生成二维码
 onMounted(() => {
@@ -352,6 +397,60 @@ onMounted(() => {
   padding: 24px;
   max-height: 60vh;
   overflow-y: auto;
+}
+
+.expire-notice {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(102, 201, 179, 0.1);
+  border: 1px solid rgba(102, 201, 179, 0.28);
+}
+
+.expire-notice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.expire-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #43b39c;
+  color: #fff;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.expire-countdown {
+  flex: 1;
+  color: #1f6b5b;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.expire-refresh-btn {
+  border: 1px solid rgba(67, 179, 156, 0.45);
+  background: #fff;
+  color: #1f8a75;
+  border-radius: 8px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.expire-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.expire-desc {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.4;
 }
 
 /* 复制订阅链接区域 */

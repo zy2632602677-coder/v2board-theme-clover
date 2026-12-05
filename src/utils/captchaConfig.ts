@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 
-export type CaptchaService = 'none' | 'turnstile' | 'recaptcha' | 'recaptcha-v3'
+export type CaptchaService = 'none' | 'image' | 'turnstile' | 'recaptcha' | 'recaptcha-v3'
 export type CaptchaSource = 'theme' | 'xboard' | 'v2board' | 'none'
 
 export interface ResolvedCaptchaConfig {
@@ -32,7 +32,7 @@ const isTruthy = (value: unknown): boolean => {
 
 const normalizeService = (value: unknown): CaptchaService => {
   const service = String(value || '').trim().toLowerCase()
-  if (service === 'turnstile' || service === 'recaptcha' || service === 'recaptcha-v3') {
+  if (service === 'turnstile' || service === 'recaptcha' || service === 'recaptcha-v3' || service === 'image') {
     return service
   }
   return 'none'
@@ -112,8 +112,19 @@ export const resolveCaptchaConfig = (
 
   // 页面开关默认跟随后端惯例（注册必校验；若 config.json 里显式开启/关闭 PAGES 也可控制）
   const pagesForBackend = {
-    LOGIN: false,
+    LOGIN: true,
     REGISTER: true
+  }
+
+  // 2-0. Xboard 自研本地验证码（滑块/点选/字符）：由 imageCaptchaChallenge 在请求拦截器中处理
+  if (backend.image_captcha === true || backend.image_captcha === 1 || String(backend.captcha_type || '').toLowerCase() === 'image') {
+    return {
+      SERVICE: 'image',
+      PAGES: pagesForBackend,
+      TURNSTILE: { SITE_KEY: '', THEME: 'auto', SIZE: 'flexible' },
+      RECAPTCHA: { SITE_KEY: '', THEME: 'light', SIZE: 'normal' },
+      SOURCE: 'xboard'
+    }
   }
 
   // 2a. Xboard 格式：is_captcha + captcha_type + 对应 site_key

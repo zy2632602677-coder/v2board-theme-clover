@@ -1,5 +1,5 @@
 <template>
-  <div class="checkin-container" @mouseenter="openTooltip" @mouseleave="scheduleCloseTooltip">
+  <div v-if="!$isXboard" class="checkin-container" @mouseenter="openTooltip" @mouseleave="scheduleCloseTooltip">
     <button
       type="button"
       class="header-btn checkin-btn"
@@ -132,6 +132,7 @@ import { NSpin } from 'naive-ui'
 import { useMessage } from '@/composables/useToast'
 import { apiClient, type CheckinStatus, type CheckinConfig } from '@/api/client'
 import { useGlobalI18n } from '@/i18n'
+import { isXboardBackend } from '@/utils/configLoader'
 
 // 响应式数据
 const loading = ref(false)
@@ -270,6 +271,8 @@ const initData = async () => {
 }
 
 onMounted(() => {
+  // Xboard 无签到接口（流量发放由后台 TrafficGrant 负责），不再请求
+  if (isXboardBackend()) return
   initData()
 })
 </script>

@@ -566,7 +566,7 @@ app.get('/api/guest/plans', async (req, res) => {
     }
 
     // 过滤只显示公开的套餐 (show = 1)
-    const publicPlans = response.data.data.filter(plan => plan.show === 1);
+    const publicPlans = response.data.data.filter(plan => plan.show === 1 || plan.show === true);
 
     // 移除敏感信息，只保留展示需要的字段
     const safePlans = publicPlans.map(plan => ({
@@ -824,6 +824,12 @@ app.all('/api/v1/*', async (req, res) => {
       'Referer': `${targetUrl}/`
     };
 
+    // 透传 Xboard 本地验证码所需的会话 Cookie 与答案头
+    if (req.headers.cookie) proxyHeaders['Cookie'] = req.headers.cookie;
+    for (const h of ['x-xboard-captcha-key', 'x-xboard-captcha-code', 'content-language']) {
+      if (req.headers[h]) proxyHeaders[h] = req.headers[h];
+    }
+
     if (!isLocalIP) {
       proxyHeaders['X-Real-IP'] = clientIP;
       proxyHeaders['X-Forwarded-For'] = clientIP;
@@ -866,9 +872,18 @@ app.all('/api/v1/*', async (req, res) => {
       'content-length'
     ]);
     Object.entries(response.headers || {}).forEach(([key, value]) => {
-      if (!skipResponseHeaders.has(key.toLowerCase()) && value !== undefined) {
-        res.setHeader(key, value);
+      if (skipResponseHeaders.has(key.toLowerCase()) || value === undefined) return;
+      if (key.toLowerCase() === 'set-cookie') {
+        // 去掉上游 Domain；非 HTTPS 访问（本地开发）时去掉 Secure，避免 Cookie 被浏览器丢弃
+        const list = (Array.isArray(value) ? value : [value]).map((c) => {
+          let out = String(c).replace(/;\s*Domain=[^;]*/i, '');
+          if (!req.secure) out = out.replace(/;\s*Secure/i, '');
+          return out;
+        });
+        res.setHeader('Set-Cookie', list);
+        return;
       }
+      res.setHeader(key, value);
     });
 
     if (response.status >= 400) {
@@ -884,7 +899,7 @@ app.all('/api/v1/*', async (req, res) => {
       response.data.data &&
       typeof response.data.data === 'object'
     ) {
-      const normalizedBackendType = String(config.BACKEND_TYPE || 'v2board').trim().toLowerCase() === 'xboard'
+      const normalizedBackendType = String(config.BACKEND_TYPE || 'v2board').trim().toLowerCase().includes('xboard')
         ? 'xboard'
         : 'v2board';
       const sanitizedData = { ...response.data.data, BACKEND_TYPE: normalizedBackendType };

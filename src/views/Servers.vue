@@ -142,7 +142,7 @@
 
               <!-- 服务器地址 -->
               <div
-                v-if="config.FEATURES?.SERVERS_SHOW_ADDRESS_COLUMN !== false"
+                v-if="!$isXboard && config.FEATURES?.SERVERS_SHOW_ADDRESS_COLUMN !== false"
                 class="mobile-server-address"
               >
                 <span class="mobile-spec-label">{{ tString('app.servers.serverAddress') }}</span>
@@ -198,7 +198,7 @@
               </div>
 
               <!-- 操作按钮 -->
-              <div class="mobile-server-footer">
+              <div v-if="!$isXboard" class="mobile-server-footer">
                 <AppButton variant="soft" size="sm" block @click="showQRCode(server)">
                   <template #icon>
                     <svg class="qr-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -279,6 +279,7 @@ import {
 import { useMessage } from '@/composables/useToast'
 import type { DataTableColumns } from 'naive-ui'
 import { apiClient, type Server } from '../api/client'
+import { isXboardBackend } from '@/utils/configLoader'
 import QRCode from 'qrcode'
 import DesktopModal from '../components/DesktopModal.vue'
 import WorldMap from '../components/WorldMap.vue'
@@ -289,6 +290,7 @@ const { tString } = useGlobalI18n()
 
 // 获取配置
 const config = (window as any).V2BOARD_CONFIG || {}
+const isXboard = isXboardBackend(config)
 
 // 响应式数据
 const servers = ref<Server[]>([])
@@ -575,22 +577,25 @@ const otherColumns = computed<DataTableColumns<Server>>(() => [
   }
 ])
 
-// 动态表格列定义 - 根据配置决定是否显示地址列
+// 动态表格列定义 - 根据配置与后端类型决定是否显示地址列/二维码列
 const columns = computed<DataTableColumns<Server>>(() => {
-  const showAddressColumn = config.FEATURES?.SERVERS_SHOW_ADDRESS_COLUMN !== false
+  const showAddressColumn = !isXboard && config.FEATURES?.SERVERS_SHOW_ADDRESS_COLUMN !== false
+  const tailColumns = isXboard
+    ? otherColumns.value.filter(col => (col as any).key !== 'qrcode')
+    : otherColumns.value
 
   if (showAddressColumn) {
     // 插入地址列到类型列之后
     return [
       ...baseColumns.value,
       addressColumn.value,
-      ...otherColumns.value
+      ...tailColumns
     ]
   } else {
     // 不显示地址列
     return [
       ...baseColumns.value,
-      ...otherColumns.value
+      ...tailColumns
     ]
   }
 })
