@@ -2054,47 +2054,47 @@ const zhCN = {
       login: '登录'
     },
     hero: {
-      newBadge: 'New',
-      newText: '全新体验，即将上线',
-      title: '高速稳定的网络加速服务',
-      description: '提供全球多节点、高速稳定的网络加速服务，让您畅享无界网络体验。支持多种协议，智能路由优化，7x24小时技术支持。',
+      newBadge: '焕新',
+      newText: '七号星球 · 探索自由网络 · 连接无限可能',
+      title: '稳定，从这里开始',
+      description: '七号星球在意每一次使用体验，专注提供稳定、优质的网络连接。线路经过挑选，访问更顺畅，也更安心。',
       startButton: '立即开始',
       userCenterLink: '进入用户中心',
       loginLink: '已有账号？立即登录'
     },
     features: {
-      title: '为什么选择我们',
-      subtitle: '我们提供业界领先的网络加速服务，让您享受极致的网络体验',
+      title: '为什么选择七号星球',
+      subtitle: '使用简单，过程清楚；连接稳定，品质优先；优秀线路，按需选择',
       items: {
         globalNodes: {
-          title: '全球节点',
-          description: '覆盖全球主要地区的高速节点，智能选择最优路径，确保连接速度和稳定性。'
+          title: '多地区精选线路',
+          description: '覆盖全球主要地区的高速节点，线路经过严格挑选，按套餐灵活使用，访问更顺畅。'
         },
         highSpeed: {
-          title: '高速稳定',
-          description: '采用企业级服务器和优质带宽，提供99.9%的服务可用性和极低的延迟体验。'
+          title: '连接稳定 品质优先',
+          description: '采用优质骨干网与企业级服务器，低延迟高可用，日常浏览与影音娱乐都稳如磐石。'
         },
         security: {
-          title: '安全加密',
-          description: '使用军用级加密技术，保护您的数据传输安全，隐私信息绝对保密。'
+          title: '全链路安全加密',
+          description: '采用新一代传输协议与端到端加密技术，守护每一次连接，让网络访问更安心。'
         },
         multiDevice: {
-          title: '多设备支持',
-          description: '支持Windows、Mac、iOS、Android等多种设备，一个账户全平台使用。'
+          title: '全平台多端支持',
+          description: '支持 Windows、macOS、iOS、Android 等主流设备，随时随地一键订阅、轻松管理。'
         },
         smartRouting: {
-          title: '智能路由',
-          description: '自动检测网络状况，智能切换最优节点，确保您始终享受最佳的网络体验。'
+          title: '使用简单 过程清楚',
+          description: '智能分流与节点优选，流量、订单和邀请返利都在面板里一目了然，上手零门槛。'
         },
         support247: {
-          title: '7x24支持',
-          description: '专业技术团队7x24小时在线支持，随时为您解决使用过程中的任何问题。'
+          title: '在线客服 贴心支持',
+          description: '7×24 小时在线客服与工单支持，无论续费、重置流量还是技术问题都能及时响应。'
         }
       }
     },
     pricing: {
-      title: '选择适合您的套餐',
-      subtitle: '灵活的价格方案，满足不同用户的需求',
+      title: '优秀线路，按需选择',
+      subtitle: '清晰的套餐方案，满足不同场景的网络连接需求',
       loading: '正在加载套餐信息...',
       error: '加载套餐信息失败',
       retry: '重试',
@@ -2119,90 +2119,90 @@ const zhCN = {
       }
     },
     callout: {
-      subtitle: '不只是一个理由选择我们',
-      title: '只是一些统计数据',
-      servers: '节点',
-      regions: '地区',
-      users: '用户'
+      subtitle: '用数据见证七号星球的稳定与信赖',
+      title: '持续扩展的星球网络',
+      servers: '精选节点',
+      regions: '覆盖地区',
+      users: '星球用户'
     },
     reviews: {
-      title: '用户评价',
-      subtitle: '看看用户对我们服务的真实评价',
+      title: '星球用户评价',
+      subtitle: '来自七号星球用户的真实使用反馈',
       items: {
         review1: {
           user: '张先生',
           position: '软件工程师',
-          review: '使用了半年多，速度很稳定，客服响应也很及时。特别是看Netflix很流畅，没有卡顿现象。'
+          review: '在七号星球用了半年多，晚高峰速度依然很稳定，客服响应也很及时，看 Netflix 非常流畅。'
         },
         review2: {
           user: '李女士',
           position: '设计师',
-          review: '界面简洁易用，连接速度很快。多设备同时使用也没有问题，性价比很高。'
+          review: '面板简洁清楚，订阅、流量和订单一目了然，手机和电脑同时使用都很顺畅，性价比很高。'
         },
         review3: {
           user: '王先生',
           position: '产品经理',
-          review: '技术支持很专业，遇到问题都能快速解决。节点覆盖面广，无论出差到哪里都能正常使用。'
+          review: '线路都是挑选过的，稳定性确实比之前用过的服务好很多，出差到各地都能快速连上。'
         },
         review4: {
           user: '陈女士',
           position: '自由职业者',
-          review: '价格合理，服务稳定。特别是客服态度很好，有问题都能及时回复。推荐给朋友们使用。'
+          review: '使用简单，上手很快。在线客服态度很好，续费和重置流量的问题都能很快解决，推荐给朋友了。'
         },
         review5: {
           user: '刘先生',
           position: '学生',
-          review: '作为学生党，这个价格很实惠。网速很快，看视频、玩游戏都很流畅，没有延迟问题。'
+          review: '套餐选择很灵活，按需选购不浪费。网速快、延迟低，查资料和看高清视频都很丝滑。'
         },
         review6: {
           user: '赵女士',
           position: '外贸工作者',
-          review: '工作需要经常访问海外网站，这个服务帮了大忙。连接稳定，速度快，工作效率提升了很多。'
+          review: '工作每天都需要访问海外站点，七号星球连接非常稳定，几乎不用折腾，工作效率提升明显。'
         }
       }
     },
     cta: {
-      title: '准备开始了吗？',
-      subtitle: '立即注册，享受高速稳定的网络加速服务',
-      button: '立即注册'
+      title: '准备好登上七号星球了吗？',
+      subtitle: '创建账号后即可选择套餐，开启稳定顺畅的网络连接体验',
+      button: '立即加入'
     },
     support: {
       title: '需要帮助？',
-      subtitle: '我们的专业团队随时为您提供支持',
+      subtitle: '七号星球客服与技术团队随时为您服务',
       onlineChat: {
         title: '在线客服',
-        description: '7x24小时在线客服支持，随时为您解答疑问',
+        description: '7×24 小时在线客服支持，续费、重置流量或使用疑问均可随时留言',
         link: '联系我们'
       },
       emailSupport: {
-        title: '邮件支持',
-        description: '发送邮件给我们，我们会在24小时内回复',
+        title: '工单 / 邮件支持',
+        description: '通过面板提交工单或发送邮件，我们将尽快为您处理并回复',
         link: '联系我们'
       }
     },
     sections: {
       dataCenter: {
-        badge: '全球数据中心',
-        title: '高性能网络基础设施',
-        description: '我们在全球主要地区部署了高性能数据中心，采用BGP多线接入，确保您无论身在何处都能享受到极速的网络体验。'
+        badge: '全球精选节点',
+        title: '稳定可靠的连接体验',
+        description: '七号星球在多个地区部署优质服务器节点，线路经过严选与持续调优，确保高峰时段依然保持低延迟与高稳定性。'
       },
       streaming: {
-        badge: '流媒体解锁',
-        title: '畅享全球精彩内容',
-        description: '专门优化的流媒体节点，支持Netflix、Spotify、HBO等主流平台，让您无地域限制地享受全球精彩内容。'
+        badge: '流媒体与日常访问',
+        title: '畅享丰富内容，访问更顺畅',
+        description: '针对主流流媒体与常用海外服务优化，轻松解锁 Netflix、Spotify、HBO 等平台，带来流畅高清的观看与使用体验。'
       },
       smartRouting: {
-        title: '智能路由优化',
-        description: '采用先进的智能路由算法，实时监测网络状况，自动选择最优路径，确保您始终享受最佳的网络性能。',
+        title: '智能路由与清晰管理',
+        description: '智能识别并优选最佳线路，减少手动切换的麻烦；同时订阅、流量、订单与邀请返利都在面板中清晰呈现，使用省心又高效。',
         features: {
-          monitoring: '实时网络监测',
-          pathSelection: '智能路径选择',
-          failover: '自动故障切换'
+          monitoring: '实时线路监测',
+          pathSelection: '智能节点优选',
+          failover: '稳定自动切换'
         }
       }
     },
     footer: {
-      description: '提供全球高速稳定的网络加速服务，让您畅享无界网络体验。',
+      description: '七号星球 · 探索自由网络 · 连接无限可能。专注提供稳定、优质的网络连接服务。',
       quickLinks: {
         title: '快速链接',
         home: '首页',

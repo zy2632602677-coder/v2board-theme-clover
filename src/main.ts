@@ -89,7 +89,7 @@ async function initApp() {
   })
   app.use(ToastService)
   app.config.globalProperties.$isXboard = isXboardBackend()
-  initCrisp()
+  initCrisp(router)
   initSessionNotice(router)
 
   // 初始化认证状态
