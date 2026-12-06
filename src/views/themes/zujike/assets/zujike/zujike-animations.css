@@ -61,7 +61,8 @@
 .zujike-theme .step-1 {
   height: 1200px;
   height: 100vh;
-  color: #fff;
+  color: #1d1d1f;
+  background: #f4f1eb;
   -webkit-perspective: 1200px;
   perspective: 1200px;
   -webkit-transform-style: preserve-3d;
@@ -79,7 +80,7 @@
 .zujike-theme .step-1 a {
   pointer-events: auto;
   display: inline-block;
-  color: #fff;
+  color: #1d1d1f;
   padding: 0 0.5em;
 }
 
@@ -108,10 +109,14 @@
 .zujike-theme .step-1 h2 {
   position: absolute;
   left: 50%;
-  margin-left: -50px;
-  top: 270px;
-  font-size: 3.6em;
-  color: transparent;
+  margin-left: 8px;
+  top: 292px;
+  width: 460px;
+  font-size: 68px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  color: #1d1d1f;
   -webkit-transform: translateZ(100px);
   transform: translateZ(100px);
   -webkit-animation: step-one-title-in 1.3s;
@@ -120,37 +125,34 @@
 
 .zujike-theme .step-1 h2 .line {
   display: block;
-  position: absolute;
+  position: relative;
+  background: none;
+  width: auto;
+  height: auto;
 }
 
 .zujike-theme .step-1 h2 .line-1 {
-  width: 540px;
-  height: 115px;
-  background: url('./images/line-1.png') 50% 50% no-repeat;
-  background-size: cover;
-  top: 0;
-  left: -30px;
+  color: #1d1d1f;
 }
 
 .zujike-theme .step-1 h2 .line-1 .moji-1 {
-  position: absolute;
-  top: 0;
-  left: 233px;
-  width: 200px;
-  height: 110px;
-  background: url('./images/moji-1.png') 50% 50% no-repeat;
-  background-size: cover;
+  position: relative;
+  display: inline;
+  width: auto;
+  height: auto;
+  background: none;
+  color: #0071e3;
+  font-style: normal;
   -webkit-transform: translateZ(50px);
   transform: translateZ(50px);
 }
 
 .zujike-theme .step-1 h2 .line-2 {
-  width: 455px;
-  height: 85px;
-  background: url('./images/line-2.png') 50% 50% no-repeat;
-  background-size: cover;
-  top: 126px;
-  left: 100px;
+  margin-top: 14px;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #6e6e73;
 }
 
 .zujike-theme .step-1 .bg,
@@ -162,14 +164,15 @@
 }
 
 .zujike-theme .step-1 .link-reg {
-  top: 560px;
-  margin-left: -30px;
-  padding: 0 1em;
-  font-size: 1.4em;
-  line-height: 70px;
-  font-weight: 700;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.8), 0 0 0 0 transparent;
-  border-radius: 0.3em;
+  top: 520px;
+  margin-left: 8px;
+  padding: 0 28px;
+  font-size: 17px;
+  line-height: 48px;
+  font-weight: 500;
+  color: #fff;
+  background: #0071e3;
+  border-radius: 980px;
   -webkit-transform: translateZ(150px);
   transform: translateZ(150px);
   -webkit-transition: -webkit-transform 0.3s ease, background 0.3s ease, color 0.3s ease;
@@ -179,9 +182,8 @@
 }
 
 .zujike-theme .step-1 .link-reg:hover {
-  background: #fff;
-  color: #2f7ddb;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.8), 0 20px 20px -10px rgba(255, 0, 255, 0.1);
+  background: #0077ed;
+  color: #fff;
   -webkit-transform: translateZ(180px);
   transform: translateZ(180px);
 }
@@ -197,7 +199,9 @@
 .zujike-theme .step-1 .bg {
   top: 0;
   margin-left: -500px;
-  background: url('./images/pcb.png') 50% 50% no-repeat;
+  background:
+    radial-gradient(circle at 32% 42%, rgba(0, 113, 227, 0.09), transparent 42%),
+    radial-gradient(circle at 72% 28%, rgba(255, 159, 10, 0.07), transparent 32%);
   width: 1128px;
   height: 821px;
   -webkit-transform: translateZ(-300px) scale(1.2);
@@ -223,8 +227,7 @@
   display: block;
   height: 785px;
   width: 500px;
-  background: url('./images/shell.png') 50% 50% no-repeat;
-  background-size: cover;
+  background: none;
   -webkit-transform: translateZ(50px);
   transform: translateZ(50px);
 }
@@ -235,9 +238,8 @@
   left: 0;
   height: 785px;
   width: 500px;
-  background: url('./images/shell-shadow.png') 50% 50% no-repeat;
-  background-size: cover;
-  opacity: 0.3;
+  background: none;
+  opacity: 1;
   -webkit-transform: translateZ(1px);
   transform: translateZ(1px);
 }
@@ -249,8 +251,7 @@
   width: 470px;
   height: 470px;
   margin-left: -235px;
-  background: url('./images/light@1x.png') 50% 50% no-repeat;
-  background-size: cover;
+  background: radial-gradient(circle, rgba(0, 113, 227, 0.16) 0%, rgba(0, 113, 227, 0) 68%);
   -webkit-transform: translateZ(820px);
   transform: translateZ(820px);
 }
@@ -291,22 +292,20 @@
 
 .zujike-theme header nav a {
   display: inline-block;
-  color: #fff;
+  color: #1d1d1f;
   padding: 0 0.5em;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
 }
 
 .zujike-theme header nav a.login-link {
   margin-left: 1em;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8);
-  border-radius: 0.3em;
-  font-weight: 700;
-  text-shadow: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+  border-radius: 980px;
+  font-weight: 500;
   -webkit-transition: background 0.3s ease, color 0.3s ease;
   transition: background 0.3s ease, color 0.3s ease;
 }
 
 .zujike-theme header nav a.login-link:hover {
-  background: #fff;
-  color: #2f7ddb;
+  background: #1d1d1f;
+  color: #fff;
 }

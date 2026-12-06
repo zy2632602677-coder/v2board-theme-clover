@@ -1917,11 +1917,11 @@ const jaJP = {
     hero: {
       title: {
         line1: {
-          prefix: 'おそらく',
-          highlight: '最も可愛い',
-          suffix: ''
+          prefix: '',
+          highlight: '七番',
+          suffix: '惑星'
         },
-        line2: 'クラウドコンピューティングプロバイダー'
+        line2: '安定は、ここから'
       },
       startButton: '利用開始'
     },

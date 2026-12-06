@@ -1968,11 +1968,11 @@ const enUS = {
     hero: {
       title: {
         line1: {
-          prefix: 'Possibly the',
-          highlight: 'Cutest',
-          suffix: ''
+          prefix: '',
+          highlight: 'Planet',
+          suffix: ' Seven'
         },
-        line2: 'Cloud Computing Provider'
+        line2: 'Steady, from here'
       },
       startButton: 'Get Started'
     },

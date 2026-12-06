@@ -37,7 +37,9 @@
 
         <p class="platform-note">{{ tString('zujike.defense.note') }}</p>
       </div>
-      <i class="shell-2" aria-hidden="true"></i>
+      <i class="shell-2" aria-hidden="true">
+        <PlanetSketch />
+      </i>
     </div>
   </article>
 </template>
@@ -47,6 +49,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
+import PlanetSketch from './PlanetSketch.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -97,11 +100,9 @@ const handleStartUsing = () => {
 .zujike-defense {
   position: relative;
   z-index: 2;
-  background:
-    url('../assets/zujike/icons/step-1.svg') top center / 4000px 1360px no-repeat,
-    linear-gradient(to bottom, #2f7ddb 0, #2f7ddb 680px, #ffffff 680px, #ffffff 100%);
+  background: #ffffff;
   padding: 280px 24px 68px;
-  color: #1e293b;
+  color: #1d1d1f;
 }
 
 .defense-inner {
@@ -117,9 +118,13 @@ const handleStartUsing = () => {
   margin-left: 190px;
   height: 540px;
   width: 550px;
-  background: url('../assets/zujike/images/shell-2.png') 50% 50% no-repeat;
-  background-size: contain;
+  background: none;
   pointer-events: none;
+}
+
+.shell-2 :deep(svg) {
+  width: 100%;
+  height: 100%;
   opacity: 0.96;
   z-index: 1;
 }
@@ -139,11 +144,9 @@ const handleStartUsing = () => {
   width: 76px;
   height: 76px;
   border-radius: 22px;
-  background: linear-gradient(145deg, #2f7ddb 0%, #4ea0ff 100%);
+  background: #0071e3;
   color: #ffffff;
-  box-shadow:
-    0 16px 32px -10px rgba(47, 125, 219, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 12px 24px -12px rgba(0, 113, 227, 0.55);
   margin-bottom: 24px;
 }
 
@@ -152,12 +155,13 @@ const handleStartUsing = () => {
   font-size: 46px;
   line-height: 1.25;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
+  color: #1d1d1f;
   margin: 0 0 18px;
 }
 
 .ui-h-3 {
-  color: #0f172a;
+  color: #1d1d1f;
 }
 
 .note {
@@ -172,7 +176,7 @@ const handleStartUsing = () => {
 .note .lead {
   font-size: 17px;
   line-height: 1.7;
-  color: #334155;
+  color: #6e6e73;
   font-weight: 500;
   margin-bottom: 6px;
 }
@@ -180,7 +184,7 @@ const handleStartUsing = () => {
 .note .sub {
   font-size: 15px;
   line-height: 1.7;
-  color: #64748b;
+  color: #86868b;
 }
 
 .security-pillars {
@@ -193,17 +197,17 @@ const handleStartUsing = () => {
 
 .pillar-card {
   background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(47, 125, 219, 0.16);
-  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 18px;
   padding: 20px 20px 22px;
-  box-shadow: 0 12px 28px -16px rgba(15, 45, 92, 0.16);
+  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.16);
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .pillar-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(47, 125, 219, 0.38);
-  box-shadow: 0 18px 34px -14px rgba(47, 125, 219, 0.24);
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.18);
 }
 
 .pillar-tag {
@@ -212,8 +216,8 @@ const handleStartUsing = () => {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: #2f7ddb;
-  background: rgba(47, 125, 219, 0.1);
+  color: #0071e3;
+  background: rgba(0, 113, 227, 0.1);
   border-radius: 999px;
   padding: 3px 10px;
   margin-bottom: 12px;
@@ -222,7 +226,7 @@ const handleStartUsing = () => {
 .pillar-title {
   font-size: 16px;
   font-weight: 600;
-  color: #0f172a;
+  color: #1d1d1f;
   margin: 0 0 8px;
   line-height: 1.4;
 }
@@ -230,7 +234,7 @@ const handleStartUsing = () => {
 .pillar-desc {
   font-size: 13.5px;
   line-height: 1.65;
-  color: #64748b;
+  color: #86868b;
   margin: 0;
 }
 
@@ -242,20 +246,19 @@ const handleStartUsing = () => {
   padding: 0 34px;
   height: 52px;
   border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #2f7ddb 0%, #2563eb 100%);
+  border-radius: 980px;
+  background: #0071e3;
   color: #ffffff;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  box-shadow: 0 14px 28px -10px rgba(47, 125, 219, 0.55);
+  box-shadow: none;
   transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
 }
 
 .cta-button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 18px 34px -8px rgba(47, 125, 219, 0.65);
-  filter: brightness(1.04);
+  background: #0077ed;
 }
 
 .cta-button svg {
@@ -270,7 +273,7 @@ const handleStartUsing = () => {
   margin: 18px auto 0;
   font-size: 13.5px;
   line-height: 1.6;
-  color: #64748b;
+  color: #86868b;
 }
 
 @media (max-width: 960px) {

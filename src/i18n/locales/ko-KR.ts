@@ -1917,11 +1917,11 @@ const koKR = {
     hero: {
       title: {
         line1: {
-          prefix: '아마도',
-          highlight: '가장 귀여운',
-          suffix: ''
+          prefix: '',
+          highlight: '7번',
+          suffix: ' 행성'
         },
-        line2: '클라우드 컴퓨팅 서비스 제공업체'
+        line2: '안정은 여기서 시작됩니다'
       },
       startButton: '시작하기'
     },

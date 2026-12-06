@@ -36,11 +36,13 @@
         <i class="bg"></i>
         <i class="hr"></i>
 
-        <!-- 3D贝壳动画 -->
+        <!-- 简笔星球：外层仍使用原来的飞入与漂浮 -->
         <div class="shell-box">
           <i class="shell-shadow"></i>
           <i class="shell">
-            <span></span>
+            <span>
+              <PlanetSketch />
+            </span>
           </i>
         </div>
 
@@ -65,6 +67,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
 // {{ AURA-X: Add - 语言切换组件. Confirmed via zhi___(ID:1737033500). }}
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
+import PlanetSketch from './PlanetSketch.vue'
 
 // 3D容器引用
 const heroRef = ref<HTMLElement>()
@@ -137,13 +140,13 @@ onUnmounted(() => {
 .zujike-hero {
   height: max(100vh, 960px);
   min-height: 960px;
-  color: #fff;
   perspective: 1200px;
   transform-style: preserve-3d;
   position: relative;
   overflow: hidden; /* 裁切背景斜切装饰防止覆盖下方区域，语言弹窗已 Teleport 至 body 不受影响 */
   pointer-events: none;
-  background: #2f7ddb;
+  background: #f4f1eb;
+  color: #1d1d1f;
 }
 
 .zujike-hero * {
@@ -160,7 +163,7 @@ onUnmounted(() => {
 .zujike-hero a {
   pointer-events: auto;
   display: inline-block;
-  color: #fff;
+  color: #1d1d1f;
   padding: 0 0.5em;
 }
 
@@ -244,50 +247,51 @@ header nav {
 
 header nav a {
   display: inline-block;
-  color: #fff;
+  color: #1d1d1f;
   padding: 0 0.5em;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
   text-decoration: none;
 }
 
 /* 首页按钮样式 - 与登录按钮相同 */
 header nav a.nav-button {
   margin-left: 1em;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8);
-  border-radius: 0.3em;
-  font-weight: 700;
-  text-shadow: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+  border-radius: 980px;
+  font-weight: 500;
   transition: background 0.3s ease, color 0.3s ease;
 }
 
 header nav a.nav-button:hover {
-  background: #fff;
-  color: #2f7ddb;
+  background: #1d1d1f;
+  color: #fff;
 }
 
 /* 登录按钮样式 */
 header nav a.login-link {
   margin-left: 1em;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8);
-  border-radius: 0.3em;
-  font-weight: 700;
-  text-shadow: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+  border-radius: 980px;
+  font-weight: 500;
   transition: background 0.3s ease, color 0.3s ease;
 }
 
 header nav a.login-link:hover {
-  background: #fff;
-  color: #2f7ddb;
+  background: #1d1d1f;
+  color: #fff;
 }
 
 /* 主标题样式 */
 h2 {
   position: absolute;
   left: 50%;
-  margin-left: -50px;
-  top: 270px;
-  font-size: 3.6em;
-  color: transparent;
+  margin-left: 8px;
+  top: 292px;
+  width: 460px;
+  font-size: 68px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  color: #1d1d1f;
   transform: translateZ(100px);
   animation: title-in 1.3s;
   pointer-events: none;
@@ -295,36 +299,33 @@ h2 {
 
 h2 .line {
   display: block;
-  position: absolute;
+  position: relative;
+  background: none;
+  width: auto;
+  height: auto;
 }
 
 h2 .line-1 {
-  width: 540px;
-  height: 115px;
-  background: url('../assets/zujike/images/line-1.png') 50% 50% no-repeat;
-  background-size: cover;
-  top: 0;
-  left: -30px;
+  color: #1d1d1f;
 }
 
 h2 .line-1 .moji-1 {
-  position: absolute;
-  top: 0;
-  left: 233px;
-  width: 200px;
-  height: 110px;
-  background: url('../assets/zujike/images/moji-1.png') 50% 50% no-repeat;
-  background-size: cover;
+  position: relative;
+  display: inline;
+  width: auto;
+  height: auto;
+  background: none;
+  color: #0071e3;
+  font-style: normal;
   transform: translateZ(50px);
 }
 
 h2 .line-2 {
-  width: 455px;
-  height: 85px;
-  background: url('../assets/zujike/images/line-2.png') 50% 50% no-repeat;
-  background-size: cover;
-  top: 126px;
-  left: 100px;
+  margin-top: 14px;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #6e6e73;
 }
 
 /* 背景和装饰元素 */
@@ -333,9 +334,11 @@ h2 .line-2 {
   top: 0;
   left: 50%;
   margin-left: -500px;
-  background: url('../assets/zujike/images/pcb.png') 50% 50% no-repeat;
   width: 1128px;
   height: 821px;
+  background:
+    radial-gradient(circle at 32% 42%, rgba(0, 113, 227, 0.09), transparent 42%),
+    radial-gradient(circle at 72% 28%, rgba(255, 159, 10, 0.07), transparent 32%);
   transform: translateZ(-300px) scale(1.2);
 }
 
@@ -372,9 +375,13 @@ h2 .line-2 {
   display: block;
   height: 785px;
   width: 500px;
-  background: url('../assets/zujike/images/shell.png') 50% 50% no-repeat;
-  background-size: cover;
+  background: none;
   transform: translateZ(50px);
+}
+
+.shell span :deep(svg) {
+  width: 100%;
+  height: 100%;
 }
 
 .shell-shadow {
@@ -383,10 +390,21 @@ h2 .line-2 {
   left: 0;
   height: 785px;
   width: 500px;
-  background: url('../assets/zujike/images/shell-shadow.png') 50% 50% no-repeat;
-  background-size: cover;
-  opacity: 0.3;
+  background: none;
+  opacity: 1;
   transform: translateZ(1px);
+}
+
+.shell-shadow::after {
+  content: '';
+  position: absolute;
+  left: 96px;
+  top: 468px;
+  width: 250px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(29, 29, 31, 0.14);
+  filter: blur(10px);
 }
 
 /* 光效 */
@@ -397,8 +415,7 @@ h2 .line-2 {
   width: 470px;
   height: 470px;
   margin-left: -235px;
-  background: url('../assets/zujike/images/light@1x.png') 50% 50% no-repeat;
-  background-size: cover;
+  background: radial-gradient(circle, rgba(0, 113, 227, 0.16) 0%, rgba(0, 113, 227, 0) 68%);
   transform: translateZ(820px);
   pointer-events: none;
 }
@@ -406,15 +423,16 @@ h2 .line-2 {
 /* 注册按钮样式 */
 .link-reg {
   position: absolute;
-  top: 560px;
+  top: 520px;
   left: 50%;
-  margin-left: -30px;
-  padding: 0 1em;
-  font-size: 1.4em;
-  line-height: 70px;
-  font-weight: 700;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.8);
-  border-radius: 0.3em;
+  margin-left: 8px;
+  padding: 0 28px;
+  font-size: 17px;
+  line-height: 48px;
+  font-weight: 500;
+  color: #fff;
+  background: #0071e3;
+  border-radius: 980px;
   transform: translateZ(150px);
   transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease;
   animation: opacity-in 3s;
@@ -422,9 +440,8 @@ h2 .line-2 {
 }
 
 .link-reg:hover {
-  background: #fff;
-  color: #2f7ddb;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.8), 0 20px 20px -10px rgba(255, 0, 255, 0.1);
+  background: #0077ed;
+  color: #fff;
   transform: translateZ(180px);
 }
 

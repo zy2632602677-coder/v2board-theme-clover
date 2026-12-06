@@ -1918,11 +1918,11 @@ const zhTW = {
     hero: {
       title: {
         line1: {
-          prefix: '可能是',
-          highlight: '最萌',
-          suffix: '的'
+          prefix: '',
+          highlight: '七號',
+          suffix: '星球'
         },
-        line2: '雲端運算服務商'
+        line2: '穩定，從這裡開始'
       },
       startButton: '開始使用'
     },

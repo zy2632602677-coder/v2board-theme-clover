@@ -1970,11 +1970,11 @@ const zhCN = {
     hero: {
       title: {
         line1: {
-          prefix: '可能是',
-          highlight: '最萌',
-          suffix: '的'
+          prefix: '',
+          highlight: '七号',
+          suffix: '星球'
         },
-        line2: '云计算服务商'
+        line2: '稳定，从这里开始'
       },
       startButton: '开始使用'
     },

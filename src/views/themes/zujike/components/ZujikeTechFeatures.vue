@@ -100,8 +100,9 @@ const { tString } = useGlobalI18n()
   text-align: center;
   font-size: 56px;
   line-height: 70px;
-  font-weight: 200;
-  color: #222;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #1d1d1f;
 }
 
 .content {
@@ -165,14 +166,15 @@ ul li h4 {
   font-size: 28px;
   line-height: 40px;
   padding-bottom: 6px;
-  font-weight: 300;
+  font-weight: 600;
+  color: #1d1d1f;
   margin: 0;
 }
 
 ul li p {
   font-size: 18px;
-  font-weight: 200;
-  opacity: 0.5;
+  font-weight: 400;
+  color: #6e6e73;
   margin: 0;
 }
 

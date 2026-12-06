@@ -457,7 +457,7 @@ const initShadowDOM = (plan: any) => {
           }
           strong {
             font-weight: 600;
-            color: #2f7ddb;
+            color: #0071e3;
           }
         </style>
       `
@@ -630,8 +630,8 @@ onMounted(() => {
   transition: transform 0.3s ease, opacity 0.3s ease;
   transform: none;
   opacity: 1;
-  background: #2f7ddb;
-  color: #fff;
+  background: #f4f1eb;
+  color: #1d1d1f;
 }
 
 .zujike-pricing * {
@@ -649,11 +649,10 @@ onMounted(() => {
 .tabs-container {
   position: relative;
   display: inline-flex;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.05);
   border-radius: 50px;
   padding: 4px;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid transparent;
 }
 
 /* {{ AURA-X: Add - 滑动指示器样式. Confirmed via zhi___(ID:1737101200). }} */
@@ -662,11 +661,11 @@ onMounted(() => {
   top: 4px;
   bottom: 4px;
   left: 4px;
-  background: rgba(255, 255, 255, 0.2);
+  background: #fff;
   border-radius: 46px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 /* {{ AURA-X: Modify - 添加z-index确保按钮在指示器上方. Confirmed via zhi___(ID:1737101200). }} */
@@ -675,7 +674,7 @@ onMounted(() => {
   padding: 12px 24px;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.7);
+  color: #6e6e73;
   font-size: 14px;
   font-weight: 500;
   border-radius: 46px;
@@ -691,17 +690,17 @@ onMounted(() => {
 
 /* {{ AURA-X: Modify - 移除悬停背景，因为有滑动指示器. Confirmed via zhi___(ID:1737101200). }} */
 .tab-button:hover {
-  color: rgba(255, 255, 255, 0.9);
+  color: #1d1d1f;
 }
 
 /* {{ AURA-X: Modify - 移除激活背景和阴影，使用滑动指示器. Confirmed via zhi___(ID:1737101200). }} */
 .tab-button.tab-active {
-  color: #fff;
+  color: #1d1d1f;
 }
 
 .tab-count {
-  background: rgba(255, 255, 255, 0.3);
-  color: #fff;
+  background: rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
   padding: 2px 8px;
   border-radius: 12px;
   font-size: 12px;
@@ -711,7 +710,8 @@ onMounted(() => {
 }
 
 .tab-active .tab-count {
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(0, 113, 227, 0.12);
+  color: #0071e3;
 }
 
 /* 当步骤3激活时显示内容 */
@@ -721,7 +721,9 @@ onMounted(() => {
 }
 
 .ui-h-2 {
-  color: #fff;
+  color: #1d1d1f;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 /* {{ AURA-X: Modify - 扩展状态样式，添加空状态. Confirmed via zhi___(ID:1737101300). }} */
@@ -731,12 +733,12 @@ onMounted(() => {
 .empty-state {
   text-align: center;
   padding: 3rem 2rem;
-  color: #fff;
+  color: #6e6e73;
 }
 
 /* {{ AURA-X: Add - 空状态特定样式. Confirmed via zhi___(ID:1737101300). }} */
 .empty-state {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(0, 0, 0, 0.03);
   border-radius: 1rem;
   margin: 2rem auto;
   max-width: 500px;
@@ -756,7 +758,7 @@ onMounted(() => {
   font-size: 1.5rem;
   font-weight: 600;
   margin-bottom: 0.5rem;
-  color: #fff;
+  color: #1d1d1f;
 }
 
 .empty-description {
@@ -780,7 +782,8 @@ onMounted(() => {
   text-align: center;
   font-size: 60px;
   line-height: 70px;
-  font-weight: 200;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   min-width: 500px;
 }
 
@@ -805,8 +808,8 @@ onMounted(() => {
   pointer-events: auto;
   width: 340px;
   max-width: 100%;
-  box-shadow: 0 24px 36px -16px rgba(3, 15, 134, 0.28);
-  border-radius: 12px;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.18);
+  border-radius: 18px;
   margin: 0;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
   color: #222;
@@ -817,7 +820,7 @@ onMounted(() => {
 
 .zujike-pricing ul > li:hover {
   transform: translateY(-6px);
-  box-shadow: 0 32px 44px -16px rgba(3, 15, 134, 0.36);
+  box-shadow: 0 24px 44px -20px rgba(0, 0, 0, 0.22);
 }
 
 .head {
@@ -842,7 +845,7 @@ onMounted(() => {
   line-height: 1.6; /* 价格行高 */
   font-size: 1.3em; /* 价格字体 */
   font-weight: 600;
-  color: #2f7ddb; /* 价格使用主题色 */
+  color: #0071e3;
 }
 
 /* 特性列表样式 */
@@ -886,7 +889,7 @@ onMounted(() => {
 /* 特性文本中的强调样式 */
 .feature-item b :deep(strong) {
   font-weight: 600;
-  color: #2f7ddb;
+  color: #0071e3;
 }
 
 /* 确保HTML内容不会溢出 */
@@ -946,7 +949,7 @@ onMounted(() => {
 
 .plan-content :deep(strong) {
   font-weight: 600;
-  color: #2f7ddb;
+  color: #0071e3;
 }
 
 /* {{ AURA-X: Add - Shadow DOM容器样式，支持完整HTML+CSS渲染. Confirmed via zhi___(ID:1737029200). }} */
@@ -964,7 +967,7 @@ onMounted(() => {
 .plan-description {
   padding: 1em 2em; /* 进一步增加内边距 */
   text-align: center;
-  background: rgba(47, 125, 219, 0.1);
+  background: rgba(0, 113, 227, 0.08);
   margin: 0 2em; /* 进一步增加左右间距 */
   border-radius: 0.3em; /* 增加圆角 */
   font-size: 13px; /* 稍微减小字体 */
@@ -981,12 +984,12 @@ onMounted(() => {
 
 .button {
   display: block;
-  background: #2f7ddb;
+  background: #0071e3;
   color: #fff;
   margin: auto 2em 1.5em; /* 固定在等高卡片底部对齐 */
   border: 0;
   line-height: 48px;
-  border-radius: 0.3em;
+  border-radius: 980px;
   cursor: pointer;
   text-decoration: none;
   transition: background 0.3s ease;
@@ -995,11 +998,11 @@ onMounted(() => {
 }
 
 .button:hover {
-  background: #1e6bc7;
+  background: #0077ed;
 }
 
 .note {
-  color: rgba(255, 255, 255, 0.85);
+  color: #6e6e73;
   margin-bottom: 0;
   box-sizing: border-box;
   padding: 0 2em;

@@ -60,9 +60,9 @@ onMounted(async () => {
 .zujike-footer {
   position: relative;
   z-index: 2;
-  background: linear-gradient(180deg, #2f7ddb 0%, #246bc7 100%);
+  background: #e8e4dc;
   padding: 170px 24px 48px;
-  color: #fff;
+  color: #1d1d1f;
   overflow: hidden;
 }
 
@@ -105,7 +105,7 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .l {
@@ -127,7 +127,7 @@ onMounted(async () => {
 
 .layout a {
   display: inline-block;
-  color: #fff;
+  color: #1d1d1f;
   padding: 0.4em 0.5em;
   opacity: 0.78;
   text-decoration: none;

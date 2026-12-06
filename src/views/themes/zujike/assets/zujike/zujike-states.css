@@ -69,27 +69,32 @@
   }
   
   .zujike-theme .step-1 h2 {
-    font-size: 2.5em;
-    margin-left: -200px;
+    font-size: 44px;
+    margin-left: 0;
+    left: 28px;
+    top: 168px;
+    width: calc(100% - 56px);
   }
-  
-  .zujike-theme .step-1 h2 .line-1 {
-    width: 400px;
-    height: 85px;
-    left: 0;
-  }
-  
-  .zujike-theme .step-1 h2 .line-1 .moji-1 {
-    left: 150px;
-    width: 150px;
-    height: 80px;
-  }
-  
+
   .zujike-theme .step-1 h2 .line-2 {
-    width: 340px;
-    height: 65px;
-    left: 60px;
-    top: 100px;
+    font-size: 18px;
+    margin-top: 10px;
+  }
+
+  .zujike-theme .step-1 h2 .line-1,
+  .zujike-theme .step-1 h2 .line-1 .moji-1,
+  .zujike-theme .step-1 h2 .line-2 {
+    width: auto;
+    height: auto;
+    left: auto;
+    top: auto;
+  }
+
+  .zujike-theme .step-1 .shell span {
+    -webkit-transform: translateZ(50px) scale(0.58);
+    transform: translateZ(50px) scale(0.58);
+    -webkit-transform-origin: 42% 18%;
+    transform-origin: 42% 18%;
   }
   
   .zujike-theme .step-2 ul li {
@@ -125,26 +130,13 @@
 
 @media (max-width: 480px) {
   .zujike-theme .step-1 h2 {
-    font-size: 2em;
-    margin-left: -150px;
+    font-size: 36px;
+    left: 20px;
+    width: calc(100% - 40px);
   }
-  
-  .zujike-theme .step-1 h2 .line-1 {
-    width: 300px;
-    height: 65px;
-  }
-  
-  .zujike-theme .step-1 h2 .line-1 .moji-1 {
-    left: 100px;
-    width: 120px;
-    height: 60px;
-  }
-  
+
   .zujike-theme .step-1 h2 .line-2 {
-    width: 250px;
-    height: 50px;
-    left: 40px;
-    top: 80px;
+    font-size: 16px;
   }
   
   .zujike-theme .ui-h {
@@ -180,14 +172,7 @@
   }
 }
 
-/* 高分辨率屏幕适配 */
-@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
-  .zujike-theme .step-1 .light {
-    background-image: url('./images/light@2x.png');
-  }
-}
-
-/* 保持 Zujike 原生科技蓝白斜切拼接，禁止系统深色模式将白色斜切区改黑导致黑三角断层 */
+/* 暖灰底上的白色斜切保留，避免系统深色模式把过渡区改黑 */
 
 /* 减少动画效果 (用户偏好) */
 @media (prefers-reduced-motion: reduce) {

@@ -171,8 +171,8 @@
   pointer-events: auto;
   width: 340px;
   max-width: 100%;
-  box-shadow: 0 24px 36px -16px rgba(3, 15, 134, 0.28);
-  border-radius: 12px;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.18);
+  border-radius: 18px;
   margin: 0;
   -webkit-transition: -webkit-transform 0.25s ease, box-shadow 0.25s ease;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
@@ -237,17 +237,17 @@
 
 .zujike-theme .step-3 > ul > li .button {
   display: block;
-  background: #2f7ddb;
+  background: #0071e3;
   color: #fff;
   margin: auto 10px 10px;
   border: 0;
   line-height: 50px;
-  border-radius: 0.2em;
+  border-radius: 980px;
   cursor: pointer;
 }
 
 .zujike-theme .step-3 .note {
-  color: #fff;
+  color: #6e6e73;
   margin-bottom: 0;
 }
 

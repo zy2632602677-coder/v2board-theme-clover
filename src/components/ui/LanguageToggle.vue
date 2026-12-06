@@ -163,25 +163,25 @@ const LANDING_THEME_PALETTES: Record<Exclude<LanguageToggleTheme, 'auto' | 'mint
     checkColor: '#ffffff',
     flagBorder: 'rgba(255, 95, 109, 0.2)'
   },
-  // 3D 科技蓝白风（Zujike，与 #2f7ddb 首屏与白框导航按钮保持一致）
+  // 七号星球：暖灰底上的苹果式描边按钮
   zujike: {
-    triggerBg: 'rgba(255, 255, 255, 0.12)',
-    triggerHoverBg: '#ffffff',
-    triggerBorder: 'rgba(255, 255, 255, 0.72)',
-    triggerHoverBorder: '#ffffff',
-    triggerColor: '#ffffff',
-    triggerHoverColor: '#2f7ddb',
-    triggerRadius: '8px',
+    triggerBg: 'rgba(255, 255, 255, 0.72)',
+    triggerHoverBg: '#1d1d1f',
+    triggerBorder: 'rgba(0, 0, 0, 0.12)',
+    triggerHoverBorder: '#1d1d1f',
+    triggerColor: '#1d1d1f',
+    triggerHoverColor: '#ffffff',
+    triggerRadius: '980px',
     panelBg: '#ffffff',
-    panelBorder: 'rgba(47, 125, 219, 0.22)',
-    panelShadow: '0 16px 36px rgba(17, 62, 122, 0.24)',
-    panelRadius: '12px',
-    itemText: '#1e293b',
-    itemHoverBg: '#eff6ff',
-    itemActiveBg: 'rgba(47, 125, 219, 0.12)',
-    itemActiveText: '#2f7ddb',
-    checkColor: '#2f7ddb',
-    flagBorder: 'rgba(47, 125, 219, 0.18)'
+    panelBorder: 'rgba(0, 0, 0, 0.08)',
+    panelShadow: '0 16px 36px rgba(0, 0, 0, 0.12)',
+    panelRadius: '14px',
+    itemText: '#1d1d1f',
+    itemHoverBg: 'rgba(0, 0, 0, 0.04)',
+    itemActiveBg: 'rgba(0, 113, 227, 0.1)',
+    itemActiveText: '#0071e3',
+    checkColor: '#0071e3',
+    flagBorder: 'rgba(0, 0, 0, 0.08)'
   }
 }
 
