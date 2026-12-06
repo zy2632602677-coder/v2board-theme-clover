@@ -74,27 +74,27 @@ const uid = `planet-${Math.random().toString(36).slice(2, 8)}`
 .body,
 .lat,
 .mer {
-  stroke: #1d1d1f;
+  stroke: #1c1b19;
   stroke-width: 1.7;
 }
 
 .limb {
-  stroke: #86868b;
+  stroke: #8a847b;
   stroke-width: 1.3;
 }
 
 .ring {
-  stroke: #0071e3;
+  stroke: #8d7355;
   stroke-width: 1.7;
 }
 
 .moon {
-  stroke: #ff9f0a;
+  stroke: #c4a574;
   stroke-width: 1.7;
 }
 
 .orbit {
-  stroke: rgba(29, 29, 31, 0.28);
+  stroke: rgba(28, 27, 25, 0.28);
   stroke-width: 1.1;
   stroke-dasharray: 4 9;
   opacity: 0;
@@ -102,7 +102,7 @@ const uid = `planet-${Math.random().toString(36).slice(2, 8)}`
 }
 
 .stars circle {
-  fill: #1d1d1f;
+  fill: #1c1b19;
   opacity: 0;
   animation: star-in 1.2s ease 0.4s forwards;
 }

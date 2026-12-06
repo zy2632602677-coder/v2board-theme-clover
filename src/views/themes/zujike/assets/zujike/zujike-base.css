@@ -46,16 +46,16 @@
 }
 
 .zujike-theme ::-moz-selection {
-  background: rgba(0, 113, 227, 0.16);
+  background: rgba(141, 115, 85, 0.2);
 }
 
 .zujike-theme ::selection {
-  background: rgba(0, 113, 227, 0.16);
+  background: rgba(141, 115, 85, 0.2);
 }
 
 .zujike-theme a {
   text-decoration: none;
-  color: #0071e3;
+  color: #8d7355;
 }
 
 .zujike-theme img {
@@ -173,7 +173,7 @@
 }
 
 .zujike-theme .ui-h-2 {
-  color: #1d1d1f;
+  color: #1c1b19;
 }
 
 .zujike-theme .note {

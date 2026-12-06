@@ -60,9 +60,9 @@ onMounted(async () => {
 .zujike-footer {
   position: relative;
   z-index: 2;
-  background: #e8e4dc;
+  background: #e4dcd0;
   padding: 170px 24px 48px;
-  color: #1d1d1f;
+  color: #1c1b19;
   overflow: hidden;
 }
 
@@ -74,7 +74,7 @@ onMounted(async () => {
   left: 0;
   right: 0;
   height: 120px;
-  background: #ffffff;
+  background: #f6f1ea;
   clip-path: polygon(0 0, 100% 0, 100% 100%);
   pointer-events: none;
 }
@@ -127,7 +127,7 @@ onMounted(async () => {
 
 .layout a {
   display: inline-block;
-  color: #1d1d1f;
+  color: #1c1b19;
   padding: 0.4em 0.5em;
   opacity: 0.78;
   text-decoration: none;

@@ -100,9 +100,9 @@ const handleStartUsing = () => {
 .zujike-defense {
   position: relative;
   z-index: 2;
-  background: #ffffff;
+  background: #f6f1ea;
   padding: 280px 24px 68px;
-  color: #1d1d1f;
+  color: #1c1b19;
 }
 
 .defense-inner {
@@ -144,9 +144,9 @@ const handleStartUsing = () => {
   width: 76px;
   height: 76px;
   border-radius: 22px;
-  background: #0071e3;
+  background: #1c1b19;
   color: #ffffff;
-  box-shadow: 0 12px 24px -12px rgba(0, 113, 227, 0.55);
+  box-shadow: 0 12px 24px -14px rgba(28, 27, 25, 0.45);
   margin-bottom: 24px;
 }
 
@@ -156,12 +156,12 @@ const handleStartUsing = () => {
   line-height: 1.25;
   font-weight: 600;
   letter-spacing: -0.03em;
-  color: #1d1d1f;
+  color: #1c1b19;
   margin: 0 0 18px;
 }
 
 .ui-h-3 {
-  color: #1d1d1f;
+  color: #1c1b19;
 }
 
 .note {
@@ -176,7 +176,7 @@ const handleStartUsing = () => {
 .note .lead {
   font-size: 17px;
   line-height: 1.7;
-  color: #6e6e73;
+  color: #6f6a63;
   font-weight: 500;
   margin-bottom: 6px;
 }
@@ -184,7 +184,7 @@ const handleStartUsing = () => {
 .note .sub {
   font-size: 15px;
   line-height: 1.7;
-  color: #86868b;
+  color: #8a847b;
 }
 
 .security-pillars {
@@ -216,8 +216,8 @@ const handleStartUsing = () => {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: #0071e3;
-  background: rgba(0, 113, 227, 0.1);
+  color: #8d7355;
+  background: rgba(141, 115, 85, 0.12);
   border-radius: 999px;
   padding: 3px 10px;
   margin-bottom: 12px;
@@ -226,7 +226,7 @@ const handleStartUsing = () => {
 .pillar-title {
   font-size: 16px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: #1c1b19;
   margin: 0 0 8px;
   line-height: 1.4;
 }
@@ -234,7 +234,7 @@ const handleStartUsing = () => {
 .pillar-desc {
   font-size: 13.5px;
   line-height: 1.65;
-  color: #86868b;
+  color: #8a847b;
   margin: 0;
 }
 
@@ -247,7 +247,7 @@ const handleStartUsing = () => {
   height: 52px;
   border: none;
   border-radius: 980px;
-  background: #0071e3;
+  background: #1c1b19;
   color: #ffffff;
   font-size: 16px;
   font-weight: 500;
@@ -258,7 +258,7 @@ const handleStartUsing = () => {
 
 .cta-button:hover {
   transform: translateY(-2px);
-  background: #0077ed;
+  background: #3a342c;
 }
 
 .cta-button svg {
@@ -273,7 +273,7 @@ const handleStartUsing = () => {
   margin: 18px auto 0;
   font-size: 13.5px;
   line-height: 1.6;
-  color: #86868b;
+  color: #8a847b;
 }
 
 @media (max-width: 960px) {

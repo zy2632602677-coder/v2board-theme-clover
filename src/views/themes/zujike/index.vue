@@ -55,7 +55,7 @@ const { currentStep } = useScrollStep()
   /* Zujike主题全局样式 */
   overflow-x: hidden;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
-  color: #1d1d1f;
+  color: #1c1b19;
   font-size: 1.5em;
   line-height: 1.4;
 
@@ -68,7 +68,7 @@ const { currentStep } = useScrollStep()
   -moz-osx-font-smoothing: grayscale;
 
   /* 背景色 */
-  background: #f4f1eb;
+  background: linear-gradient(180deg, #f6f1ea 0%, #e6dfd4 100%);
 }
 
 .scroll-tip {
@@ -77,7 +77,7 @@ const { currentStep } = useScrollStep()
   left: 50%;
   width: 120px;
   margin-left: -60px;
-  color: #86868b;
+  color: #6f6a63;
   font-size: 24px;
   text-align: center;
   opacity: 0;

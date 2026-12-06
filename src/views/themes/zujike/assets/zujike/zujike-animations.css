@@ -61,8 +61,12 @@
 .zujike-theme .step-1 {
   height: 1200px;
   height: 100vh;
-  color: #1d1d1f;
-  background: #f4f1eb;
+  color: #1c1b19;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 110%, rgba(28, 27, 25, 0.07), transparent 46%),
+    radial-gradient(ellipse 55% 45% at 24% 38%, rgba(255, 250, 244, 0.95), transparent 62%),
+    radial-gradient(ellipse 42% 36% at 78% 16%, rgba(196, 165, 116, 0.18), transparent 68%),
+    linear-gradient(180deg, #f6f1ea 0%, #efe8de 58%, #e6dfd4 100%);
   -webkit-perspective: 1200px;
   perspective: 1200px;
   -webkit-transform-style: preserve-3d;
@@ -80,7 +84,7 @@
 .zujike-theme .step-1 a {
   pointer-events: auto;
   display: inline-block;
-  color: #1d1d1f;
+  color: #1c1b19;
   padding: 0 0.5em;
 }
 
@@ -116,7 +120,7 @@
   line-height: 1.05;
   font-weight: 600;
   letter-spacing: -0.045em;
-  color: #1d1d1f;
+  color: #1c1b19;
   -webkit-transform: translateZ(100px);
   transform: translateZ(100px);
   -webkit-animation: step-one-title-in 1.3s;
@@ -132,7 +136,7 @@
 }
 
 .zujike-theme .step-1 h2 .line-1 {
-  color: #1d1d1f;
+  color: #1c1b19;
 }
 
 .zujike-theme .step-1 h2 .line-1 .moji-1 {
@@ -141,7 +145,7 @@
   width: auto;
   height: auto;
   background: none;
-  color: #0071e3;
+  color: #8d7355;
   font-style: normal;
   -webkit-transform: translateZ(50px);
   transform: translateZ(50px);
@@ -152,7 +156,7 @@
   font-size: 28px;
   font-weight: 500;
   letter-spacing: -0.02em;
-  color: #6e6e73;
+  color: #6f6a63;
 }
 
 .zujike-theme .step-1 .bg,
@@ -171,7 +175,7 @@
   line-height: 48px;
   font-weight: 500;
   color: #fff;
-  background: #0071e3;
+  background: #1c1b19;
   border-radius: 980px;
   -webkit-transform: translateZ(150px);
   transform: translateZ(150px);
@@ -182,7 +186,7 @@
 }
 
 .zujike-theme .step-1 .link-reg:hover {
-  background: #0077ed;
+  background: #3a342c;
   color: #fff;
   -webkit-transform: translateZ(180px);
   transform: translateZ(180px);
@@ -200,8 +204,8 @@
   top: 0;
   margin-left: -500px;
   background:
-    radial-gradient(circle at 32% 42%, rgba(0, 113, 227, 0.09), transparent 42%),
-    radial-gradient(circle at 72% 28%, rgba(255, 159, 10, 0.07), transparent 32%);
+    radial-gradient(circle at 32% 42%, rgba(141, 115, 85, 0.16), transparent 46%),
+    radial-gradient(circle at 68% 30%, rgba(255, 248, 240, 0.7), transparent 38%);
   width: 1128px;
   height: 821px;
   -webkit-transform: translateZ(-300px) scale(1.2);
@@ -251,7 +255,7 @@
   width: 470px;
   height: 470px;
   margin-left: -235px;
-  background: radial-gradient(circle, rgba(0, 113, 227, 0.16) 0%, rgba(0, 113, 227, 0) 68%);
+  background: radial-gradient(circle, rgba(255, 248, 240, 0.78) 0%, rgba(196, 165, 116, 0.1) 42%, rgba(196, 165, 116, 0) 70%);
   -webkit-transform: translateZ(820px);
   transform: translateZ(820px);
 }
@@ -292,7 +296,7 @@
 
 .zujike-theme header nav a {
   display: inline-block;
-  color: #1d1d1f;
+  color: #1c1b19;
   padding: 0 0.5em;
 }
 
@@ -306,6 +310,6 @@
 }
 
 .zujike-theme header nav a.login-link:hover {
-  background: #1d1d1f;
+  background: #1c1b19;
   color: #fff;
 }

@@ -41,7 +41,9 @@
           <i class="shell-shadow"></i>
           <i class="shell">
             <span>
-              <PlanetSketch />
+              <span class="planet-tilt" :style="planetTilt">
+                <PlanetSketch />
+              </span>
             </span>
           </i>
         </div>
@@ -74,7 +76,12 @@ const heroRef = ref<HTMLElement>()
 const container3D = ref<HTMLElement>()
 
 // 3D效果
-const { transform3D, startMouseTracking, stopMouseTracking, disableMouseTracking } = use3DEffect(container3D)
+const { transform3D, rotateX, rotateY, startMouseTracking, stopMouseTracking, disableMouseTracking } = use3DEffect(container3D)
+
+// 整页只轻微倾斜，星球用同一组角度再转大约 1.8 倍，光环会跟着鼠标
+const planetTilt = computed(() => ({
+  transform: `rotateX(${rotateX.value * 1.8}deg) rotateY(${rotateY.value * 1.8}deg)`
+}))
 const { startOrientationTracking, stopOrientationTracking } = useDeviceOrientation(
   container3D,
   disableMouseTracking // 当设备方向激活时禁用鼠标跟踪
@@ -145,8 +152,12 @@ onUnmounted(() => {
   position: relative;
   overflow: hidden; /* 裁切背景斜切装饰防止覆盖下方区域，语言弹窗已 Teleport 至 body 不受影响 */
   pointer-events: none;
-  background: #f4f1eb;
-  color: #1d1d1f;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 110%, rgba(28, 27, 25, 0.07), transparent 46%),
+    radial-gradient(ellipse 55% 45% at 24% 38%, rgba(255, 250, 244, 0.95), transparent 62%),
+    radial-gradient(ellipse 42% 36% at 78% 16%, rgba(196, 165, 116, 0.18), transparent 68%),
+    linear-gradient(180deg, #f6f1ea 0%, #efe8de 58%, #e6dfd4 100%);
+  color: #1c1b19;
 }
 
 .zujike-hero * {
@@ -163,7 +174,7 @@ onUnmounted(() => {
 .zujike-hero a {
   pointer-events: auto;
   display: inline-block;
-  color: #1d1d1f;
+  color: #1c1b19;
   padding: 0 0.5em;
 }
 
@@ -247,7 +258,7 @@ header nav {
 
 header nav a {
   display: inline-block;
-  color: #1d1d1f;
+  color: #1c1b19;
   padding: 0 0.5em;
   text-decoration: none;
 }
@@ -262,7 +273,7 @@ header nav a.nav-button {
 }
 
 header nav a.nav-button:hover {
-  background: #1d1d1f;
+  background: #1c1b19;
   color: #fff;
 }
 
@@ -276,7 +287,7 @@ header nav a.login-link {
 }
 
 header nav a.login-link:hover {
-  background: #1d1d1f;
+  background: #1c1b19;
   color: #fff;
 }
 
@@ -291,7 +302,7 @@ h2 {
   line-height: 1.05;
   font-weight: 600;
   letter-spacing: -0.045em;
-  color: #1d1d1f;
+  color: #1c1b19;
   transform: translateZ(100px);
   animation: title-in 1.3s;
   pointer-events: none;
@@ -306,7 +317,7 @@ h2 .line {
 }
 
 h2 .line-1 {
-  color: #1d1d1f;
+  color: #1c1b19;
 }
 
 h2 .line-1 .moji-1 {
@@ -315,7 +326,7 @@ h2 .line-1 .moji-1 {
   width: auto;
   height: auto;
   background: none;
-  color: #0071e3;
+  color: #8d7355;
   font-style: normal;
   transform: translateZ(50px);
 }
@@ -325,7 +336,7 @@ h2 .line-2 {
   font-size: 28px;
   font-weight: 500;
   letter-spacing: -0.02em;
-  color: #6e6e73;
+  color: #6f6a63;
 }
 
 /* 背景和装饰元素 */
@@ -337,8 +348,8 @@ h2 .line-2 {
   width: 1128px;
   height: 821px;
   background:
-    radial-gradient(circle at 32% 42%, rgba(0, 113, 227, 0.09), transparent 42%),
-    radial-gradient(circle at 72% 28%, rgba(255, 159, 10, 0.07), transparent 32%);
+    radial-gradient(circle at 32% 42%, rgba(141, 115, 85, 0.16), transparent 46%),
+    radial-gradient(circle at 68% 30%, rgba(255, 248, 240, 0.7), transparent 38%);
   transform: translateZ(-300px) scale(1.2);
 }
 
@@ -379,6 +390,14 @@ h2 .line-2 {
   transform: translateZ(50px);
 }
 
+.planet-tilt {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 46%;
+  transform-style: preserve-3d;
+}
+
 .shell span :deep(svg) {
   width: 100%;
   height: 100%;
@@ -403,7 +422,7 @@ h2 .line-2 {
   width: 250px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(29, 29, 31, 0.14);
+  background: rgba(28, 27, 25, 0.12);
   filter: blur(10px);
 }
 
@@ -415,7 +434,7 @@ h2 .line-2 {
   width: 470px;
   height: 470px;
   margin-left: -235px;
-  background: radial-gradient(circle, rgba(0, 113, 227, 0.16) 0%, rgba(0, 113, 227, 0) 68%);
+  background: radial-gradient(circle, rgba(255, 248, 240, 0.78) 0%, rgba(196, 165, 116, 0.1) 42%, rgba(196, 165, 116, 0) 70%);
   transform: translateZ(820px);
   pointer-events: none;
 }
@@ -431,7 +450,7 @@ h2 .line-2 {
   line-height: 48px;
   font-weight: 500;
   color: #fff;
-  background: #0071e3;
+  background: #1c1b19;
   border-radius: 980px;
   transform: translateZ(150px);
   transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease;
@@ -440,7 +459,7 @@ h2 .line-2 {
 }
 
 .link-reg:hover {
-  background: #0077ed;
+  background: #3a342c;
   color: #fff;
   transform: translateZ(180px);
 }

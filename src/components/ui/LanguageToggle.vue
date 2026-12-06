@@ -166,21 +166,21 @@ const LANDING_THEME_PALETTES: Record<Exclude<LanguageToggleTheme, 'auto' | 'mint
   // 七号星球：暖灰底上的苹果式描边按钮
   zujike: {
     triggerBg: 'rgba(255, 255, 255, 0.72)',
-    triggerHoverBg: '#1d1d1f',
-    triggerBorder: 'rgba(0, 0, 0, 0.12)',
-    triggerHoverBorder: '#1d1d1f',
-    triggerColor: '#1d1d1f',
+    triggerHoverBg: '#1c1b19',
+    triggerBorder: 'rgba(28, 27, 25, 0.14)',
+    triggerHoverBorder: '#1c1b19',
+    triggerColor: '#1c1b19',
     triggerHoverColor: '#ffffff',
     triggerRadius: '980px',
     panelBg: '#ffffff',
     panelBorder: 'rgba(0, 0, 0, 0.08)',
     panelShadow: '0 16px 36px rgba(0, 0, 0, 0.12)',
     panelRadius: '14px',
-    itemText: '#1d1d1f',
-    itemHoverBg: 'rgba(0, 0, 0, 0.04)',
-    itemActiveBg: 'rgba(0, 113, 227, 0.1)',
-    itemActiveText: '#0071e3',
-    checkColor: '#0071e3',
+    itemText: '#1c1b19',
+    itemHoverBg: 'rgba(28, 27, 25, 0.04)',
+    itemActiveBg: 'rgba(141, 115, 85, 0.12)',
+    itemActiveText: '#8d7355',
+    checkColor: '#8d7355',
     flagBorder: 'rgba(0, 0, 0, 0.08)'
   }
 }

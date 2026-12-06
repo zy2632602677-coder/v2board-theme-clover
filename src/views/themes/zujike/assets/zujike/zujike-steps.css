@@ -3,7 +3,7 @@
 
 /* 步骤2 - 技术优势区域 */
 .zujike-theme .step-2 {
-  background: #fff;
+  background: #fbf7f2;
   position: relative;
   -webkit-perspective: 1000px;
   perspective: 1000px;
@@ -118,7 +118,7 @@
   width: 4000px;
   height: 693px;
   margin-left: -2000px;
-  background: #fff;
+  background: #fbf7f2;
   margin-top: -350px;
   -webkit-transform: rotateZ(10deg);
   transform: rotateZ(10deg);
@@ -237,7 +237,7 @@
 
 .zujike-theme .step-3 > ul > li .button {
   display: block;
-  background: #0071e3;
+  background: #1c1b19;
   color: #fff;
   margin: auto 10px 10px;
   border: 0;
@@ -247,7 +247,7 @@
 }
 
 .zujike-theme .step-3 .note {
-  color: #6e6e73;
+  color: #6f6a63;
   margin-bottom: 0;
 }
 

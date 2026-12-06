@@ -133,11 +133,11 @@ const resolvedTheme = computed(() => normalizeLandingTheme(props.theme))
 
 /* Zujike / 七号星球：暖灰底，苹果蓝点缀 */
 .landing-theme-loader[data-landing-theme="zujike"] {
-  --ltl-bg: #f4f1eb;
-  --ltl-track: rgba(29, 29, 31, 0.08);
-  --ltl-primary: #0071e3;
-  --ltl-secondary: #ff9f0a;
-  --ltl-core: #1d1d1f;
+  --ltl-bg: linear-gradient(180deg, #f6f1ea 0%, #e6dfd4 100%);
+  --ltl-track: rgba(28, 27, 25, 0.08);
+  --ltl-primary: #8d7355;
+  --ltl-secondary: #c4a574;
+  --ltl-core: #1c1b19;
   --ltl-text: rgba(29, 29, 31, 0.72);
 }
 

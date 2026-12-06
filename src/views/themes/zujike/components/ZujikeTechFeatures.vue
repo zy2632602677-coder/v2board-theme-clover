@@ -78,7 +78,7 @@ const { tString } = useGlobalI18n()
 
 <style scoped>
 .zujike-tech-features {
-  background: #fff;
+  background: #fbf7f2;
   color: #222;
   position: relative;
   z-index: 2;
@@ -102,7 +102,7 @@ const { tString } = useGlobalI18n()
   line-height: 70px;
   font-weight: 600;
   letter-spacing: -0.03em;
-  color: #1d1d1f;
+  color: #1c1b19;
 }
 
 .content {
@@ -167,14 +167,14 @@ ul li h4 {
   line-height: 40px;
   padding-bottom: 6px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: #1c1b19;
   margin: 0;
 }
 
 ul li p {
   font-size: 18px;
   font-weight: 400;
-  color: #6e6e73;
+  color: #6f6a63;
   margin: 0;
 }
 
@@ -217,7 +217,7 @@ ul li.feature-6 .icon i {
   width: 4000px;
   height: 693px;
   margin-left: -2000px;
-  background: #fff;
+  background: #fbf7f2;
   margin-top: -350px;
   transform: rotateZ(10deg);
   transition: transform 0.3s ease;
