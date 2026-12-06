@@ -110,19 +110,39 @@
   transform-origin: 50% 50%;
 }
 
-.zujike-theme .step-1 h2 {
+.zujike-theme .step-1 .hero-copy {
   position: absolute;
   left: 50%;
-  margin-left: 8px;
-  top: 292px;
-  width: 460px;
-  font-size: 68px;
-  line-height: 1.05;
+  top: 48%;
+  z-index: 2;
+  width: min(960px, 92vw);
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.zujike-theme .step-1 h2 {
+  position: relative;
+  left: auto;
+  top: auto;
+  margin: 0;
+  width: auto;
+  font-size: 104px;
+  line-height: 1.02;
   font-weight: 600;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.055em;
   color: #1c1b19;
-  -webkit-transform: translateZ(100px);
-  transform: translateZ(100px);
+  -webkit-transform: none;
+  transform: none;
+  -webkit-animation: none;
+  animation: none;
+}
+
+.zujike-theme .step-1 h2 .title-depth {
+  display: block;
+  -webkit-transform: translateZ(80px);
+  transform: translateZ(80px);
   -webkit-animation: step-one-title-in 1.3s;
   animation: step-one-title-in 1.3s;
 }
@@ -152,24 +172,26 @@
 }
 
 .zujike-theme .step-1 h2 .line-2 {
-  margin-top: 14px;
-  font-size: 28px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  margin-top: 18px;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
   color: #6f6a63;
 }
 
 .zujike-theme .step-1 .bg,
 .zujike-theme .step-1 .link-more,
-.zujike-theme .step-1 .link-reg,
 .zujike-theme .step-1 .shell-box {
   left: 50%;
   position: absolute;
 }
 
 .zujike-theme .step-1 .link-reg {
-  top: 520px;
-  margin-left: 8px;
+  position: relative;
+  top: auto;
+  left: auto;
+  display: inline-block;
+  margin: 36px 0 0;
   padding: 0 28px;
   font-size: 17px;
   line-height: 48px;
@@ -213,39 +235,47 @@
 }
 
 .zujike-theme .step-1 .shell-box {
-  top: 250px;
-  margin-left: -590px;
-  -webkit-animation: shell-in 1s;
-  animation: shell-in 1s;
+  top: 46%;
+  z-index: 1;
+  width: min(92vw, 980px);
+  height: min(92vw, 980px);
+  margin: 0;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+  -webkit-animation: none;
+  animation: none;
 }
 
 .zujike-theme .step-1 .shell {
   position: absolute;
-  top: 0;
-  left: 0;
-  -webkit-animation: shell 7s infinite;
-  animation: shell 7s infinite;
+  inset: 0;
+  -webkit-animation: planet-breathe 7s ease-in-out infinite;
+  animation: planet-breathe 7s ease-in-out infinite;
 }
 
 .zujike-theme .step-1 .shell span {
   display: block;
-  height: 785px;
-  width: 500px;
+  width: 100%;
+  height: 100%;
   background: none;
-  -webkit-transform: translateZ(50px);
-  transform: translateZ(50px);
+  -webkit-transform: none;
+  transform: none;
 }
 
 .zujike-theme .step-1 .shell-shadow {
   position: absolute;
-  top: 40px;
-  left: 0;
-  height: 785px;
-  width: 500px;
+  inset: 0;
   background: none;
   opacity: 1;
-  -webkit-transform: translateZ(1px);
-  transform: translateZ(1px);
+  -webkit-transform: none;
+  transform: none;
+}
+
+@keyframes planet-breathe {
+  50% {
+    -webkit-transform: translateY(-8px);
+    transform: translateY(-8px);
+  }
 }
 
 .zujike-theme .step-1 .light {
@@ -282,11 +312,13 @@
 
 .zujike-theme header h1 {
   float: left;
-  font-size: 2.2em;
-  width: 210px;
-  height: 80px;
-  line-height: 80px;
-  background-size: auto 60px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  width: auto;
+  height: auto;
+  line-height: 40px;
+  background-size: auto 28px;
 }
 
 .zujike-theme header nav {

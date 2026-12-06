@@ -37,9 +37,6 @@
 
         <p class="platform-note">{{ tString('zujike.defense.note') }}</p>
       </div>
-      <i class="shell-2" aria-hidden="true">
-        <PlanetSketch />
-      </i>
     </div>
   </article>
 </template>
@@ -49,7 +46,6 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
-import PlanetSketch from './PlanetSketch.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -101,7 +97,7 @@ const handleStartUsing = () => {
   position: relative;
   z-index: 2;
   background: #f6f1ea;
-  padding: 280px 24px 68px;
+  padding: 96px 24px 68px;
   color: #1c1b19;
 }
 
@@ -109,24 +105,6 @@ const handleStartUsing = () => {
   position: relative;
   max-width: 1080px;
   margin: 0 auto;
-}
-
-.shell-2 {
-  position: absolute;
-  top: -210px;
-  left: 50%;
-  margin-left: 190px;
-  height: 540px;
-  width: 550px;
-  background: none;
-  pointer-events: none;
-}
-
-.shell-2 :deep(svg) {
-  width: 100%;
-  height: 100%;
-  opacity: 0.96;
-  z-index: 1;
 }
 
 .content {
@@ -277,10 +255,6 @@ const handleStartUsing = () => {
 }
 
 @media (max-width: 960px) {
-  .shell-2 {
-    display: none;
-  }
-
   .security-pillars {
     grid-template-columns: 1fr;
     max-width: 460px;

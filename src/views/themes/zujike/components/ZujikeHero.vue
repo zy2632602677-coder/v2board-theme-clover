@@ -2,7 +2,7 @@
 <template>
   <article class="zujike-hero step-1" ref="heroRef">
     <div class="step-1-in">
-      <div id="zujike-3d-container" ref="container3D" :style="transform3D">
+      <div id="zujike-3d-container" ref="container3D" :style="stageTilt">
         <!-- 头部导航 -->
         <header>
           <div class="layout">
@@ -24,19 +24,11 @@
           </div>
         </header>
 
-        <!-- 主标题 -->
-        <h2>
-          <span class="line line-1">
-            {{ tString('zujike.hero.title.line1.prefix') }}<span class="moji-1">{{ tString('zujike.hero.title.line1.highlight') }}</span>{{ tString('zujike.hero.title.line1.suffix') }}
-          </span>
-          <span class="line line-2">{{ tString('zujike.hero.title.line2') }}</span>
-        </h2>
-
         <!-- 背景元素 -->
         <i class="bg"></i>
         <i class="hr"></i>
 
-        <!-- 简笔星球：外层仍使用原来的飞入与漂浮 -->
+        <!-- 简笔星球铺满首屏，跟手在内层，呼吸在外壳 -->
         <div class="shell-box">
           <i class="shell-shadow"></i>
           <i class="shell">
@@ -48,8 +40,17 @@
           </i>
         </div>
 
-        <!-- 注册按钮 -->
-        <a @click.prevent="goToRegister" class="link-reg cursor-pointer">{{ tString('zujike.hero.startButton') }}</a>
+        <div class="hero-copy">
+          <h2>
+            <span class="title-depth">
+              <span class="line line-1">
+                {{ tString('zujike.hero.title.line1.prefix') }}<span class="moji-1">{{ tString('zujike.hero.title.line1.highlight') }}</span>{{ tString('zujike.hero.title.line1.suffix') }}
+              </span>
+              <span class="line line-2">{{ tString('zujike.hero.title.line2') }}</span>
+            </span>
+          </h2>
+          <a @click.prevent="goToRegister" class="link-reg cursor-pointer">{{ tString('zujike.hero.startButton') }}</a>
+        </div>
 
         <!-- 光效 -->
         <i class="light"></i>
@@ -76,11 +77,20 @@ const heroRef = ref<HTMLElement>()
 const container3D = ref<HTMLElement>()
 
 // 3D效果
-const { transform3D, rotateX, rotateY, startMouseTracking, stopMouseTracking, disableMouseTracking } = use3DEffect(container3D)
+const { rotateX, rotateY, isMouseTracking, startMouseTracking, stopMouseTracking, disableMouseTracking } = use3DEffect(container3D)
 
-// 整页只轻微倾斜，星球用同一组角度再转大约 1.8 倍，光环会跟着鼠标
+const tiltTransition = computed(() => (isMouseTracking.value ? 'none' : 'transform 0.3s ease'))
+
+// 整页只轻轻带一点，导航和按钮不跟着甩
+const stageTilt = computed(() => ({
+  transform: `rotateX(${rotateX.value * 0.16}deg) rotateY(${rotateY.value * 0.16}deg)`,
+  transition: tiltTransition.value
+}))
+
+// 星球用同一组角度的约 1.8 倍，整页看起来在跟着鼠标转
 const planetTilt = computed(() => ({
-  transform: `rotateX(${rotateX.value * 1.8}deg) rotateY(${rotateY.value * 1.8}deg)`
+  transform: `rotateX(${rotateX.value * 1.8}deg) rotateY(${rotateY.value * 1.8}deg)`,
+  transition: tiltTransition.value
 }))
 const { startOrientationTracking, stopOrientationTracking } = useDeviceOrientation(
   container3D,
@@ -230,8 +240,10 @@ header nav > * {
 
 /* 头部导航样式 */
 header {
+  position: relative;
+  z-index: 3;
   line-height: 40px;
-  padding: 60px 0;
+  padding: 36px 0;
   overflow: visible; /* 允许下拉菜单显示，不裁剪子元素 */
   animation: fade-in-top 0.3s ease;
 }
@@ -244,11 +256,12 @@ header {
 
 header h1 {
   float: left;
-  font-size: 2.2em;
-  width: 210px;
-  height: 80px;
-  line-height: 80px;
-  font-weight: 600;
+  font-size: 15px;
+  width: auto;
+  height: auto;
+  line-height: 40px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
 }
 
 header nav {
@@ -291,21 +304,38 @@ header nav a.login-link:hover {
   color: #fff;
 }
 
-/* 主标题样式 */
-h2 {
+.hero-copy {
   position: absolute;
   left: 50%;
-  margin-left: 8px;
-  top: 292px;
-  width: 460px;
-  font-size: 68px;
-  line-height: 1.05;
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  color: #1c1b19;
-  transform: translateZ(100px);
-  animation: title-in 1.3s;
+  top: 48%;
+  z-index: 2;
+  width: min(960px, 92vw);
+  transform: translate(-50%, -50%);
+  text-align: center;
   pointer-events: none;
+}
+
+/* 主标题浮在星球中心 */
+h2 {
+  position: relative;
+  left: auto;
+  top: auto;
+  margin: 0;
+  width: auto;
+  font-size: 104px;
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  color: #1c1b19;
+  transform: none;
+  animation: none;
+  pointer-events: none;
+}
+
+.title-depth {
+  display: block;
+  transform: translateZ(80px);
+  animation: title-in 1.3s;
 }
 
 h2 .line {
@@ -332,10 +362,10 @@ h2 .line-1 .moji-1 {
 }
 
 h2 .line-2 {
-  margin-top: 14px;
-  font-size: 28px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  margin-top: 18px;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
   color: #6f6a63;
 }
 
@@ -368,26 +398,29 @@ h2 .line-2 {
 /* 3D贝壳动画 */
 .shell-box {
   position: absolute;
-  top: 250px;
+  top: 46%;
   left: 50%;
-  margin-left: -590px;
-  animation: shell-in 1s;
+  z-index: 1;
+  width: min(92vw, 980px);
+  height: min(92vw, 980px);
+  margin: 0;
+  transform: translate(-50%, -50%);
+  animation: none;
   pointer-events: none;
 }
 
 .shell {
   position: absolute;
-  top: 0;
-  left: 0;
-  animation: shell-float 7s infinite;
+  inset: 0;
+  animation: planet-breathe 7s ease-in-out infinite;
 }
 
 .shell span {
   display: block;
-  height: 785px;
-  width: 500px;
+  width: 100%;
+  height: 100%;
   background: none;
-  transform: translateZ(50px);
+  transform: none;
 }
 
 .planet-tilt {
@@ -405,25 +438,23 @@ h2 .line-2 {
 
 .shell-shadow {
   position: absolute;
-  top: 40px;
-  left: 0;
-  height: 785px;
-  width: 500px;
+  inset: 0;
   background: none;
   opacity: 1;
-  transform: translateZ(1px);
+  transform: none;
 }
 
 .shell-shadow::after {
   content: '';
   position: absolute;
-  left: 96px;
-  top: 468px;
-  width: 250px;
+  left: 50%;
+  top: 68%;
+  width: 46%;
   height: 28px;
+  transform: translateX(-50%);
   border-radius: 50%;
   background: rgba(28, 27, 25, 0.12);
-  filter: blur(10px);
+  filter: blur(12px);
 }
 
 /* 光效 */
@@ -441,10 +472,11 @@ h2 .line-2 {
 
 /* 注册按钮样式 */
 .link-reg {
-  position: absolute;
-  top: 520px;
-  left: 50%;
-  margin-left: 8px;
+  position: relative;
+  top: auto;
+  left: auto;
+  display: inline-block;
+  margin: 36px 0 0;
   padding: 0 28px;
   font-size: 17px;
   line-height: 48px;
@@ -500,9 +532,9 @@ h2 .line-2 {
   }
 }
 
-@keyframes shell-float {
+@keyframes planet-breathe {
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-8px);
   }
 }
 
