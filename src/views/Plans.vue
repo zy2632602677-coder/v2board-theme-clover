@@ -83,8 +83,8 @@
                 </div>
               </div>
 
-              <!-- 规格参数条 -->
-              <div class="plan-features">
+              <!-- 规格参数条（当套餐描述内已包含自定义配额卡片/表格时自动隐藏，避免重复） -->
+              <div v-if="!(plan.content && /(?:流量额度|速率限制|设备数量|<table\b)/i.test(plan.content))" class="plan-features">
                 <div class="plan-specs-strip">
                   <div class="plan-spec-cell">
                     <div class="plan-spec-meta">
@@ -115,7 +115,7 @@
 
               <!-- 套餐介绍 -->
               <div v-if="plan.content" class="plan-description">
-                <PlanContentRenderer class="description-content" :content="plan.content" framed />
+                <PlanContentRenderer class="description-content" :content="plan.content" :plan="plan" framed />
               </div>
 
               <!-- 购买按钮 -->

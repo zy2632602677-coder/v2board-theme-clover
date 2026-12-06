@@ -1,130 +1,294 @@
-<!-- Zujike主题 - 首屏3D区域组件 -->
+<!-- Zujike主题（七号星球专属定制）- 淡灰流光基底 + 无边界同层融合立体星球首屏 -->
 <template>
-  <article class="zujike-hero step-1" ref="heroRef">
-    <div class="step-1-in">
-      <div id="zujike-3d-container" ref="container3D" :style="stageTilt">
-        <!-- 头部导航 -->
-        <header>
-          <div class="layout">
-            <h1>
-              <img
-                v-if="logoInfo.isImage"
-                :src="logoInfo.imageUrl"
-                :alt="appName"
-                :style="{ height: `${logoInfo.size}px`, width: 'auto', maxWidth: '180px', verticalAlign: 'middle' }"
-              />
-              <template v-else>{{ appName }}</template>
-            </h1>
-            <nav>
-              <!-- Language Toggle - 放在最左侧 -->
-              <LanguageToggle variant="outline" size="icon" type="dropdown" theme="zujike" />
-              <a href="/" class="nav-button">{{ tString('zujike.navigation.home') }}</a>
-              <a @click.prevent="handleLoginButton" class="login-link cursor-pointer">{{ isUserLoggedIn ? tString('zujike.navigation.userCenter') : tString('zujike.navigation.login') }}</a>
-            </nav>
+  <article
+    ref="heroRef"
+    class="zujike-hero step-1"
+    @pointermove="handleHeroPointerMove"
+    @pointerleave="handleHeroPointerLeave"
+  >
+    <!-- 淡灰基底上的柔和多彩极光氛围层（与星球完全处于同一空间图层） -->
+    <div class="hero-ambient" aria-hidden="true">
+      <span class="ambient-orb ambient-cyan"></span>
+      <span class="ambient-orb ambient-indigo"></span>
+      <span class="ambient-orb ambient-rose"></span>
+      <span class="ambient-orb ambient-emerald"></span>
+    </div>
+
+    <!-- 顶部通透导航栏 -->
+    <header class="hero-header">
+      <div class="hero-header-inner">
+        <a href="/" class="brand-link">
+          <img
+            v-if="logoInfo.isImage"
+            :src="logoInfo.imageUrl"
+            :alt="appName"
+            :style="{ height: `${logoInfo.size}px`, width: 'auto', maxWidth: '180px' }"
+            class="brand-logo-img"
+          />
+          <template v-else>
+            <span class="brand-emblem" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <defs>
+                  <linearGradient id="planet7-brand-grad" x1="4" y1="4" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#0284c7" />
+                    <stop offset="55%" stop-color="#0d9488" />
+                    <stop offset="100%" stop-color="#1e3a8a" />
+                  </linearGradient>
+                </defs>
+                <circle cx="14" cy="14" r="6.8" fill="url(#planet7-brand-grad)" />
+                <ellipse
+                  cx="14"
+                  cy="14"
+                  rx="12.4"
+                  ry="4.3"
+                  transform="rotate(-18 14 14)"
+                  stroke="url(#planet7-brand-grad)"
+                  stroke-width="1.5"
+                />
+              </svg>
+            </span>
+            <span class="brand-name">{{ appName }}</span>
+            <span class="brand-code">07</span>
+          </template>
+        </a>
+
+        <nav class="hero-nav">
+          <div class="nav-anchors">
+            <button type="button" class="nav-anchor-link" @click="scrollToSection('.step-2')">
+              {{ tString('zujike.techFeatures.title') }}
+            </button>
+            <button type="button" class="nav-anchor-link" @click="scrollToSection('.step-3')">
+              {{ tString('zujike.pricing.title') }}
+            </button>
+            <button type="button" class="nav-anchor-link" @click="scrollToSection('.step-4')">
+              {{ tString('zujike.defense.title') }}
+            </button>
           </div>
-        </header>
 
-        <!-- 背景元素 -->
-        <i class="bg"></i>
-        <i class="hr"></i>
+          <div class="nav-actions">
+            <LanguageToggle variant="outline" size="icon" type="dropdown" theme="zujike" />
+            <a
+              class="nav-cta-pill cursor-pointer"
+              @click.prevent="handleLoginButton"
+            >
+              {{ isUserLoggedIn ? tString('zujike.navigation.userCenter') : tString('zujike.navigation.login') }}
+            </a>
+          </div>
+        </nav>
+      </div>
+    </header>
 
-        <!-- 简笔星球铺满首屏，跟手在内层，呼吸在外壳 -->
-        <div class="shell-box">
-          <i class="shell-shadow"></i>
-          <i class="shell">
-            <span>
-              <span class="planet-tilt" :style="planetTilt">
-                <PlanetSketch />
-              </span>
-            </span>
-          </i>
+    <!-- 主体：左栏通透编辑排版 + 右侧无边界同层悬浮 3D 七号星球 -->
+    <div class="hero-stage">
+      <!-- 左侧文案区 -->
+      <div class="hero-narrative">
+        <div class="eyebrow-badge">
+          <span class="eyebrow-dot"></span>
+          <span class="eyebrow-code">PLANET VII</span>
+          <span class="eyebrow-sep">·</span>
+          <span class="eyebrow-label">{{ localizedCopy.eyebrow }}</span>
         </div>
 
-        <div class="hero-copy">
-          <h2>
-            <span class="title-depth">
-              <span class="line line-1">
-                {{ tString('zujike.hero.title.line1.prefix') }}<span class="moji-1">{{ tString('zujike.hero.title.line1.highlight') }}</span>{{ tString('zujike.hero.title.line1.suffix') }}
-              </span>
-              <span class="line line-2">{{ tString('zujike.hero.title.line2') }}</span>
-            </span>
-          </h2>
-          <a @click.prevent="goToRegister" class="link-reg cursor-pointer">{{ tString('zujike.hero.startButton') }}</a>
+        <h2 class="hero-title">
+          <span class="title-main">
+            {{ tString('zujike.hero.title.line1.prefix') }}<span class="title-accent">{{ tString('zujike.hero.title.line1.highlight') }}</span>{{ tString('zujike.hero.title.line1.suffix') }}
+          </span>
+          <span class="title-sub">{{ tString('zujike.hero.title.line2') }}</span>
+        </h2>
+
+        <p class="hero-description">
+          {{ localizedCopy.description }}
+        </p>
+
+        <div class="hero-cta-group">
+          <a class="btn-primary-orbital cursor-pointer" @click.prevent="goToStart">
+            <span>{{ isUserLoggedIn ? tString('zujike.navigation.userCenter') : tString('zujike.hero.startButton') }}</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="M13 5l7 7-7 7" />
+            </svg>
+          </a>
+
+          <button type="button" class="btn-secondary-orbital" @click="scrollToSection('.step-3')">
+            {{ localizedCopy.explorePlans }}
+          </button>
         </div>
 
-        <!-- 光效 -->
-        <i class="light"></i>
+        <!-- 底部多彩点缀技术指标栏 -->
+        <div class="hero-telemetry-metrics">
+          <div
+            v-for="(metric, index) in localizedCopy.metrics"
+            :key="metric.value"
+            class="metric-item"
+          >
+            <div class="metric-top">
+              <span class="metric-dot" :class="`metric-dot-${index + 1}`"></span>
+              <span class="metric-value">{{ metric.value }}</span>
+            </div>
+            <span class="metric-label">{{ metric.label }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧无截断大画幅星球悬浮区 -->
+      <div class="hero-planet-column">
+        <div class="planet-seamless-bleed">
+          <PlanetSketch
+            :pointer-x="pointerX"
+            :pointer-y="pointerY"
+            @longitude-change="handleLongitudeChange"
+          />
+        </div>
+
+        <!-- 轻盈毛玻璃经度遥测胶囊 -->
+        <div class="orbital-telemetry-pill" aria-hidden="true">
+          <span class="telemetry-live-dot"></span>
+          <span class="telemetry-coords">ORBIT 07 · {{ formattedLongitude }}</span>
+          <span class="telemetry-divider"></span>
+          <span class="telemetry-hint">{{ localizedCopy.rotateHint }}</span>
+        </div>
       </div>
     </div>
+
+    <!-- 底部无痕渐变衔接至第二屏淡灰底色 -->
+    <div class="hero-bottom-fade" aria-hidden="true"></div>
   </article>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { use3DEffect } from '../composables/use3DEffect'
-import { useDeviceOrientation } from '../composables/useDeviceOrientation'
 import { getGlobalConfig, getLogoConfig, type AppConfig } from '@/utils/configLoader'
 import { useAuthStore } from '@/stores/auth'
-// {{ AURA-X: Add - Zujike主题多语言支持. Confirmed via zhi___(ID:1737033400). }}
 import { useGlobalI18n } from '@/i18n'
-// {{ AURA-X: Add - 语言切换组件. Confirmed via zhi___(ID:1737033500). }}
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import PlanetSketch from './PlanetSketch.vue'
 
-// 3D容器引用
+interface HeroLocaleCopy {
+  eyebrow: string
+  description: string
+  explorePlans: string
+  rotateHint: string
+  metrics: Array<{ value: string; label: string }>
+}
+
+const HERO_COPY_I18N: Record<string, HeroLocaleCopy> = {
+  'zh-CN': {
+    eyebrow: '全球星轨专线网络',
+    description:
+      '甄选全球低延迟骨干星轨节点，融合新一代全链路加密传输协议。每一次连接皆如行星公转般恒定、静谧而迅捷。',
+    explorePlans: '查看订阅方案',
+    rotateHint: '左右移动或拖拽旋转星球',
+    metrics: [
+      { value: '99.9%', label: '星轨恒定在线率' },
+      { value: 'TLS 1.3', label: '全链路零日志加密' },
+      { value: 'Global', label: '多地区低延迟专线' }
+    ]
+  },
+  'zh-TW': {
+    eyebrow: '全球星軌專線網路',
+    description:
+      '甄選全球低延遲骨幹星軌節點，融合新一代全鏈路加密傳輸協定。每一次連線皆如行星公轉般恆定、靜謐而迅捷。',
+    explorePlans: '查看訂閱方案',
+    rotateHint: '左右移動或拖曳旋轉星球',
+    metrics: [
+      { value: '99.9%', label: '星軌恆定在線率' },
+      { value: 'TLS 1.3', label: '全鏈路零日誌加密' },
+      { value: 'Global', label: '多地區低延遲專線' }
+    ]
+  },
+  'en-US': {
+    eyebrow: 'Orbital Relay Network',
+    description:
+      'Curated low-latency global backbone routes paired with next-generation encrypted protocols. Every connection orbits with quiet, unwavering precision.',
+    explorePlans: 'Explore Plans',
+    rotateHint: 'Move or drag to rotate planet',
+    metrics: [
+      { value: '99.9%', label: 'Orbital Uptime SLA' },
+      { value: 'TLS 1.3', label: 'Zero-Log Encryption' },
+      { value: 'Global', label: 'Low-Latency Backbone' }
+    ]
+  },
+  'ja-JP': {
+    eyebrow: 'グローバル軌道ネットワーク',
+    description:
+      '厳選された低遅延グローバル中継ノードと次世代暗号化プロトコルを融合。惑星の公転のように静かで揺るぎない接続体験を届けます。',
+    explorePlans: 'プランを見る',
+    rotateHint: 'マウス移動・ドラッグで回転',
+    metrics: [
+      { value: '99.9%', label: '安定稼働率' },
+      { value: 'TLS 1.3', label: 'ノーログ暗号化通信' },
+      { value: 'Global', label: '低遅延専用ルート' }
+    ]
+  },
+  'ko-KR': {
+    eyebrow: '글로벌 궤도 전용 네트워크',
+    description:
+      '엄선된 글로벌 저지연 백본 노드와 차세대 종단간 암호화 프로토콜의 결합. 행성의 공전처럼 흔들림 없고 정교한 연결을 제공합니다.',
+    explorePlans: '요금제 보기',
+    rotateHint: '마우스 이동·드래그로 행성 회전',
+    metrics: [
+      { value: '99.9%', label: '궤도 가동 안정성' },
+      { value: 'TLS 1.3', label: '노로그 종단간 암호화' },
+      { value: 'Global', label: '저지연 글로벌 전용선' }
+    ]
+  }
+}
+
 const heroRef = ref<HTMLElement>()
-const container3D = ref<HTMLElement>()
+const pointerX = ref(0)
+const pointerY = ref(0)
+const currentLongitude = ref(30)
 
-// 3D效果
-const { rotateX, rotateY, isMouseTracking, startMouseTracking, stopMouseTracking, disableMouseTracking } = use3DEffect(container3D)
-
-const tiltTransition = computed(() => (isMouseTracking.value ? 'none' : 'transform 0.3s ease'))
-
-// 整页只轻轻带一点，导航和按钮不跟着甩
-const stageTilt = computed(() => ({
-  transform: `rotateX(${rotateX.value * 0.16}deg) rotateY(${rotateY.value * 0.16}deg)`,
-  transition: tiltTransition.value
-}))
-
-// 星球自转约 2.6 倍并整体平移，看起来是整颗球在屏上滚
-const planetTilt = computed(() => ({
-  transform: `rotateX(${rotateX.value * 2.6}deg) rotateY(${rotateY.value * 2.6}deg) translateX(${rotateY.value * 10}px)`,
-  transition: tiltTransition.value
-}))
-const { startOrientationTracking, stopOrientationTracking } = useDeviceOrientation(
-  container3D,
-  disableMouseTracking // 当设备方向激活时禁用鼠标跟踪
-)
-
-// {{ AURA-X: Add - Zujike主题多语言支持. Confirmed via zhi___(ID:1737033400). }}
-// 多语言支持
-const { tString } = useGlobalI18n()
-
-// 路由和认证
+const { tString, currentLocale } = useGlobalI18n()
 const router = useRouter()
 const authStore = useAuthStore()
-
-// 配置和用户信息 (从全局状态获取)
 const config = ref<AppConfig | null>(null)
 
-// 计算属性
 const logoInfo = computed(() => getLogoConfig(config.value))
 const appName = computed(() => logoInfo.value.text)
 const isUserLoggedIn = computed(() => authStore.isAuthenticated)
 
-// {{ AURA-X: Modify - 使用全局配置管理器，避免重复请求. Confirmed via zhi___(ID:1737569600). }}
-// 加载配置
-const loadConfig = async () => {
-  try {
-    config.value = await getGlobalConfig()
-  } catch (error) {
-    // console.error('Failed to load config:', error)
+const localizedCopy = computed<HeroLocaleCopy>(
+  () => HERO_COPY_I18N[currentLocale.value] || HERO_COPY_I18N['zh-CN']
+)
+
+const formattedLongitude = computed(() => {
+  const absVal = Math.abs(currentLongitude.value).toString().padStart(3, '0')
+  const hemisphere = currentLongitude.value >= 0 ? 'E' : 'W'
+  return `${absVal}° ${hemisphere}`
+})
+
+const handleLongitudeChange = (deg: number) => {
+  currentLongitude.value = deg
+}
+
+const handleHeroPointerMove = (event: PointerEvent) => {
+  if (event.pointerType === 'touch') return
+  const width = window.innerWidth || 1
+  const height = window.innerHeight || 1
+  pointerX.value = ((event.clientX / width) - 0.5) * 2
+  pointerY.value = ((event.clientY / height) - 0.5) * 2
+}
+
+const handleHeroPointerLeave = () => {
+  pointerX.value = 0
+  pointerY.value = 0
+}
+
+const handleDeviceOrientation = (event: DeviceOrientationEvent) => {
+  if (event.gamma === null || event.beta === null) return
+  pointerX.value = Math.max(-1, Math.min(1, event.gamma / 35))
+  pointerY.value = Math.max(-1, Math.min(1, (event.beta - 40) / 35))
+}
+
+const scrollToSection = (selector: string) => {
+  const el = document.querySelector(`.zujike-theme ${selector}`) || document.querySelector(selector)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 }
 
-// {{ AURA-X: Fix - 使用router.push实现路由跳转，避免页面刷新. Confirmed via zhi___(). }}
-// 路由跳转函数
 const handleLoginButton = () => {
   if (authStore.isAuthenticated) {
     router.push('/dashboard')
@@ -133,414 +297,723 @@ const handleLoginButton = () => {
   }
 }
 
-const goToRegister = () => {
-  router.push('/login?tab=register')
+const goToStart = () => {
+  if (authStore.isAuthenticated) {
+    router.push('/dashboard')
+  } else {
+    router.push('/login?tab=register')
+  }
+}
+
+const loadConfig = async () => {
+  try {
+    config.value = await getGlobalConfig()
+  } catch {
+    // 忽略读取异常
+  }
 }
 
 onMounted(async () => {
-  // 加载配置
   await loadConfig()
-
-  // 启动3D效果
-  startMouseTracking()
-  startOrientationTracking()
+  if (typeof window !== 'undefined' && 'DeviceOrientationEvent' in window) {
+    window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true })
+  }
 })
 
 onUnmounted(() => {
-  stopMouseTracking()
-  stopOrientationTracking()
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('deviceorientation', handleDeviceOrientation)
+  }
 })
 </script>
 
 <style scoped>
-/* 基础样式 - 将在后续步骤中完善 */
+/* 高级清透淡灰基底（Cool Alabaster Mist）+ 细腻多彩弥散光点缀 */
 .zujike-hero {
-  height: max(100vh, 960px);
-  min-height: 960px;
-  perspective: 1200px;
-  transform-style: preserve-3d;
   position: relative;
-  overflow: hidden; /* 裁切背景斜切装饰防止覆盖下方区域，语言弹窗已 Teleport 至 body 不受影响 */
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 90% 70% at 50% 110%, rgba(28, 27, 25, 0.07), transparent 46%),
-    radial-gradient(ellipse 55% 45% at 24% 38%, rgba(255, 250, 244, 0.95), transparent 62%),
-    radial-gradient(ellipse 42% 36% at 78% 16%, rgba(196, 165, 116, 0.18), transparent 68%),
-    linear-gradient(180deg, #f6f1ea 0%, #efe8de 58%, #e6dfd4 100%);
-  color: #1c1b19;
+  min-height: 100vh;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-x: clip;
+  overflow-y: visible;
+  pointer-events: auto;
+  color: #0f172a;
+  background: linear-gradient(180deg, #f3f5f9 0%, #f5f7fb 62%, #f7f8fc 100%);
 }
 
+.zujike-hero,
 .zujike-hero * {
-  transform-style: preserve-3d;
+  transform-style: flat;
 }
 
-/* 排除语言下拉框，不应用3D样式 */
-.zujike-hero :deep(.language-dropdown),
-.zujike-hero :deep(.language-dropdown) * {
-  transform-style: flat !important;
-  transform: none !important;
+/* 柔和弥散极光背景球（点缀丰富而克制的青、靛、紫粉、翠绿光晕） */
+.hero-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
 }
 
-.zujike-hero a {
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(88px);
+  will-change: transform;
+}
+
+.ambient-cyan {
+  top: 6%;
+  right: 8%;
+  width: 44vw;
+  height: 44vw;
+  max-width: 640px;
+  max-height: 640px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 72%);
+}
+
+.ambient-indigo {
+  top: 26%;
+  right: -6%;
+  width: 46vw;
+  height: 46vw;
+  max-width: 680px;
+  max-height: 680px;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.12) 0%, transparent 72%);
+}
+
+.ambient-rose {
+  top: -10%;
+  left: 14%;
+  width: 38vw;
+  height: 38vw;
+  max-width: 540px;
+  max-height: 540px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.09) 0%, rgba(20, 184, 166, 0.05) 50%, transparent 74%);
+}
+
+.ambient-emerald {
+  bottom: 4%;
+  left: -6%;
+  width: 34vw;
+  height: 34vw;
+  max-width: 480px;
+  max-height: 480px;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.10) 0%, transparent 72%);
+}
+
+/* ==================== 顶栏导航 ==================== */
+.hero-header {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  padding: 28px 40px 0;
+  line-height: 1.4;
+  overflow: visible;
+  animation: hero-fade-down 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-header-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 !important;
+  color: #0f172a !important;
+  text-decoration: none;
   pointer-events: auto;
-  display: inline-block;
-  color: #1c1b19;
-  padding: 0 0.5em;
 }
 
-/* 语言切换按钮样式 */
-.zujike-hero :deep(.language-trigger),
-.zujike-hero :deep(.language-dropdown),
-.zujike-hero :deep(.language-toggle),
-.zujike-hero :deep(button) {
-  pointer-events: auto !important;
+.brand-logo-img {
+  display: block;
+  object-fit: contain;
 }
 
-
-/* 确保LanguageToggle组件可点击 */
-header nav :deep(.language-trigger),
-header nav :deep(button) {
-  pointer-events: auto !important;
+.brand-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
 }
 
-/* 确保整个LanguageToggle组件区域可点击 */
-header nav > * {
-  pointer-events: auto;
+.brand-emblem svg {
+  width: 100%;
+  height: 100%;
 }
 
-/* 语言切换按钮位置与图标绝对居中 */
-header nav :deep(.language-trigger) {
+.brand-name {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  color: #0f172a;
+}
+
+.brand-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.10);
+  border: 1px solid rgba(14, 165, 233, 0.22);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.hero-nav {
+  float: none !important;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.nav-anchors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-anchor-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.22s ease, background 0.22s ease;
+}
+
+.nav-anchor-link:hover {
+  color: #0f172a;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-actions :deep(.language-trigger) {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  vertical-align: middle;
+  height: 38px;
+  width: 38px;
   padding: 0 !important;
-  line-height: 1 !important;
-  height: 40px;
-  width: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  color: #334155;
+  transition: all 0.22s ease;
+}
+
+.nav-actions :deep(.language-trigger:hover) {
+  background: #ffffff;
+  border-color: rgba(99, 102, 241, 0.32);
+  color: #0f172a;
+}
+
+.nav-cta-pill {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 20px !important;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #0f172a !important;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+  text-decoration: none;
   transition: all 0.25s ease;
 }
 
-/* 确保LanguageToggle组件与导航元素在同一行 */
-header nav > * {
-  display: inline-block;
-  vertical-align: middle;
+.nav-cta-pill:hover {
+  background: #0f172a;
+  color: #ffffff !important;
+  border-color: #0f172a;
 }
 
-.step-1-in {
-  animation: hero-in 1s;
-}
-
-#zujike-3d-container {
-  height: max(100vh, 960px);
-  min-height: 960px;
-  transform: rotateY(10deg) rotateZ(0);
-  transform-origin: 50% 50%;
-}
-
-/* 头部导航样式 */
-header {
+/* ==================== 首屏双栏无界舞台 ==================== */
+.hero-stage {
   position: relative;
-  z-index: 3;
-  line-height: 40px;
-  padding: 36px 0;
-  overflow: visible; /* 允许下拉菜单显示，不裁剪子元素 */
-  animation: fade-in-top 0.3s ease;
-}
-
-.layout {
-  width: 1120px;
-  margin: auto;
-  overflow: visible; /* 确保下拉菜单不被裁剪 */
-}
-
-header h1 {
-  float: left;
-  font-size: 15px;
-  width: auto;
-  height: auto;
-  line-height: 40px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-}
-
-header nav {
-  float: right;
-  padding: 20px;
-}
-
-header nav a {
-  display: inline-block;
-  color: #1c1b19;
-  padding: 0 0.5em;
-  text-decoration: none;
-}
-
-/* 首页按钮样式 - 与登录按钮相同 */
-header nav a.nav-button {
-  margin-left: 1em;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
-  border-radius: 980px;
-  font-weight: 500;
-  transition: background 0.3s ease, color 0.3s ease;
-}
-
-header nav a.nav-button:hover {
-  background: #1c1b19;
-  color: #fff;
-}
-
-/* 登录按钮样式 */
-header nav a.login-link {
-  margin-left: 1em;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
-  border-radius: 980px;
-  font-weight: 500;
-  transition: background 0.3s ease, color 0.3s ease;
-}
-
-header nav a.login-link:hover {
-  background: #1c1b19;
-  color: #fff;
-}
-
-.hero-copy {
-  position: absolute;
-  left: 50%;
-  top: 48%;
   z-index: 2;
-  width: min(960px, 92vw);
-  transform: translate(-50%, -50%);
-  text-align: center;
-  pointer-events: none;
-}
-
-/* 主标题浮在星球中心 */
-h2 {
-  position: relative;
-  left: auto;
-  top: auto;
-  margin: 0;
-  width: auto;
-  font-size: 104px;
-  line-height: 1.02;
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  color: #1c1b19;
-  transform: none;
-  animation: none;
-  pointer-events: none;
-}
-
-.title-depth {
-  display: block;
-  transform: translateZ(80px);
-  animation: title-in 1.3s;
-}
-
-h2 .line {
-  display: block;
-  position: relative;
-  background: none;
-  width: auto;
-  height: auto;
-}
-
-h2 .line-1 {
-  color: #1c1b19;
-}
-
-h2 .line-1 .moji-1 {
-  position: relative;
-  display: inline;
-  width: auto;
-  height: auto;
-  background: none;
-  color: #8d7355;
-  font-style: normal;
-  transform: translateZ(50px);
-}
-
-h2 .line-2 {
-  margin-top: 18px;
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  color: #6f6a63;
-}
-
-/* 背景和装饰元素 */
-.bg {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  margin-left: -500px;
-  width: 1128px;
-  height: 821px;
-  background:
-    radial-gradient(circle at 32% 42%, rgba(141, 115, 85, 0.16), transparent 46%),
-    radial-gradient(circle at 68% 30%, rgba(255, 248, 240, 0.7), transparent 38%);
-  transform: translateZ(-300px) scale(1.2);
-}
-
-.hr {
-  position: absolute;
-  top: 420px;
-  left: 50%;
-  margin-left: -2000px;
-  width: 4000px;
-  height: 1360px;
-  background: url('../assets/zujike/icons/step-1.svg') 50% 50% no-repeat;
-  background-size: cover;
-  pointer-events: none;
-}
-
-/* 3D贝壳动画 */
-.shell-box {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  width: min(150vmax, 2200px);
-  height: min(150vmax, 2200px);
-  margin: 0;
-  transform: translate(-50%, -50%);
-  animation: none;
-  pointer-events: none;
-}
-
-.shell {
-  position: absolute;
-  inset: 0;
-  animation: planet-breathe 7s ease-in-out infinite;
-}
-
-.shell span {
-  display: block;
+  flex: 1;
   width: 100%;
-  height: 100%;
-  background: none;
-  transform: none;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px 40px 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.18fr);
+  align-items: center;
+  gap: 16px;
 }
 
-.planet-tilt {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: 50% 50%;
-  transform-style: preserve-3d;
+/* 左栏品牌叙事排版 */
+.hero-narrative {
+  position: relative;
+  z-index: 4;
+  max-width: 550px;
+  animation: hero-rise-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
-.shell span :deep(svg) {
-  width: 100%;
-  height: 100%;
+.eyebrow-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 10px 26px -18px rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(12px);
+  margin-bottom: 26px;
 }
 
-.shell-shadow {
-  position: absolute;
-  inset: 0;
-  background: none;
-  opacity: 1;
-  transform: none;
-}
-
-.shell-shadow::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 88%;
-  width: 34%;
-  height: 40px;
-  transform: translateX(-50%);
+.eyebrow-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: rgba(28, 27, 25, 0.1);
-  filter: blur(18px);
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.20);
+  animation: dot-pulse 2.6s ease-in-out infinite;
 }
 
-/* 光效 */
-.light {
-  position: absolute;
-  top: 170px;
-  left: 50%;
-  width: 470px;
-  height: 470px;
-  margin-left: -235px;
-  background: radial-gradient(circle, rgba(255, 248, 240, 0.78) 0%, rgba(196, 165, 116, 0.1) 42%, rgba(196, 165, 116, 0) 70%);
-  transform: translateZ(820px);
+.eyebrow-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #0369a1;
+}
+
+.eyebrow-sep {
+  color: rgba(15, 23, 42, 0.24);
+  font-size: 12px;
+}
+
+.eyebrow-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #475569;
+}
+
+.hero-title {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: #0f172a;
+}
+
+.title-main {
+  display: block;
+  font-size: clamp(50px, 5.4vw, 82px);
+  line-height: 1.07;
+  letter-spacing: -0.045em;
+  color: #0f172a;
+}
+
+/* 克制高级的深海钢蓝—冰川青渐变点缀“七号”，彻底去除突兀紫色 */
+.title-accent {
+  background: linear-gradient(135deg, #1e3a8a 0%, #0369a1 52%, #0d9488 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.title-sub {
+  display: block;
+  margin-top: 16px;
+  font-size: clamp(22px, 2.1vw, 30px);
+  line-height: 1.32;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #334155;
+}
+
+.hero-description {
+  margin: 22px 0 0;
+  max-width: 480px;
+  font-size: 16px;
+  line-height: 1.78;
+  font-weight: 400;
+  color: #64748b;
+}
+
+.hero-cta-group {
+  margin-top: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.btn-primary-orbital {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 30px !important;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #0f304d 100%);
+  color: #ffffff !important;
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 18px 34px -14px rgba(15, 23, 42, 0.34);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, filter 0.24s ease;
+}
+
+.btn-primary-orbital:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 22px 40px -14px rgba(15, 23, 42, 0.44);
+  filter: brightness(1.08);
+}
+
+.btn-primary-orbital svg {
+  transition: transform 0.24s ease;
+}
+
+.btn-primary-orbital:hover svg {
+  transform: translateX(3px);
+}
+
+.btn-secondary-orbital {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(12px);
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 500;
+  box-shadow: 0 8px 22px -14px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  transition: all 0.24s ease;
+}
+
+.btn-secondary-orbital:hover {
+  background: #ffffff;
+  border-color: rgba(3, 105, 161, 0.28);
+  color: #0369a1;
+  transform: translateY(-2px);
+}
+
+/* 左下角三色宝石点缀遥测指标栏 */
+.hero-telemetry-metrics {
+  margin-top: 48px;
+  padding-top: 26px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.metric-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.metric-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.metric-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.metric-dot-1 {
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.45);
+}
+
+.metric-dot-2 {
+  background: #0284c7;
+  box-shadow: 0 0 8px rgba(2, 132, 199, 0.42);
+}
+
+.metric-dot-3 {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.42);
+}
+
+.metric-value {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.metric-label {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+/* ==================== 右侧无边界同层悬浮星球区 ==================== */
+.hero-planet-column {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+/* 超宽无裁切外溢画布层：让行星环、光晕与伴星自由舒展，无任何方框或切边 */
+.planet-seamless-bleed {
+  position: relative;
+  width: clamp(500px, 56vw, 820px);
+  aspect-ratio: 1.06 / 1;
+  margin: -36px -72px -28px -32px;
+  overflow: visible;
+}
+
+.orbital-telemetry-pill {
+  position: relative;
+  z-index: 4;
+  margin-top: -12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px -16px rgba(15, 23, 42, 0.14);
+  white-space: nowrap;
   pointer-events: none;
 }
 
-/* 注册按钮样式 */
-.link-reg {
+.telemetry-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #0d9488;
+  box-shadow: 0 0 8px rgba(13, 148, 136, 0.55);
+}
+
+.telemetry-coords {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #0369a1;
+}
+
+.telemetry-divider {
+  width: 1px;
+  height: 11px;
+  background: rgba(15, 23, 42, 0.12);
+}
+
+.telemetry-hint {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.hero-bottom-fade {
   position: relative;
-  top: auto;
-  left: auto;
-  display: inline-block;
-  margin: 36px 0 0;
-  padding: 0 28px;
-  font-size: 17px;
-  line-height: 48px;
-  font-weight: 500;
-  color: #fff;
-  background: #1c1b19;
-  border-radius: 980px;
-  transform: translateZ(150px);
-  transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease;
-  animation: opacity-in 3s;
-  text-decoration: none;
+  z-index: 1;
+  height: 36px;
+  background: linear-gradient(180deg, rgba(247, 248, 252, 0) 0%, #f7f8fc 100%);
+  pointer-events: none;
 }
 
-.link-reg:hover {
-  background: #3a342c;
-  color: #fff;
-  transform: translateZ(180px);
-}
-
-/* 动画定义 */
-@keyframes hero-in {
+/* ==================== 入场与呼吸动效 ==================== */
+@keyframes hero-fade-down {
   from {
-    transform: translateY(-500px);
+    opacity: 0;
+    transform: translateY(-16px);
   }
   to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes fade-in-top {
-  0% {
-    opacity: 0;
-    transform: translateY(-100px);
-  }
-  100% {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-@keyframes title-in {
-  from, 50% {
-    transform: translateZ(2000px);
-  }
-}
-
-@keyframes opacity-in {
-  from, 50% {
-    opacity: 0;
-  }
+@keyframes hero-rise-in {
   from {
-    transform: translateZ(0);
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-@keyframes planet-breathe {
+@keyframes dot-pulse {
+  0%, 100% {
+    opacity: 0.75;
+    transform: scale(0.92);
+  }
   50% {
-    transform: translateY(-8px);
+    opacity: 1;
+    transform: scale(1.12);
   }
 }
 
-@keyframes shell-in {
-  from, 30% {
-    transform: translateX(-1000px) translateZ(200px) rotateY(-20deg) rotateZ(70deg);
+/* ==================== 响应式平板与移动端适配 ==================== */
+@media (max-width: 1080px) {
+  .hero-header {
+    padding: 22px 28px 0;
+  }
+
+  .nav-anchors {
+    display: none;
+  }
+
+  .hero-stage {
+    grid-template-columns: 1fr;
+    text-align: center;
+    padding: 16px 28px 40px;
+    gap: 8px;
+  }
+
+  .hero-narrative {
+    margin: 0 auto;
+    max-width: 600px;
+    order: 2;
+  }
+
+  .hero-description {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .hero-cta-group {
+    justify-content: center;
+  }
+
+  .metric-top {
+    justify-content: center;
+  }
+
+  .hero-planet-column {
+    order: 1;
+  }
+
+  .planet-seamless-bleed {
+    width: min(92vw, 540px);
+    margin: -16px 0 -12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-header {
+    padding: 18px 20px 0;
+  }
+
+  .brand-name {
+    font-size: 15px;
+  }
+
+  .hero-stage {
+    padding: 8px 20px 36px;
+  }
+
+  .planet-seamless-bleed {
+    width: min(98vw, 400px);
+    margin: -8px 0 -10px;
+  }
+
+  .eyebrow-badge {
+    margin-bottom: 18px;
+    padding: 5px 12px;
+  }
+
+  .title-main {
+    font-size: 42px;
+  }
+
+  .title-sub {
+    font-size: 19px;
+    margin-top: 10px;
+  }
+
+  .hero-description {
+    font-size: 14.5px;
+    margin-top: 16px;
+  }
+
+  .hero-cta-group {
+    margin-top: 26px;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .btn-primary-orbital,
+  .btn-secondary-orbital {
+    width: 100%;
+  }
+
+  .hero-telemetry-metrics {
+    margin-top: 32px;
+    padding-top: 20px;
+    gap: 12px;
+  }
+
+  .metric-value {
+    font-size: 17px;
+  }
+
+  .metric-label {
+    font-size: 11.5px;
+  }
+
+  .telemetry-coords,
+  .telemetry-divider {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-header,
+  .hero-narrative,
+  .eyebrow-dot {
+    animation: none;
   }
 }
 </style>

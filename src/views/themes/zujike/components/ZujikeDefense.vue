@@ -1,9 +1,9 @@
-<!-- Zujike主题 - 端到端安全加密区域组件 -->
+<!-- Zujike主题 - 端到端安全加密区域组件（淡灰基底 + 多彩安全徽章卡片） -->
 <template>
   <article class="zujike-defense step-4">
     <div id="step4" class="defense-inner">
       <div class="content">
-        <!-- 科技蓝安全加密盾牌徽章 -->
+        <!-- 虹彩渐变安全加密盾牌徽章 -->
         <div class="security-badge" aria-hidden="true">
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -20,7 +20,12 @@
 
         <!-- 三大安全与畅联特性卡片 -->
         <div class="security-pillars">
-          <div v-for="item in securityPillars" :key="item.tag" class="pillar-card">
+          <div
+            v-for="(item, index) in securityPillars"
+            :key="item.tag"
+            class="pillar-card"
+            :class="`pillar-tone-${index + 1}`"
+          >
             <span class="pillar-tag">{{ item.tag }}</span>
             <h4 class="pillar-title">{{ item.title }}</h4>
             <p class="pillar-desc">{{ item.desc }}</p>
@@ -96,9 +101,11 @@ const handleStartUsing = () => {
 .zujike-defense {
   position: relative;
   z-index: 2;
-  background: #f6f1ea;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 25%, rgba(99, 102, 241, 0.08) 0%, rgba(6, 182, 212, 0.05) 45%, transparent 72%),
+    #f6f8fc;
   padding: 96px 24px 68px;
-  color: #1c1b19;
+  color: #0f172a;
 }
 
 .defense-inner {
@@ -110,7 +117,7 @@ const handleStartUsing = () => {
 .content {
   position: relative;
   z-index: 2;
-  max-width: 820px;
+  max-width: 860px;
   margin: 0 auto;
   text-align: center;
 }
@@ -119,12 +126,12 @@ const handleStartUsing = () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 76px;
-  height: 76px;
+  width: 74px;
+  height: 74px;
   border-radius: 22px;
-  background: #1c1b19;
+  background: linear-gradient(135deg, #0f172a 0%, #0369a1 58%, #0d9488 100%);
   color: #ffffff;
-  box-shadow: 0 12px 24px -14px rgba(28, 27, 25, 0.45);
+  box-shadow: 0 16px 32px -12px rgba(3, 105, 161, 0.32);
   margin-bottom: 24px;
 }
 
@@ -132,14 +139,14 @@ const handleStartUsing = () => {
   text-align: center;
   font-size: 46px;
   line-height: 1.25;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.03em;
-  color: #1c1b19;
+  color: #0f172a;
   margin: 0 0 18px;
 }
 
 .ui-h-3 {
-  color: #1c1b19;
+  color: #0f172a;
 }
 
 .note {
@@ -154,7 +161,7 @@ const handleStartUsing = () => {
 .note .lead {
   font-size: 17px;
   line-height: 1.7;
-  color: #6f6a63;
+  color: #334155;
   font-weight: 500;
   margin-bottom: 6px;
 }
@@ -162,7 +169,7 @@ const handleStartUsing = () => {
 .note .sub {
   font-size: 15px;
   line-height: 1.7;
-  color: #8a847b;
+  color: #64748b;
 }
 
 .security-pillars {
@@ -174,28 +181,45 @@ const handleStartUsing = () => {
 }
 
 .pillar-card {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 18px;
-  padding: 20px 20px 22px;
-  box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.16);
+  --pillar-accent: #4f46e5;
+  --pillar-bg: rgba(99, 102, 241, 0.10);
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 20px;
+  padding: 22px 22px 24px;
+  box-shadow: 0 12px 30px -18px rgba(15, 23, 42, 0.10);
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.pillar-tone-1 {
+  --pillar-accent: #4f46e5;
+  --pillar-bg: rgba(99, 102, 241, 0.11);
+}
+
+.pillar-tone-2 {
+  --pillar-accent: #059669;
+  --pillar-bg: rgba(16, 185, 129, 0.11);
+}
+
+.pillar-tone-3 {
+  --pillar-accent: #0284c7;
+  --pillar-bg: rgba(14, 165, 233, 0.11);
 }
 
 .pillar-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(0, 0, 0, 0.1);
-  box-shadow: 0 18px 34px -16px rgba(0, 0, 0, 0.18);
+  border-color: rgba(99, 102, 241, 0.22);
+  box-shadow: 0 18px 36px -16px rgba(15, 23, 42, 0.14);
 }
 
 .pillar-tag {
   display: inline-block;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  color: #8d7355;
-  background: rgba(141, 115, 85, 0.12);
+  color: var(--pillar-accent);
+  background: var(--pillar-bg);
   border-radius: 999px;
   padding: 3px 10px;
   margin-bottom: 12px;
@@ -203,8 +227,8 @@ const handleStartUsing = () => {
 
 .pillar-title {
   font-size: 16px;
-  font-weight: 600;
-  color: #1c1b19;
+  font-weight: 650;
+  color: #0f172a;
   margin: 0 0 8px;
   line-height: 1.4;
 }
@@ -212,7 +236,7 @@ const handleStartUsing = () => {
 .pillar-desc {
   font-size: 13.5px;
   line-height: 1.65;
-  color: #8a847b;
+  color: #64748b;
   margin: 0;
 }
 
@@ -225,18 +249,19 @@ const handleStartUsing = () => {
   height: 52px;
   border: none;
   border-radius: 980px;
-  background: #1c1b19;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #312e81 100%);
   color: #ffffff;
   font-size: 16px;
   font-weight: 500;
   cursor: pointer;
-  box-shadow: none;
+  box-shadow: 0 16px 32px -12px rgba(79, 70, 229, 0.32);
   transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
 }
 
 .cta-button:hover {
   transform: translateY(-2px);
-  background: #3a342c;
+  filter: brightness(1.08);
+  box-shadow: 0 20px 38px -12px rgba(79, 70, 229, 0.42);
 }
 
 .cta-button svg {
@@ -251,7 +276,7 @@ const handleStartUsing = () => {
   margin: 18px auto 0;
   font-size: 13.5px;
   line-height: 1.6;
-  color: #8a847b;
+  color: #64748b;
 }
 
 @media (max-width: 960px) {

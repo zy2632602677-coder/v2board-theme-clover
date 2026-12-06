@@ -68,33 +68,6 @@
     padding: 0 20px;
   }
   
-  .zujike-theme .step-1 h2 {
-    font-size: 52px;
-    margin: 0;
-    left: auto;
-    top: auto;
-    width: auto;
-  }
-
-  .zujike-theme .step-1 h2 .line-2 {
-    font-size: 18px;
-    margin-top: 10px;
-  }
-
-  .zujike-theme .step-1 h2 .line-1,
-  .zujike-theme .step-1 h2 .line-1 .moji-1,
-  .zujike-theme .step-1 h2 .line-2 {
-    width: auto;
-    height: auto;
-    left: auto;
-    top: auto;
-  }
-
-  .zujike-theme .step-1 .shell-box {
-    width: min(160vmin, 1400px);
-    height: min(160vmin, 1400px);
-  }
-  
   .zujike-theme .step-2 ul li {
     width: 100%;
     margin: 0.5em 0;
@@ -108,39 +81,15 @@
   .zujike-theme .ui-h {
     font-size: 40px;
     line-height: 50px;
-    min-width: 300px;
-  }
-  
-  .zujike-theme header h1 {
-    font-size: 14px;
-    width: auto;
-  }
-  
-  .zujike-theme header nav {
-    padding: 10px;
-  }
-  
-  .zujike-theme .step-1 .link-reg {
-    font-size: 1.2em;
-    line-height: 60px;
+    min-width: 0;
   }
 }
 
 @media (max-width: 480px) {
-  .zujike-theme .step-1 h2 {
-    font-size: 40px;
-    left: auto;
-    width: auto;
-  }
-
-  .zujike-theme .step-1 h2 .line-2 {
-    font-size: 16px;
-  }
-  
   .zujike-theme .ui-h {
     font-size: 30px;
     line-height: 40px;
-    min-width: 250px;
+    min-width: 0;
   }
   
   .zujike-theme .step-2 ul li .icon {

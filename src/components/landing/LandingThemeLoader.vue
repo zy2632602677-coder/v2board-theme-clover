@@ -131,14 +131,14 @@ const resolvedTheme = computed(() => normalizeLandingTheme(props.theme))
   --ltl-text: rgba(51, 65, 85, 0.78);
 }
 
-/* Zujike / 七号星球：暖灰底，苹果蓝点缀 */
+/* Zujike / 七号星球：清透淡灰基底，天青与电光靛紫双环点缀 */
 .landing-theme-loader[data-landing-theme="zujike"] {
-  --ltl-bg: linear-gradient(180deg, #f6f1ea 0%, #e6dfd4 100%);
-  --ltl-track: rgba(28, 27, 25, 0.08);
-  --ltl-primary: #8d7355;
-  --ltl-secondary: #c4a574;
-  --ltl-core: #1c1b19;
-  --ltl-text: rgba(29, 29, 31, 0.72);
+  --ltl-bg: linear-gradient(180deg, #f3f5f9 0%, #eef1f7 100%);
+  --ltl-track: rgba(15, 23, 42, 0.08);
+  --ltl-primary: #4f46e5;
+  --ltl-secondary: #06b6d4;
+  --ltl-core: #6366f1;
+  --ltl-text: rgba(15, 23, 42, 0.78);
 }
 
 /* Logoisum：极简暗黑编辑风 */

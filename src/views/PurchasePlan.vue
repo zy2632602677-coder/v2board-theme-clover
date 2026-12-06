@@ -51,7 +51,7 @@
         <!-- 套餐介绍 -->
         <div v-if="selectedPlan.content" class="plan-description">
           <h3>{{ tString('app.purchase.planIntro') }}</h3>
-          <PlanContentRenderer class="description-content" :content="selectedPlan.content" />
+          <PlanContentRenderer class="description-content" :content="selectedPlan.content" :plan="selectedPlan" />
         </div>
       </div>
 

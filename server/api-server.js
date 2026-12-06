@@ -14,12 +14,12 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.API_PORT || 3001;
 
-// 24小时缓存系统
+// 缓存系统（游客套餐 60 秒短期缓存，兼顾高并发防刷与后台修改套餐文案后快速生效）
 const cache = {
   guestPlans: {
     data: null,
     timestamp: 0,
-    ttl: 24 * 60 * 60 * 1000 // 24小时 = 86400000毫秒
+    ttl: 60 * 1000 // 60秒
   },
   guestStats: {
     data: null,

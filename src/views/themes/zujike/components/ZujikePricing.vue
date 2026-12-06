@@ -1,559 +1,511 @@
-<!-- Zujike主题 - 服务购买区域组件 -->
+<!-- Zujike主题 - 订阅套餐区域组件（多格式自适应 + 现代订阅卡片排版） -->
 <template>
   <article class="zujike-pricing step-3">
-    <h3 class="ui-h ui-h-2">{{ tString('zujike.pricing.title') }}</h3>
+    <div class="pricing-container">
+      <!-- 顶部区块标题 -->
+      <div class="section-header">
+        <span class="section-eyebrow">SUBSCRIPTION PLANS</span>
+        <h3 class="ui-h ui-h-2">{{ tString('zujike.pricing.title') }}</h3>
+        <p class="section-subtitle">{{ tString('zujike.pricing.note') }}</p>
+      </div>
 
-    <!-- {{ AURA-X: Modify - 添加滑动指示器效果. Confirmed via zhi___(ID:1737101200). }} -->
-    <!-- 套餐类型筛选 -->
-    <div v-if="apiPlans.length > 0" class="plan-type-tabs">
-      <div ref="tabGroupRef" class="tabs-container">
-        <!-- 滑动背景指示器 -->
+      <!-- 套餐类型滑动筛选栏 -->
+      <div v-if="apiPlans.length > 0" class="plan-type-tabs">
+        <div ref="tabGroupRef" class="tabs-container">
+          <div class="tab-indicator" :style="indicatorStyle"></div>
+
+          <button
+            v-for="(tab, index) in planTypeTabs"
+            :key="tab.value"
+            :ref="el => { if (el) tabRefs[index] = el as HTMLElement }"
+            type="button"
+            :class="['tab-button', { 'tab-active': planType === tab.value }]"
+            @click="handleSetPlanType(tab.value)"
+          >
+            <span>{{ tab.label }}</span>
+            <span v-if="tab.count > 0" class="tab-count">{{ tab.count }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 加载状态 -->
+      <div v-if="isLoadingPlans" class="loading-state">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <p>{{ tString('zujike.pricing.loading') }}</p>
+      </div>
+
+      <!-- 空状态 -->
+      <div v-else-if="apiPlans.length > 0 && displayPlans.length === 0" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">
+          <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
+          </svg>
+        </div>
+        <h4 class="empty-title">{{ tString('zujike.pricing.noPlansAvailable') }}</h4>
+        <p class="empty-description">{{ tString('zujike.pricing.switchPlanType') }}</p>
+      </div>
+
+      <!-- 现代等高订阅卡片网格 -->
+      <div
+        v-else-if="displayPlans.length > 0"
+        class="pricing-grid"
+        :class="`cols-${Math.min(displayPlans.length, 3)}`"
+      >
         <div
-          class="tab-indicator"
-          :style="indicatorStyle"
-        ></div>
-
-        <button
-          v-for="(tab, index) in planTypeTabs"
-          :key="tab.value"
-          :ref="el => { if (el) tabRefs[index] = el as HTMLElement }"
-          :class="[
-            'tab-button',
-            { 'tab-active': planType === tab.value }
-          ]"
-          @click="handleSetPlanType(tab.value)"
+          v-for="(plan, index) in displayPlans"
+          :key="plan.id || index"
+          class="plan-card"
+          :class="{ 'is-featured': isFeaturedPlan(index, displayPlans.length) }"
         >
-          {{ tab.label }}
-          <span v-if="tab.count > 0" class="tab-count">
-            {{ tab.count }}
-          </span>
-        </button>
-      </div>
-    </div>
+          <!-- 推荐角标 -->
+          <div v-if="isFeaturedPlan(index, displayPlans.length)" class="featured-ribbon">
+            {{ recommendedLabel }}
+          </div>
 
-    <!-- 加载状态 -->
-    <div v-if="isLoadingPlans" class="loading-state">
-      <p>{{ tString('zujike.pricing.loading') }}</p>
-    </div>
+          <!-- 卡片头部：套餐名 + 流量胶囊 -->
+          <div class="card-header">
+            <div class="title-row">
+              <h4 class="plan-name">{{ plan.name }}</h4>
+              <span class="traffic-pill">{{ formatTraffic(plan.transfer_enable || 0) }}</span>
+            </div>
 
-    <!-- 错误状态 -->
-    <div v-else-if="plansError" class="error-state">
-      <p>{{ plansError }}</p>
-      <p>{{ tString('zujike.pricing.fallback') }}</p>
-    </div>
+            <!-- 精细字阶价格排版 -->
+            <div class="price-row">
+              <template v-if="plan.hasNumericPrice">
+                <span class="price-currency">¥</span>
+                <span class="price-integer">{{ plan.priceInteger }}</span>
+                <span v-if="plan.priceDecimal" class="price-decimal">.{{ plan.priceDecimal }}</span>
+                <span class="price-period">/ {{ plan.mainPeriod }}</span>
+              </template>
+              <span v-else class="price-custom">{{ plan.mainPrice }}</span>
+            </div>
 
-    <!-- {{ AURA-X: Add - 添加空状态提示. Confirmed via zhi___(ID:1737101300). }} -->
-    <!-- 空状态 - 当选择的套餐类型没有数据时 -->
-    <div v-else-if="apiPlans.length > 0 && displayPlans.length === 0" class="empty-state">
-      <div class="empty-icon">
-        <svg width="64" height="64" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"></path>
-        </svg>
-      </div>
-      <h3 class="empty-title">{{ tString('zujike.pricing.noPlansAvailable') }}</h3>
-      <p class="empty-description">{{ tString('zujike.pricing.switchPlanType') }}</p>
-    </div>
+            <!-- 可选计费周期标签 -->
+            <div v-if="plan.cycleTags.length > 0" class="cycle-tags">
+              <span v-for="cycle in plan.cycleTags" :key="cycle" class="cycle-chip">
+                {{ cycle }}
+              </span>
+            </div>
+          </div>
 
-    <!-- 套餐列表 -->
-    <ul v-else-if="displayPlans.length > 0">
-      <li v-for="(plan, index) in displayPlans" :key="plan.id || index">
-        <div class="head">
-          <h4>
-            <small>{{ plan.name }}</small>
-            <big>{{ plan.mainPrice }}/{{ plan.mainPeriod }}</big>
-          </h4>
-        </div>
+          <!-- 双栏规格参数条（当描述内已自带参数表格时自动隐藏，避免重复展示） -->
+          <div v-if="!hasCustomSpecTable(plan.rawContent)" class="specs-strip">
+            <div class="spec-cell">
+              <span class="spec-meta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="3" width="20" height="14" rx="2" />
+                  <path d="M8 21h8M12 17v4" />
+                </svg>
+                {{ specLabels.devices }}
+              </span>
+              <strong class="spec-value" :class="{ 'is-highlight': !plan.device_limit }">
+                {{ formatDevices(plan.device_limit) }}
+              </strong>
+            </div>
 
-        <!-- 基础信息显示 -->
-        <div class="plan-description">
-          <p>{{ getPlanDescription(plan) }}</p>
-        </div>
+            <div class="spec-cell">
+              <span class="spec-meta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                </svg>
+                {{ specLabels.speed }}
+              </span>
+              <strong class="spec-value" :class="{ 'is-highlight': !plan.speed_limit }">
+                {{ formatSpeed(plan.speed_limit) }}
+              </strong>
+            </div>
+          </div>
 
-        <!-- 套餐特性 - Shadow DOM渲染 -->
-        <div v-if="hasApiPlanContent(plan)" class="plan-content">
-          <!-- {{ AURA-X: Refactor - 使用Shadow DOM支持完整HTML+CSS. Confirmed via zhi___(ID:1737029000). }} -->
-          <div
-            :data-plan-id="plan.id"
-            class="shadow-html-container"
-          ></div>
-        </div>
+          <!-- 套餐内容区：统一复用增强版 PlanContentRenderer（完美支持 JSON / 纯文本清单 / Markdown / 自定义 HTML 卡片） -->
+          <div class="card-body">
+            <PlanContentRenderer
+              v-if="plan.rawContent"
+              :content="plan.rawContent"
+              :plan="plan"
+              class="zujike-plan-renderer"
+            />
+          </div>
 
-        <div v-else-if="plan.features && plan.features.length > 0" class="features-list">
-          <div v-for="feature in plan.features" :key="feature.name" class="feature-item">
-            <i>{{ feature.support ? '√' : '×' }}</i>
-            <b v-html="formatFeatureText(feature.name)"></b>
+          <!-- 底部操作按钮 -->
+          <div class="card-footer">
+            <button
+              type="button"
+              class="buy-button"
+              :class="{ 'buy-button-featured': isFeaturedPlan(index, displayPlans.length) }"
+              @click="goToPlans"
+            >
+              <span>{{ tString('zujike.pricing.buy') }}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M13 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
         </div>
-
-        <a class="button" href="/plans">{{ tString('zujike.pricing.buy') }}</a>
-      </li>
-    </ul>
-
-    <div class="note layout">
-      <p>{{ tString('zujike.pricing.note') }}</p>
+      </div>
     </div>
   </article>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
-// {{ AURA-X: Add - Zujike主题多语言支持. Confirmed via zhi___(ID:1737033400). }}
+import { useRouter } from 'vue-router'
 import { useGlobalI18n } from '@/i18n'
 import { getAllPlansTabLabel, sortPlansRegularFirst } from '@/utils/planFilterLabel'
-// {{ AURA-X: Add - 导入marked库用于Markdown转HTML. Confirmed via zhi___(ID:1737101500). }}
-import { marked } from '@/utils/markdown'
+import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
 
-// 定义套餐数据结构
-interface PricingFeature {
-  name: string
-  support: boolean
-}
-
-interface PricingPlan {
-  id?: number
-  name: string
-  price?: string
-  currency?: string
-  billing?: string
-  mainPrice: string
-  mainPeriod: string
-  features: PricingFeature[]
-  // 添加原始数据字段用于描述显示
-  transfer_enable?: number
-  device_limit?: number
-  speed_limit?: number
-}
-
-// {{ AURA-X: Fix - 添加缺失的show属性. Confirmed via zhi___(). }}
-// API套餐数据结构
 interface ApiPlan {
   id: number
   name: string
   content?: string
-  month_price?: number
-  quarter_price?: number
-  half_year_price?: number
-  year_price?: number
-  two_year_price?: number
-  three_year_price?: number
-  onetime_price?: number
+  month_price?: number | null
+  quarter_price?: number | null
+  half_year_price?: number | null
+  year_price?: number | null
+  two_year_price?: number | null
+  three_year_price?: number | null
+  onetime_price?: number | null
   transfer_enable: number
-  device_limit?: number
-  speed_limit?: number
+  device_limit?: number | null
+  speed_limit?: number | null
   sort?: number
-  show: number
+  show?: number
 }
 
-// {{ AURA-X: Add - Zujike主题多语言支持. Confirmed via zhi___(ID:1737033400). }}
-// 多语言支持
+interface DisplayPlan {
+  id?: number
+  name: string
+  mainPrice: string
+  mainPeriod: string
+  hasNumericPrice: boolean
+  priceInteger: string
+  priceDecimal: string
+  cycleTags: string[]
+  rawContent: string
+  transfer_enable?: number
+  device_limit?: number | null
+  speed_limit?: number | null
+}
+
+const router = useRouter()
 const { tString, currentLocale } = useGlobalI18n()
 
-// 响应式状态
 const isLoadingPlans = ref(false)
-const plansError = ref<string | null>(null)
 const apiPlans = ref<ApiPlan[]>([])
 
-// {{ AURA-X: Add - 套餐分类状态管理，参考Cool和Global-Proxy主题. Confirmed via zhi___(ID:1737033600). }}
-// 套餐分类状态
 type PlanFilterType = 'all' | 'regular' | 'onetime'
 const planType = ref<PlanFilterType>('all')
 
-// {{ AURA-X: Add - 标签引用和滑动指示器. Confirmed via zhi___(ID:1737101200). }}
 const tabGroupRef = ref<HTMLElement>()
 const tabRefs = ref<HTMLElement[]>([])
+const indicatorTick = ref(0)
 
-// 滑动指示器样式
 const indicatorStyle = computed(() => {
+  void indicatorTick.value
   const activeIndex = planTypeTabs.value.findIndex(tab => tab.value === planType.value)
   const activeTab = tabRefs.value[activeIndex]
-
   if (!activeTab) {
     return { width: '0px', transform: 'translateX(0px)' }
   }
-
   return {
     width: `${activeTab.offsetWidth}px`,
     transform: `translateX(${activeTab.offsetLeft}px)`
   }
 })
 
-// 默认套餐数据（作为后备）
-const defaultPlans: PricingPlan[] = [
+// 多语言辅助标签
+const recommendedLabel = computed(() => {
+  const map: Record<string, string> = {
+    'zh-CN': '热门优选',
+    'zh-TW': '熱門優選',
+    'en-US': 'MOST POPULAR',
+    'ja-JP': '人気プラン',
+    'ko-KR': '인기 플랜'
+  }
+  return map[currentLocale.value] || map['zh-CN']
+})
+
+const specLabels = computed(() => {
+  const map: Record<string, { devices: string; speed: string; unlimitedDevices: string; unlimitedSpeed: string; unitDevice: string }> = {
+    'zh-CN': { devices: '在线终端', speed: '峰值速率', unlimitedDevices: '不限终端', unlimitedSpeed: '不限速率', unitDevice: ' 台' },
+    'zh-TW': { devices: '在線終端', speed: '峰值速率', unlimitedDevices: '不限終端', unlimitedSpeed: '不限速率', unitDevice: ' 台' },
+    'en-US': { devices: 'Devices', speed: 'Peak Speed', unlimitedDevices: 'Unlimited', unlimitedSpeed: 'Unthrottled', unitDevice: '' },
+    'ja-JP': { devices: '同時接続', speed: '最大通信速度', unlimitedDevices: '無制限', unlimitedSpeed: '速度制限なし', unitDevice: ' 台' },
+    'ko-KR': { devices: '동시 기기', speed: '최대 속도', unlimitedDevices: '무제한', unlimitedSpeed: '속도 무제한', unitDevice: '대' }
+  }
+  return map[currentLocale.value] || map['zh-CN']
+})
+
+// 七号星球高定轻奢模块化四小卡 HTML 模板（供默认预览与后台配置对齐）
+const DEFAULT_LUXURY_PLAN_HTML = `<style>
+.p7-bento{display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:#334155;line-height:1.55}
+.p7-card{background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border:1px solid rgba(15,23,42,0.07);border-radius:14px;padding:12px 13px;box-shadow:0 4px 14px -10px rgba(15,23,42,0.08)}
+.p7-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.p7-hd-l{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:#0f172a}
+.p7-ico{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:rgba(3,105,161,0.09);color:#0369a1}
+.p7-ico.teal{background:rgba(13,148,136,0.10);color:#0d9488}
+.p7-ico.emerald{background:rgba(5,150,105,0.10);color:#059669}
+.p7-tag{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;font-weight:700;letter-spacing:0.06em;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.05);color:#64748b}
+.p7-tag.ok{background:rgba(16,185,129,0.11);color:#059669}
+.p7-tag.vip{background:rgba(3,105,161,0.10);color:#0369a1}
+.p7-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.p7-stat{background:#f1f5f9;border:1px solid rgba(15,23,42,0.04);border-radius:10px;padding:7px 6px;text-align:center}
+.p7-stat-k{display:block;font-size:11px;color:#64748b;margin-bottom:2px}
+.p7-stat-v{display:block;font-size:12.5px;font-weight:700;color:#0f172a;white-space:nowrap}
+.p7-stat-v.teal{color:#0d9488}
+.p7-stat-v.blue{color:#0369a1}
+.p7-lines{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+.p7-line-chip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;padding:2.5px 8px;border-radius:7px;background:rgba(3,105,161,0.08);color:#0369a1;border:1px solid rgba(3,105,161,0.16)}
+.p7-line-chip.c2{background:rgba(13,148,136,0.09);color:#0d9488;border-color:rgba(13,148,136,0.18)}
+.p7-line-chip.c3{background:rgba(5,150,105,0.09);color:#059669;border-color:rgba(5,150,105,0.18)}
+.p7-desc{font-size:12px;color:#64748b;line-height:1.58}
+.p7-regions{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.p7-reg{display:inline-flex;align-items:center;gap:4px;padding:2px 7.5px;border-radius:999px;background:#f1f5f9;border:1px solid rgba(15,23,42,0.06);font-size:11.5px;color:#334155;font-weight:500}
+.p7-reg b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;font-weight:700;color:#0284c7}
+.p7-unlock-list{display:flex;flex-direction:column;gap:5px;padding-top:8px;border-top:1px dashed rgba(15,23,42,0.08);font-size:12px}
+.p7-unlock-row{display:flex;align-items:baseline;gap:6px}
+.p7-unlock-k{flex-shrink:0;font-weight:650;color:#0f172a}
+.p7-unlock-v{color:#475569}
+.p7-promise{background:linear-gradient(135deg,rgba(240,249,255,0.92) 0%,rgba(240,253,250,0.92) 100%);border-color:rgba(14,165,233,0.16)}
+.p7-seal{margin-top:8px;padding-top:7px;border-top:1px solid rgba(14,165,233,0.14);display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:650;color:#0369a1;letter-spacing:0.03em}
+</style>
+<div class="p7-bento">
+  <div class="p7-card">
+    <div class="p7-hd">
+      <span class="p7-hd-l"><span class="p7-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>套餐配额</span>
+      <span class="p7-tag">CORE QUOTA</span>
+    </div>
+    <div class="p7-stats">
+      <div class="p7-stat"><span class="p7-stat-k">流量额度</span><span class="p7-stat-v">{{transfer}} GB</span></div>
+      <div class="p7-stat"><span class="p7-stat-k">速率限制</span><span class="p7-stat-v teal">{{speed}} Mbps</span></div>
+      <div class="p7-stat"><span class="p7-stat-k">设备数量</span><span class="p7-stat-v blue">{{devices}} 台</span></div>
+    </div>
+  </div>
+  <div class="p7-card">
+    <div class="p7-hd">
+      <span class="p7-hd-l"><span class="p7-ico teal"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>臻选专线架构</span>
+      <span class="p7-tag vip">VIP ROUTE</span>
+    </div>
+    <div class="p7-lines">
+      <span class="p7-line-chip">CN2 GIA</span>
+      <span class="p7-line-chip c2">CMIN2</span>
+      <span class="p7-line-chip c3">CUII 9929</span>
+    </div>
+    <div class="p7-desc">严选三网精品直连与高速中转骨干线路，智能择优路由，晚高峰依然低延迟稳如磐石。</div>
+  </div>
+  <div class="p7-card">
+    <div class="p7-hd">
+      <span class="p7-hd-l"><span class="p7-ico emerald"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span>全球地区与全栈解锁</span>
+      <span class="p7-tag ok">NATIVE UNLOCK</span>
+    </div>
+    <div class="p7-regions">
+      <span class="p7-reg"><b>HK</b>香港</span>
+      <span class="p7-reg"><b>TW</b>台湾</span>
+      <span class="p7-reg"><b>JP</b>日本</span>
+      <span class="p7-reg"><b>SG</b>新加坡</span>
+      <span class="p7-reg"><b>US</b>美国</span>
+      <span class="p7-reg"><b>CH</b>瑞士</span>
+      <span class="p7-reg"><b>PH</b>菲律宾</span>
+    </div>
+    <div class="p7-unlock-list">
+      <div class="p7-unlock-row"><span class="p7-unlock-k">AI 全系：</span><span class="p7-unlock-v">解锁 ChatGPT / Claude / Gemini / Copilot 等</span></div>
+      <div class="p7-unlock-row"><span class="p7-unlock-k">流媒体：</span><span class="p7-unlock-v">畅享 Netflix / Disney+ / YouTube 4K / TikTok</span></div>
+    </div>
+  </div>
+  <div class="p7-card p7-promise">
+    <div class="p7-hd" style="margin-bottom:5px">
+      <span class="p7-hd-l"><span class="p7-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>七号星球 · 服务承诺</span>
+    </div>
+    <div class="p7-desc">感谢选择七号星球！我们致力于以优质中转专线与多地区高可用节点，守护您每一次高速顺畅的网络连接。</div>
+    <div class="p7-seal"><span>品质线路</span><span>·</span><span>稳定连接</span><span>·</span><span>用心服务</span></div>
+  </div>
+</div>`
+
+// 未连接后端或未配置公开套餐时的展示示例
+const defaultPlans: DisplayPlan[] = [
   {
-    name: '基础版',
-    price: '49',
-    currency: '¥',
-    billing: '月',
-    mainPrice: '¥49.00',
+    id: 101,
+    name: '七号星球 · 小酌版',
+    mainPrice: '¥1',
     mainPeriod: '月',
-    transfer_enable: 50,
-    device_limit: 5,
-    speed_limit: 100,
-    features: [
-      { name: '基础节点', support: true },
-      { name: '技术支持', support: true },
-      { name: '高级功能', support: false }
-    ]
-  },
-  {
-    name: '专业版',
-    price: '99',
-    currency: '¥',
-    billing: '月',
-    mainPrice: '¥99.00',
-    mainPeriod: '月',
-    transfer_enable: 200,
-    device_limit: 10,
-    speed_limit: 200,
-    features: [
-      { name: '全部节点', support: true },
-      { name: '技术支持', support: true },
-      { name: '高级功能', support: true }
-    ]
-  },
-  {
-    name: '企业版',
-    price: '199',
-    currency: '¥',
-    billing: '月',
-    mainPrice: '¥199.00',
-    mainPeriod: '月',
-    transfer_enable: 1024,
-    device_limit: 0,
+    hasNumericPrice: true,
+    priceInteger: '1',
+    priceDecimal: '',
+    cycleTags: ['月'],
+    transfer_enable: 2,
+    device_limit: 1,
     speed_limit: 0,
-    features: [
-      { name: '全部节点', support: true },
-      { name: '技术支持', support: true },
-      { name: '高级功能', support: true }
-    ]
+    rawContent: DEFAULT_LUXURY_PLAN_HTML
+  },
+  {
+    id: 102,
+    name: '七号星球 · 轻享版',
+    mainPrice: '¥9.8',
+    mainPeriod: '月',
+    hasNumericPrice: true,
+    priceInteger: '9',
+    priceDecimal: '8',
+    cycleTags: ['月', '季', '年'],
+    transfer_enable: 100,
+    device_limit: 3,
+    speed_limit: 0,
+    rawContent: DEFAULT_LUXURY_PLAN_HTML
+  },
+  {
+    id: 103,
+    name: '七号星球 · 畅享版',
+    mainPrice: '¥16.8',
+    mainPeriod: '月',
+    hasNumericPrice: true,
+    priceInteger: '16',
+    priceDecimal: '8',
+    cycleTags: ['月', '季', '年'],
+    transfer_enable: 200,
+    device_limit: 3,
+    speed_limit: 0,
+    rawContent: DEFAULT_LUXURY_PLAN_HTML
   }
 ]
 
-// API调用函数
 const fetchGuestPlans = async () => {
   isLoadingPlans.value = true
-  plansError.value = null
-
   try {
-    // console.log('[ZujikePricing] 开始获取游客套餐信息...')
-
-    const response = await fetch('/api/guest/plans')
+    const response = await fetch(`/api/guest/plans?lang=${currentLocale.value}`)
     const result = await response.json()
-
-    if (!response.ok) {
-      throw new Error(result.message || `HTTP ${response.status}`)
-    }
-
-    if (result.success && Array.isArray(result.data)) {
+    if (response.ok && result.success && Array.isArray(result.data)) {
       apiPlans.value = result.data
     } else {
       apiPlans.value = []
     }
-  } catch (_error: any) {
-    // 静默降级为默认套餐展示，不向访客暴露后台内部错误提示
+  } catch {
     apiPlans.value = []
-    plansError.value = null
   } finally {
     isLoadingPlans.value = false
+    nextTick(() => {
+      indicatorTick.value++
+    })
   }
 }
 
-// 格式化价格（API返回的是分为单位）
-const formatPrice = (price: number) => {
-  if (price === null || price === undefined) return '0.00'
-  return (price / 100).toFixed(2)
+const decomposePriceCents = (cents: number) => {
+  const yuan = cents / 100
+  const fixed = yuan.toFixed(2)
+  const [intPart, decPart] = fixed.split('.')
+  return {
+    full: `¥${decPart === '00' ? intPart : fixed}`,
+    intPart,
+    decPart: decPart === '00' ? '' : decPart.replace(/0$/, '')
+  }
 }
 
-// 格式化流量
 const formatTraffic = (transferEnable: number) => {
-  if (!transferEnable) return '0GB'
-
+  if (!transferEnable) return '0 GB'
   if (transferEnable > 1000000000) {
     const gb = transferEnable / (1024 * 1024 * 1024)
-    if (gb >= 1024) {
-      return `${(gb / 1024).toFixed(1)}TB`
+    return gb >= 1024 ? `${(gb / 1024).toFixed(1)} TB` : `${gb.toFixed(0)} GB`
+  }
+  return transferEnable >= 1024
+    ? `${(transferEnable / 1024).toFixed(1)} TB`
+    : `${transferEnable} GB`
+}
+
+const formatDevices = (limit?: number | null) => {
+  if (!limit || limit <= 0) return specLabels.value.unlimitedDevices
+  return `${limit}${specLabels.value.unitDevice}`
+}
+
+const formatSpeed = (limit?: number | null) => {
+  if (!limit || limit <= 0) return specLabels.value.unlimitedSpeed
+  return limit >= 1000 ? `${(limit / 1000).toFixed(1)} Gbps` : `${limit} Mbps`
+}
+
+const extractCycleTags = (plan: ApiPlan): string[] => {
+  const tags: string[] = []
+  if (plan.month_price !== null && plan.month_price !== undefined) tags.push(tString('zujike.pricing.monthly'))
+  if (plan.quarter_price !== null && plan.quarter_price !== undefined) tags.push(tString('zujike.pricing.quarterly'))
+  if (plan.half_year_price !== null && plan.half_year_price !== undefined) tags.push(tString('zujike.pricing.halfYearly'))
+  if (plan.year_price !== null && plan.year_price !== undefined) tags.push(tString('zujike.pricing.yearly'))
+  if (plan.onetime_price !== null && plan.onetime_price !== undefined) tags.push(tString('zujike.pricing.onetime'))
+  return tags
+}
+
+const convertApiPlanToDisplay = (plan: ApiPlan): DisplayPlan => {
+  const priceCandidates: Array<{ cents: number | null | undefined; period: string }> = [
+    { cents: plan.month_price, period: tString('zujike.pricing.monthly') },
+    { cents: plan.quarter_price, period: tString('zujike.pricing.quarterly') },
+    { cents: plan.half_year_price, period: tString('zujike.pricing.halfYearly') },
+    { cents: plan.year_price, period: tString('zujike.pricing.yearly') },
+    { cents: plan.two_year_price, period: `2${tString('zujike.pricing.yearly')}` },
+    { cents: plan.three_year_price, period: `3${tString('zujike.pricing.yearly')}` },
+    { cents: plan.onetime_price, period: tString('zujike.pricing.onetime') }
+  ]
+
+  const matched = priceCandidates.find(item => item.cents !== null && item.cents !== undefined)
+
+  if (matched && matched.cents !== null && matched.cents !== undefined) {
+    const parts = decomposePriceCents(matched.cents)
+    return {
+      id: plan.id,
+      name: plan.name,
+      mainPrice: parts.full,
+      mainPeriod: matched.period,
+      hasNumericPrice: true,
+      priceInteger: parts.intPart,
+      priceDecimal: parts.decPart,
+      cycleTags: extractCycleTags(plan),
+      rawContent: plan.content?.trim() || '',
+      transfer_enable: plan.transfer_enable,
+      device_limit: plan.device_limit,
+      speed_limit: plan.speed_limit
     }
-    return `${gb.toFixed(0)}GB`
-  } else {
-    if (transferEnable >= 1024) {
-      return `${(transferEnable / 1024).toFixed(1)}TB`
-    }
-    return `${transferEnable}GB`
   }
-}
-
-// 获取主要价格值
-const getMainPriceValue = (plan: ApiPlan) => {
-  if (plan.month_price !== null && plan.month_price !== undefined) {
-    return '¥' + formatPrice(plan.month_price)
-  }
-  if (plan.quarter_price !== null && plan.quarter_price !== undefined) {
-    return '¥' + formatPrice(plan.quarter_price)
-  }
-  if (plan.half_year_price !== null && plan.half_year_price !== undefined) {
-    return '¥' + formatPrice(plan.half_year_price)
-  }
-  if (plan.year_price !== null && plan.year_price !== undefined) {
-    return '¥' + formatPrice(plan.year_price)
-  }
-  if (plan.onetime_price !== null && plan.onetime_price !== undefined) {
-    return '¥' + formatPrice(plan.onetime_price)
-  }
-  return tString('zujike.pricing.contactService')
-}
-
-// 获取主要价格标签
-const getMainPriceLabel = (plan: ApiPlan) => {
-  if (plan.month_price !== null && plan.month_price !== undefined) return tString('zujike.pricing.monthly')
-  if (plan.quarter_price !== null && plan.quarter_price !== undefined) return tString('zujike.pricing.quarterly')
-  if (plan.half_year_price !== null && plan.half_year_price !== undefined) return tString('zujike.pricing.halfYearly')
-  if (plan.year_price !== null && plan.year_price !== undefined) return tString('zujike.pricing.yearly')
-  if (plan.onetime_price !== null && plan.onetime_price !== undefined) return tString('zujike.pricing.onetime')
-  return tString('zujike.pricing.monthly')
-}
-
-// 解析V2Board套餐内容为特性列表（暂时保留，可能后续需要）
-// const parseV2BoardPlanContent = (content: string): PricingFeature[] => {
-//   if (!content) {
-//     return [] // 没有内容就返回空数组
-//   }
-
-//   // 如果内容包含HTML标签，直接返回原始HTML内容
-//   if (content.includes('<') && content.includes('>')) {
-//     return [{
-//       support: true,
-//       name: content // 保持原始HTML内容，在模板中使用v-html渲染
-//     }]
-//   }
-
-//   // 尝试解析多行内容，每行作为一个特性
-//   const lines = content.split('\n').filter(line => line.trim())
-
-//   if (lines.length > 1) {
-//     // 多行内容，每行作为一个特性
-//     return lines.map(line => ({
-//       support: true,
-//       name: line.trim()
-//     }))
-//   } else {
-//     // 单行内容，直接返回
-//     return [{
-//       support: true,
-//       name: content.trim()
-//     }]
-//   }
-// }
-
-// 格式化特性文本显示
-const formatFeatureText = (text: string): string => {
-  if (!text) return ''
-
-  // 处理常见的特性格式
-  return text
-    .replace(/(\d+)(GB|MB|TB)/gi, '<strong>$1$2</strong>') // 突出显示流量数字
-    .replace(/(\d+)个/g, '<strong>$1</strong>个') // 突出显示设备数量
-    .replace(/(24\/7|7x24)/gi, '<strong>$1</strong>') // 突出显示24/7支持
-    .replace(/(IPLC|专线|中转|国际|标准|高级|基础|全部)/gi, '<strong>$1</strong>') // 突出显示关键词
-    .replace(/(无限|不限)/gi, '<strong>$1</strong>') // 突出显示无限制
-    .replace(/(\d+)Mbps/gi, '<strong>$1Mbps</strong>') // 突出显示速度
-}
-
-// 获取套餐描述（流量 • 设备 • 速度）- 与Cool主题一致
-const getPlanDescription = (plan: any) => {
-  const traffic = formatTraffic(plan.transfer_enable || 0)
-  const devices = plan.device_limit || tString('plans.planInfo.unlimited')
-  const speedText = plan.speed_limit && plan.speed_limit > 0
-    ? `${plan.speed_limit}Mbps`
-    : tString('plans.planInfo.unlimitedSpeed')
-
-  return `${traffic} ${tString('plans.planInfo.traffic')} • ${devices} ${tString('plans.planInfo.devices')} • ${speedText}`
-}
-
-// 检查是否有API套餐内容
-const hasApiPlanContent = (plan: any) => {
-  const apiPlan = apiPlans.value.find(p => p.id === plan.id)
-  return apiPlan && apiPlan.content && apiPlan.content.trim()
-}
-
-// {{ AURA-X: Modify - 添加Markdown转HTML支持. Confirmed via zhi___(ID:1737101500). }}
-// 获取API套餐原始内容并转换Markdown为HTML
-const getApiPlanContent = (plan: any) => {
-  const apiPlan = apiPlans.value.find(p => p.id === plan.id)
-  let content = apiPlan?.content || ''
-
-  if (!content) return ''
-
-  // 标准化常见的emoji图标，确保显示正确
-  content = content.replace(/🖥/g, '💻')
-  content = content.replace(/📱/g, '📱')
-  content = content.replace(/🌐/g, '🌐')
-  content = content.replace(/⚡/g, '⚡')
-  content = content.replace(/🔒/g, '🔒')
-  content = content.replace(/🚀/g, '🚀')
-
-  // 检测是否包含Markdown语法标记
-  const hasMarkdown = content.includes('##') ||
-                      content.includes('- ') ||
-                      content.includes('**') ||
-                      content.includes('* ')
-
-  if (hasMarkdown) {
-    // 转换Markdown为HTML
-    const htmlContent = marked.parse(content, {
-      breaks: true,  // 支持换行
-      gfm: true      // 支持GitHub风格Markdown
-    }) as string
-
-    // console.log(`[Zujike] 套餐 ${plan.name} Markdown已转换为HTML`)
-    return htmlContent
-  }
-
-  return content
-}
-
-// {{ AURA-X: Modify - 添加基础样式到Shadow DOM. Confirmed via zhi___(ID:1737101600). }}
-// 初始化Shadow DOM
-const initShadowDOM = (plan: any) => {
-  nextTick(() => {
-    const container = document.querySelector(`[data-plan-id="${plan.id}"]`)
-    if (!container) return
-
-    // 检查是否已经创建了Shadow DOM
-    if (container.shadowRoot) {
-      container.shadowRoot.innerHTML = ''
-    } else {
-      // 创建Shadow DOM
-      container.attachShadow({ mode: 'open' })
-    }
-
-    const content = getApiPlanContent(plan)
-    if (content && container.shadowRoot) {
-      // {{ AURA-X: Fix - 优化列表样式. Confirmed via zhi___(ID:1737103300). }}
-      // 添加基础样式
-      const baseStyles = `
-        <style>
-          :host {
-            display: block;
-            font-size: 14px;
-            line-height: 1.6;
-            color: #222;
-            text-align: left;
-          }
-          ul, ol {
-            margin: 0.5em 0;
-            padding-left: 1.2em;
-            list-style-position: outside;
-          }
-          li {
-            margin: 0.3em 0;
-            padding-left: 0.3em;
-          }
-          p {
-            margin: 0.5em 0;
-          }
-          h1, h2, h3, h4, h5, h6 {
-            margin: 0.8em 0 0.4em 0;
-            font-weight: 600;
-          }
-          strong {
-            font-weight: 600;
-            color: #8d7355;
-          }
-        </style>
-      `
-
-      // 设置HTML内容，包括基础样式和原始内容
-      container.shadowRoot.innerHTML = baseStyles + content
-
-      // console.log(`[Zujike Shadow DOM] 套餐 ${plan.name} HTML+CSS已完整渲染`)
-    }
-  })
-}
-
-// 监听数据变化，重新渲染Shadow DOM（与 global-proxy 主题一致，确保切换/排序后正常渲染）
-watch(apiPlans, () => {
-  nextTick(() => {
-    displayPlans.value.forEach(plan => {
-      if (hasApiPlanContent(plan)) {
-        initShadowDOM(plan)
-      }
-    })
-  })
-}, { deep: true })
-
-
-
-
-
-// 转换API数据为显示格式
-const convertApiPlanToDisplay = (apiPlan: ApiPlan): PricingPlan => {
-  const mainPrice = getMainPriceValue(apiPlan)
-  const mainPeriod = getMainPriceLabel(apiPlan)
-
-  // 不再将内容解析为特性，而是单独处理
-  const features: PricingFeature[] = []
 
   return {
-    id: apiPlan.id,
-    name: apiPlan.name,
-    mainPrice,
-    mainPeriod,
-    features,
-    // 添加原始数据用于描述显示
-    transfer_enable: apiPlan.transfer_enable,
-    device_limit: apiPlan.device_limit,
-    speed_limit: apiPlan.speed_limit
+    id: plan.id,
+    name: plan.name,
+    mainPrice: tString('zujike.pricing.contactService'),
+    mainPeriod: '',
+    hasNumericPrice: false,
+    priceInteger: '',
+    priceDecimal: '',
+    cycleTags: [],
+    rawContent: plan.content?.trim() || '',
+    transfer_enable: plan.transfer_enable,
+    device_limit: plan.device_limit,
+    speed_limit: plan.speed_limit
   }
 }
 
-// {{ AURA-X: Fix - 修复show字段类型检查,show是number类型. Confirmed via zhi___(). }}
-// {{ AURA-X: Add - 套餐分类计算逻辑，参考Cool和Global-Proxy主题. Confirmed via zhi___(ID:1737033700). }}
-// 常规套餐：有任何周期性价格字段不为null的套餐
-const regularPlans = computed(() => {
-  return apiPlans.value.filter(plan => {
-    // 检查套餐是否显示（show为number类型,1表示显示）
-    if (plan.show !== undefined && plan.show !== 1) {
-      return false
-    }
-
-    // 常规套餐：有任何周期性价格字段不为null的套餐
-    return plan.month_price !== null || plan.quarter_price !== null ||
-           plan.half_year_price !== null || plan.year_price !== null ||
-           plan.two_year_price !== null || plan.three_year_price !== null
+const regularPlans = computed(() =>
+  apiPlans.value.filter(plan => {
+    if (plan.show !== undefined && plan.show !== 1) return false
+    return (
+      plan.month_price !== null ||
+      plan.quarter_price !== null ||
+      plan.half_year_price !== null ||
+      plan.year_price !== null ||
+      plan.two_year_price !== null ||
+      plan.three_year_price !== null
+    )
   })
-})
+)
 
-// 一次性套餐：有一次性价格字段不为null的套餐
-const onetimePlans = computed(() => {
-  return apiPlans.value.filter(plan => {
-    // {{ AURA-X: Fix - 修复show字段类型检查,show是number类型. Confirmed via zhi___(). }}
-    // 检查套餐是否显示（show为number类型,1表示显示）
-    if (plan.show !== undefined && plan.show !== 1) {
-      return false
-    }
-
-    // 一次性套餐：有一次性价格字段不为null的套餐
-    return plan.onetime_price !== null
+const onetimePlans = computed(() =>
+  apiPlans.value.filter(plan => {
+    if (plan.show !== undefined && plan.show !== 1) return false
+    return plan.onetime_price !== null && plan.onetime_price !== undefined
   })
-})
+)
 
-// 全部可见套餐
-const allPlans = computed(() => {
-  return apiPlans.value.filter(plan => {
-    if (plan.show !== undefined && plan.show !== 1) {
-      return false
-    }
-    return true
-  })
-})
+const allPlans = computed(() =>
+  apiPlans.value.filter(plan => plan.show === undefined || plan.show === 1)
+)
 
-// 当前显示的套餐
 const currentPlans = computed(() => {
   if (planType.value === 'all') return allPlans.value
   return planType.value === 'regular' ? regularPlans.value : onetimePlans.value
 })
 
-// 套餐类型标签配置
 const planTypeTabs = computed((): Array<{ value: PlanFilterType; label: string; count: number }> => [
   {
     value: 'all',
@@ -572,49 +524,47 @@ const planTypeTabs = computed((): Array<{ value: PlanFilterType; label: string; 
   }
 ])
 
-// {{ AURA-X: Modify - 添加handleSetPlanType包装函数. Confirmed via zhi___(ID:1737101200). }}
-// 切换套餐类型（包装函数，用于模板调用）
 const handleSetPlanType = (type: PlanFilterType) => {
   planType.value = type
-  // 强制触发Shadow DOM重新渲染
   nextTick(() => {
-    displayPlans.value.forEach(plan => {
-      if (hasApiPlanContent(plan)) {
-        initShadowDOM(plan)
-      }
-    })
+    indicatorTick.value++
   })
 }
 
-// 原始setPlanType函数（保留用于其他地方调用）
-// {{ AURA-X: Fix - 删除未使用的函数. Confirmed via zhi___(). }}
-// 计算显示的套餐列表
-const displayPlans = computed(() => {
+const displayPlans = computed<DisplayPlan[]>(() => {
   if (apiPlans.value.length > 0) {
-    // 使用API数据，根据当前选择的套餐类型过滤；全部视图下常规套餐优先排在左侧，同类内按 sort 排序
-    const orderedRawPlans = planType.value === 'all'
-      ? sortPlansRegularFirst(currentPlans.value, { sortBySortField: true })
-      : currentPlans.value.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0))
+    const orderedRawPlans =
+      planType.value === 'all'
+        ? sortPlansRegularFirst(currentPlans.value, { sortBySortField: true })
+        : currentPlans.value.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0))
     return orderedRawPlans.map(convertApiPlanToDisplay)
-  } else {
-    // 使用默认数据
-    return defaultPlans
   }
+  return defaultPlans
 })
 
-// {{ AURA-X: Fix - 监听displayPlans变化，确保套餐类型切换时Shadow DOM正确渲染. Confirmed via zhi___(ID:1737034000). }}
-// 监听displayPlans变化，重新渲染Shadow DOM
-watch(displayPlans, () => {
-  nextTick(() => {
-    displayPlans.value.forEach(plan => {
-      if (hasApiPlanContent(plan)) {
-        initShadowDOM(plan)
-      }
-    })
-  })
-}, { deep: true })
+const isFeaturedPlan = (index: number, total: number) => {
+  if (total >= 2) return index === 1
+  return false
+}
 
-// 组件挂载时获取数据
+// 检测后台描述是否已自带参数表（Markdown 表格 / HTML table / 显式流量速率参数项），避免卡片内重复展示参数条
+const hasCustomSpecTable = (rawContent?: string) => {
+  if (!rawContent) return false
+  if (/<table\b/i.test(rawContent)) return true
+  if (/^\s*\|.+\|/m.test(rawContent)) return true
+  return /(?:流量额度|速率限制|设备数量)/.test(rawContent)
+}
+
+const goToPlans = () => {
+  router.push('/plans')
+}
+
+watch(currentLocale, () => {
+  nextTick(() => {
+    indicatorTick.value++
+  })
+})
+
 onMounted(() => {
   fetchGuestPlans()
 })
@@ -624,130 +574,163 @@ onMounted(() => {
 .zujike-pricing {
   position: relative;
   z-index: 2;
-  perspective: 1000px;
-  transform-style: preserve-3d;
-  padding: 240px 50px 80px;
-  transition: transform 0.3s ease, opacity 0.3s ease;
-  transform: none;
-  opacity: 1;
-  background: linear-gradient(180deg, #efe8de 0%, #e6dfd4 100%);
-  color: #1c1b19;
+  padding: 108px 28px 96px;
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 34%, rgba(14, 165, 233, 0.06) 0%, rgba(13, 148, 136, 0.04) 48%, transparent 74%),
+    linear-gradient(180deg, #f2f5fa 0%, #eef2f8 100%);
+  color: #0f172a;
 }
 
+.zujike-pricing,
 .zujike-pricing * {
-  transform-style: preserve-3d;
+  transform-style: flat;
 }
 
-/* {{ AURA-X: Add - 套餐类型切换标签样式，参考Cool主题. Confirmed via zhi___(ID:1737033900). }} */
-/* 套餐类型切换标签样式 */
+.pricing-container {
+  max-width: 1248px;
+  margin: 0 auto;
+}
+
+/* ==================== 顶部标题区 ==================== */
+.section-header {
+  text-align: center;
+  margin-bottom: 42px;
+}
+
+.section-eyebrow {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.10);
+  border: 1px solid rgba(14, 165, 233, 0.20);
+  border-radius: 999px;
+  padding: 4px 13px;
+  margin-bottom: 14px;
+}
+
+.ui-h {
+  text-align: center;
+  font-size: clamp(34px, 3.8vw, 48px);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+  min-width: 0;
+  margin: 0;
+}
+
+.section-subtitle {
+  max-width: 620px;
+  margin: 14px auto 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #64748b;
+}
+
+/* ==================== 滑动分类胶囊 ==================== */
 .plan-type-tabs {
   text-align: center;
-  margin: 40px 0 60px 0;
+  margin: 0 0 46px;
 }
 
-/* {{ AURA-X: Modify - 添加relative定位以支持滑动指示器. Confirmed via zhi___(ID:1737101200). }} */
 .tabs-container {
   position: relative;
   display: inline-flex;
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: 50px;
+  background: rgba(15, 23, 42, 0.05);
+  border-radius: 999px;
   padding: 4px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(15, 23, 42, 0.05);
 }
 
-/* {{ AURA-X: Add - 滑动指示器样式. Confirmed via zhi___(ID:1737101200). }} */
 .tab-indicator {
   position: absolute;
   top: 4px;
   bottom: 4px;
-  left: 4px;
-  background: #fff;
-  border-radius: 46px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  left: 0;
+  background: #ffffff;
+  border-radius: 999px;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.10);
 }
 
-/* {{ AURA-X: Modify - 添加z-index确保按钮在指示器上方. Confirmed via zhi___(ID:1737101200). }} */
 .tab-button {
   position: relative;
-  padding: 12px 24px;
+  z-index: 1;
+  padding: 10px 22px;
   border: none;
   background: transparent;
-  color: #6f6a63;
+  color: #64748b;
   font-size: 14px;
   font-weight: 500;
-  border-radius: 46px;
+  border-radius: 999px;
   cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
+  transition: color 0.25s ease;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-width: 120px;
   justify-content: center;
-  z-index: 1;
+  gap: 8px;
+  min-width: 112px;
 }
 
-/* {{ AURA-X: Modify - 移除悬停背景，因为有滑动指示器. Confirmed via zhi___(ID:1737101200). }} */
-.tab-button:hover {
-  color: #1c1b19;
-}
-
-/* {{ AURA-X: Modify - 移除激活背景和阴影，使用滑动指示器. Confirmed via zhi___(ID:1737101200). }} */
+.tab-button:hover,
 .tab-button.tab-active {
-  color: #1c1b19;
+  color: #0f172a;
 }
 
 .tab-count {
-  background: rgba(0, 0, 0, 0.06);
-  color: #1c1b19;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 12px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
   font-weight: 600;
-  min-width: 20px;
-  text-align: center;
 }
 
 .tab-active .tab-count {
-  background: rgba(141, 115, 85, 0.14);
-  color: #8d7355;
+  background: rgba(14, 165, 233, 0.12);
+  color: #0369a1;
 }
 
-/* 当步骤3激活时显示内容 */
-:global(html[step="3"]) .zujike-pricing {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.ui-h-2 {
-  color: #1c1b19;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-}
-
-/* {{ AURA-X: Modify - 扩展状态样式，添加空状态. Confirmed via zhi___(ID:1737101300). }} */
-/* 加载、错误和空状态样式 */
+/* ==================== 加载与空状态 ==================== */
 .loading-state,
-.error-state,
 .empty-state {
   text-align: center;
-  padding: 3rem 2rem;
-  color: #6f6a63;
+  padding: 56px 24px;
+  color: #64748b;
 }
 
-/* {{ AURA-X: Add - 空状态特定样式. Confirmed via zhi___(ID:1737101300). }} */
+.loading-spinner {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(15, 23, 42, 0.10);
+  border-top-color: #0284c7;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 12px;
+}
+
+.loading-state p {
+  font-size: 14.5px;
+  margin: 0;
+}
+
 .empty-state {
-  background: rgba(0, 0, 0, 0.03);
-  border-radius: 1rem;
-  margin: 2rem auto;
-  max-width: 500px;
-  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 22px;
+  margin: 16px auto;
+  max-width: 460px;
+  backdrop-filter: blur(12px);
 }
 
 .empty-icon {
-  margin-bottom: 1.5rem;
-  opacity: 0.6;
+  color: #94a3b8;
+  margin-bottom: 12px;
 }
 
 .empty-icon svg {
@@ -755,269 +738,309 @@ onMounted(() => {
 }
 
 .empty-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-  color: #1c1b19;
+  font-size: 18px;
+  font-weight: 650;
+  color: #0f172a;
+  margin: 0 0 6px;
 }
 
 .empty-description {
-  font-size: 1rem;
-  opacity: 0.8;
+  font-size: 14px;
   margin: 0;
 }
 
-.loading-state p {
-  font-size: 1.2rem;
-  opacity: 0.8;
-}
-
-.error-state p {
-  font-size: 1rem;
-  opacity: 0.7;
-  margin-bottom: 0.5rem;
-}
-
-.ui-h {
-  text-align: center;
-  font-size: 60px;
-  line-height: 70px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  min-width: 500px;
-}
-
-.zujike-pricing ul {
-  display: flex;
-  flex-wrap: wrap;
+/* ==================== 订阅套餐卡片网格 ==================== */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(312px, 388px));
   justify-content: center;
   align-items: stretch;
-  gap: 28px;
-  max-width: 1160px;
-  padding: 20px 24px 40px !important;
-  text-align: center;
-  list-style-type: none;
-  margin: 0 auto;
-  pointer-events: none;
+  gap: 24px;
 }
 
-.zujike-pricing ul > li {
+.plan-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  background: #fff;
-  pointer-events: auto;
-  width: 340px;
-  max-width: 100%;
-  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.18);
-  border-radius: 18px;
-  margin: 0;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-  color: #222;
-  /* 放开卡片溢出以确保 Shadow DOM 内原生 HTML 完整显示 */
-  overflow: visible;
-  position: relative;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 24px;
+  padding: 28px 26px 26px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 38px -24px rgba(15, 23, 42, 0.12);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+  text-align: left;
 }
 
-.zujike-pricing ul > li:hover {
+.plan-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 24px 44px -20px rgba(0, 0, 0, 0.22);
+  border-color: rgba(3, 105, 161, 0.24);
+  box-shadow: 0 24px 48px -22px rgba(15, 23, 42, 0.18);
 }
 
-.head {
-  padding: 1.2em 2em; /* 增加头部内边距，包括左右间距 */
+/* 推荐主推卡片：顶部深海青蓝微光饰条 + 立体抬升 */
+.plan-card.is-featured {
+  background: #ffffff;
+  border-color: rgba(2, 132, 199, 0.28);
+  box-shadow:
+    0 22px 50px -22px rgba(3, 105, 161, 0.20),
+    0 0 0 1px rgba(2, 132, 199, 0.08);
 }
 
-.head h4 {
-  margin: 0;
-  font-weight: 400;
+.plan-card.is-featured::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: linear-gradient(90deg, #0284c7 0%, #0d9488 60%, #10b981 100%);
 }
 
-.head h4 small {
-  display: block;
-  font-size: 18px; /* 套餐名字体大小 */
-  font-weight: 600; /* 套餐名加粗 */
-  color: #222; /* 套餐名使用深色 */
-  margin-bottom: 0.5em; /* 与价格的间距 */
-}
-
-.head h4 big {
-  display: block;
-  line-height: 1.6; /* 价格行高 */
-  font-size: 1.3em; /* 价格字体 */
+.featured-ribbon {
+  position: absolute;
+  top: -12px;
+  right: 24px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%);
+  color: #ffffff;
+  font-size: 11px;
   font-weight: 600;
-  color: #8d7355;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 16px -6px rgba(3, 105, 161, 0.45);
 }
 
-/* 特性列表样式 */
-.features-list {
-  flex: 1;
-  display: block;
-  padding: 1.5em 2em; /* 进一步增加内边距，特别是左右间距 */
-  text-align: left;
-  font-size: 14px; /* 减小字体大小 */
+/* 卡片头部 */
+.card-header {
+  padding-bottom: 18px;
 }
 
-.feature-item {
-  display: block;
-  padding: 0;
-  line-height: 32px; /* 减小行高 */
-  margin-bottom: 0.3em; /* 增加项目间距 */
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
-.feature-item i {
-  display: inline-block;
-  vertical-align: top;
-  width: 50px; /* 减小图标宽度 */
-  margin-right: 0.5em; /* 增加图标与文字间距 */
-  text-align: right;
-  font-weight: 200;
-  font-style: normal;
-  font-size: 12px; /* 减小图标字体 */
-  opacity: 0.5;
-}
-
-.feature-item b {
-  font-size: 14px; /* 减小字体大小 */
-  font-weight: 400;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  width: calc(100% - 60px); /* 调整宽度计算 */
-  display: inline-block;
-  vertical-align: top;
-}
-
-/* 特性文本中的强调样式 */
-.feature-item b :deep(strong) {
-  font-weight: 600;
-  color: #8d7355;
-}
-
-/* 确保HTML内容不会溢出 */
-.feature-item b :deep(*) {
-  max-width: 100%;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-}
-
-/* HTML内容样式 */
-.feature-item b :deep(p) {
+.plan-name {
   margin: 0;
-  line-height: inherit;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 650;
+  color: #0f172a;
 }
 
-.feature-item b :deep(ul) {
-  margin: 0;
-  padding-left: 1em;
+.traffic-pill {
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.10);
+  border: 1px solid rgba(14, 165, 233, 0.20);
+  padding: 3px 10px;
+  border-radius: 999px;
 }
 
-.feature-item b :deep(li) {
-  margin: 0.2em 0;
+.price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
 }
 
-/* 套餐内容样式 */
-.plan-content {
-  flex: 1;
-  padding: 1.5em 2em;
-  text-align: left;
+.price-currency {
+  font-size: 20px;
+  font-weight: 650;
+  color: #0f172a;
+  margin-right: 2px;
+}
+
+.price-integer {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  background: linear-gradient(135deg, #0f172a 0%, #0369a1 72%, #0d9488 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.price-decimal {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0369a1;
+}
+
+.price-period {
+  margin-left: 6px;
   font-size: 14px;
+  font-weight: 500;
+  color: #64748b;
 }
 
-.plan-content .html-content {
-  line-height: 1.6;
+.price-custom {
+  font-size: 26px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #0f172a;
 }
 
-.plan-content .text-content {
-  margin: 0;
-  line-height: 1.6;
+.cycle-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
 }
 
-/* 确保HTML内容样式正常 */
-.plan-content :deep(p) {
-  margin: 0.5em 0;
-  line-height: 1.6;
+.cycle-chip {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+  background: rgba(15, 23, 42, 0.045);
+  padding: 2px 9px;
+  border-radius: 6px;
 }
 
-.plan-content :deep(ul) {
-  margin: 0.5em 0;
-  padding-left: 1.5em;
+/* 双栏核心参数格 */
+.specs-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f5f7fb;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  margin-bottom: 18px;
 }
 
-.plan-content :deep(li) {
-  margin: 0.3em 0;
-  line-height: 1.5;
+.spec-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.plan-content :deep(strong) {
-  font-weight: 600;
-  color: #8d7355;
+.spec-cell + .spec-cell {
+  padding-left: 12px;
+  border-left: 1px solid rgba(15, 23, 42, 0.07);
 }
 
-/* {{ AURA-X: Add - Shadow DOM容器样式，支持完整HTML+CSS渲染. Confirmed via zhi___(ID:1737029200). }} */
-.shadow-html-container {
-  /* Shadow DOM容器基础样式 */
-  display: block;
+.spec-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.spec-meta svg {
+  width: 13.5px;
+  height: 13.5px;
+  color: #0284c7;
+}
+
+.spec-value {
+  font-size: 14px;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.spec-value.is-highlight {
+  color: #0d9488;
+}
+
+/* 套餐特性详情区（主题色注入 PlanContentRenderer） */
+.card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 2px 22px;
+  color: #334155;
+  --pcr-accent: #0d9488;
+  --pcr-strong: #0369a1;
+}
+
+.zujike-plan-renderer {
+  flex: 1;
+}
+
+/* 底部购买按钮 */
+.card-footer {
+  margin-top: auto;
+}
+
+.buy-button {
+  appearance: none;
   width: 100%;
-  min-height: 50px; /* 确保容器有最小高度 */
-
-  /* 确保Shadow DOM内容可见 */
-  overflow: visible;
-}
-
-/* 套餐描述样式 */
-.plan-description {
-  padding: 1em 2em; /* 进一步增加内边距 */
-  text-align: center;
-  background: rgba(141, 115, 85, 0.1);
-  margin: 0 2em; /* 进一步增加左右间距 */
-  border-radius: 0.3em; /* 增加圆角 */
-  font-size: 13px; /* 稍微减小字体 */
-  color: #666;
-}
-
-.plan-description p {
-  margin: 0;
-  font-weight: 500;
-  line-height: 1.4; /* 优化行高 */
-  /* {{ AURA-X: Modify - 移除不换行限制，利用扩展的卡片宽度. Confirmed via zhi___(ID:1737025600). }} */
-  text-align: center;
-}
-
-.button {
-  display: block;
-  background: #1c1b19;
-  color: #fff;
-  margin: auto 2em 1.5em; /* 固定在等高卡片底部对齐 */
-  border: 0;
-  line-height: 48px;
-  border-radius: 980px;
+  height: 48px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(15, 23, 42, 0.04);
+  color: #0f172a;
+  font-size: 14.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   cursor: pointer;
-  text-decoration: none;
-  transition: background 0.3s ease;
-  font-size: 14px;
-  font-weight: 500;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.button:hover {
-  background: #3a342c;
+.buy-button:hover {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.32);
 }
 
-.note {
-  color: #6f6a63;
-  margin-bottom: 0;
-  box-sizing: border-box;
-  padding: 0 2em;
-  font-size: 16px;
-  line-height: 28px;
-  text-align: center;
+.buy-button-featured {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #0f304d 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.32);
 }
 
-.layout {
-  width: 1120px;
-  margin: auto;
+.buy-button-featured:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 18px 34px -12px rgba(15, 23, 42, 0.42);
 }
 
-.note p {
-  margin: 0;
-  padding: 1em 0;
+.buy-button svg {
+  transition: transform 0.22s ease;
+}
+
+.buy-button:hover svg {
+  transform: translateX(3px);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .zujike-pricing {
+    padding: 76px 20px 72px;
+  }
+
+  .pricing-grid {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+
+  .tab-button {
+    min-width: 92px;
+    padding: 9px 16px;
+    font-size: 13px;
+  }
 }
 </style>

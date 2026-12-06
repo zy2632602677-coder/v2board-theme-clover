@@ -1965,7 +1965,7 @@ const zhCN = {
     navigation: {
       home: '首页',
       userCenter: '用户中心',
-      login: '登陆'
+      login: '登录'
     },
     hero: {
       title: {

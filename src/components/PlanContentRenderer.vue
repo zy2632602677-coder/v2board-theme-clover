@@ -34,7 +34,7 @@
       class="shadow-content-host"
     ></div>
 
-    <!-- 普通纯文本逐行渲染 -->
+    <!-- 普通纯文本逐行特性清单渲染 -->
     <div v-else class="plain-feature-list">
       <div
         v-for="(line, index) in plainLines"
@@ -42,6 +42,14 @@
         class="plain-feature-item"
         :class="{ 'is-unsupported': !line.available }"
       >
+        <span class="json-feature-icon" :class="line.available ? 'is-supported' : 'is-unsupported'">
+          <svg v-if="line.available" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 13l4 4L19 7" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </span>
         <span class="plain-feature-text">{{ line.text }}</span>
       </div>
     </div>
@@ -57,21 +65,38 @@ export interface PlanFeatureItem {
   support: boolean
 }
 
+export interface PlanTemplateMeta {
+  name?: string | null
+  transfer_enable?: number | null
+  speed_limit?: number | null
+  device_limit?: number | null
+}
+
 const props = withDefaults(defineProps<{
   content?: string | null
   framed?: boolean
+  plan?: PlanTemplateMeta | null
 }>(), {
   content: '',
-  framed: false
+  framed: false,
+  plan: null
 })
 
 const shadowHostRef = ref<HTMLElement | null>(null)
 
-const blockedHtmlTags = new Set(['BASE', 'EMBED', 'FORM', 'IFRAME', 'LINK', 'META', 'OBJECT', 'SCRIPT'])
+const blockedHtmlTags = new Set(['BASE', 'EMBED', 'FOREIGNOBJECT', 'FORM', 'IFRAME', 'LINK', 'META', 'OBJECT', 'SCRIPT', 'USE'])
 const allowedHtmlTags = new Set([
-  'A', 'B', 'BLOCKQUOTE', 'BR', 'CODE', 'DEL', 'DIV', 'EM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-  'HR', 'I', 'IMG', 'INS', 'KBD', 'LI', 'OL', 'P', 'PRE', 'S', 'SMALL', 'SPAN', 'STRONG', 'STYLE',
-  'SUB', 'SUP', 'TABLE', 'TBODY', 'TD', 'TFOOT', 'TH', 'THEAD', 'TR', 'U', 'UL', 'WBR'
+  'A', 'B', 'BLOCKQUOTE', 'BR', 'CIRCLE', 'CODE', 'DEL', 'DIV', 'ELLIPSE', 'EM', 'G',
+  'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HR', 'I', 'IMG', 'INS', 'KBD', 'LI', 'LINE',
+  'OL', 'P', 'PATH', 'POLYGON', 'POLYLINE', 'PRE', 'RECT', 'S', 'SECTION', 'SMALL',
+  'SPAN', 'STRONG', 'STYLE', 'SUB', 'SUP', 'SVG', 'TABLE', 'TBODY', 'TD', 'TFOOT',
+  'TH', 'THEAD', 'TR', 'U', 'UL', 'WBR'
+])
+const svgTags = new Set(['SVG', 'G', 'PATH', 'CIRCLE', 'ELLIPSE', 'LINE', 'POLYLINE', 'POLYGON', 'RECT'])
+const svgAllowedAttrs = new Set([
+  'viewbox', 'xmlns', 'width', 'height', 'fill', 'stroke', 'stroke-width',
+  'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-opacity', 'stroke-opacity',
+  'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'points'
 ])
 const unsafeStylePattern = /(?:javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|expression\s*\(|-moz-binding|behavior\s*:)/i
 
@@ -83,14 +108,15 @@ const isSafeHtmlUrl = (value: string, allowDataImage = false) => {
   return !/^[a-z][a-z\d+.-]*:/i.test(url)
 }
 
-const isAllowedHtmlAttribute = (tagName: string, attributeName: string) => {
-  if (['class', 'id', 'style', 'title'].includes(attributeName)) return true
-  if (attributeName.startsWith('aria-') || attributeName.startsWith('data-')) return true
-  if (tagName === 'A') return ['href', 'rel', 'target'].includes(attributeName)
-  if (tagName === 'IMG') return ['alt', 'height', 'loading', 'src', 'width'].includes(attributeName)
-  if (['TD', 'TH'].includes(tagName)) return ['align', 'colspan', 'rowspan'].includes(attributeName)
-  return false
-}
+  const isAllowedHtmlAttribute = (tagName: string, attributeName: string) => {
+    if (['class', 'id', 'style', 'title'].includes(attributeName)) return true
+    if (attributeName.startsWith('aria-') || attributeName.startsWith('data-')) return true
+    if (svgTags.has(tagName) && svgAllowedAttrs.has(attributeName)) return true
+    if (tagName === 'A') return ['href', 'rel', 'target'].includes(attributeName)
+    if (tagName === 'IMG') return ['alt', 'height', 'loading', 'src', 'width'].includes(attributeName)
+    if (['TD', 'TH'].includes(tagName)) return ['align', 'colspan', 'rowspan'].includes(attributeName)
+    return false
+  }
 
 // 清洗 HTML，过滤不安全标签与事件属性
 const sanitizePlanHtml = (html: string): string => {
@@ -102,7 +128,7 @@ const sanitizePlanHtml = (html: string): string => {
   const sanitizeNode = (node: Node) => {
     if (node.nodeType === Node.ELEMENT_NODE) {
       const element = node as HTMLElement
-      const tagName = element.tagName
+      const tagName = element.tagName.toUpperCase()
 
       if (blockedHtmlTags.has(tagName)) {
         element.remove()
@@ -155,13 +181,60 @@ const sanitizePlanHtml = (html: string): string => {
   return template.innerHTML
 }
 
-// 解码可能被转义的 HTML 实体内容
-const decodeHtmlContent = (content?: string | null): string => {
+// 解码可能被转义的 HTML 实体内容并自动替换 Xboard 套餐动态模板变量（{{transfer}} / {{speed}} / {{devices}}）
+const interpolatePlanVariables = (raw: string, plan?: PlanTemplateMeta | null): string => {
+  let text = raw
+
+  if (plan) {
+    // 1. 流量额度（统一换算为 GB 数值）
+    const rawTransfer = Number(plan.transfer_enable || 0)
+    const transferGb =
+      rawTransfer > 1_000_000_000
+        ? Math.round((rawTransfer / (1024 * 1024 * 1024)) * 10) / 10
+        : rawTransfer
+    if (transferGb > 0) {
+      text = text.replace(/\{\{\s*(?:transfer|transfer_enable)\s*\}\}/gi, String(transferGb))
+    }
+
+    // 2. 速率限制（不限速时自动吞掉紧随其后的冗余 Mbps 单位）
+    const rawSpeed = Number(plan.speed_limit || 0)
+    if (rawSpeed > 0) {
+      text = text.replace(/\{\{\s*(?:speed|speed_limit)\s*\}\}/gi, String(rawSpeed))
+    } else {
+      text = text.replace(/\{\{\s*(?:speed|speed_limit)\s*\}\}\s*(?:Mbps|MB\/s)?/gi, '不限速率')
+    }
+
+    // 3. 设备数量（不限设备时自动吞掉紧随其后的冗余 台/个 单位）
+    const rawDevices = Number(plan.device_limit || 0)
+    if (rawDevices > 0) {
+      text = text.replace(/\{\{\s*(?:devices|device_limit)\s*\}\}/gi, String(rawDevices))
+    } else {
+      text = text.replace(/\{\{\s*(?:devices|device_limit)\s*\}\}\s*(?:台|个)?/gi, '不限终端')
+    }
+
+    // 4. 套餐名称
+    if (plan.name) {
+      text = text.replace(/\{\{\s*name\s*\}\}/gi, plan.name)
+    }
+  }
+
+  // 兼容后端已提前将空值替换为“不限制”后遗留的“不限制 Mbps / 不限制 台”
+  text = text
+    .replace(/(?:不限制|无限制|不限速)\s*Mbps/gi, '不限速率')
+    .replace(/(?:不限制|无限制)\s*(?:台|个)/g, '不限终端')
+
+  return text
+}
+
+const decodeHtmlContent = (content?: string | null, plan?: PlanTemplateMeta | null): string => {
   if (!content) return ''
-  if (typeof document === 'undefined') return content
-  const textarea = document.createElement('textarea')
-  textarea.innerHTML = content
-  return textarea.value.trim()
+  let decoded = content
+  if (typeof document !== 'undefined') {
+    const textarea = document.createElement('textarea')
+    textarea.innerHTML = content
+    decoded = textarea.value
+  }
+  return interpolatePlanVariables(decoded.trim(), plan)
 }
 
 // 尝试解析 JSON 特性数组
@@ -182,23 +255,25 @@ const parseFeatureJSON = (content: string): PlanFeatureItem[] | null => {
   return null
 }
 
-// 检测是否需要 Shadow DOM 渲染（HTML、Markdown 或多行内容）
+// 检测是否需要 Shadow DOM 渲染（HTML 或富语法 Markdown；纯文本单行/多行走结构化勾选项列表）
 const needsShadowDOM = (content: string): boolean => {
   if (parseFeatureJSON(content)) return false
   return (
     content.includes('<') ||
     content.includes('**') ||
-    content.includes('##') ||
-    content.includes('- ') ||
-    content.includes('* ') ||
-    content.includes('\n') ||
-    /(?:^|\s)---(?:\s|$)/.test(content) ||
+    content.includes('__') ||
+    content.includes('`') ||
+    /\[[^\]]+\]\([^)]+\)/.test(content) ||
     /^#{1,6}\s/m.test(content) ||
-    /\d+\.\s/.test(content)
+    /^\s*[-*+]\s+/m.test(content) ||
+    /^\s*>\s+/m.test(content) ||
+    /^\s*\|\s*.+\|/m.test(content) ||
+    /(?:^|\n)\s*---\s*(?:\n|$)/.test(content) ||
+    /^\s*\d+\.\s+/m.test(content)
   )
 }
 
-const decodedContent = computed(() => decodeHtmlContent(props.content))
+const decodedContent = computed(() => decodeHtmlContent(props.content, props.plan))
 const jsonFeatures = computed(() => (decodedContent.value ? parseFeatureJSON(decodedContent.value) : null))
 const useShadowDOM = computed(() => (decodedContent.value ? needsShadowDOM(decodedContent.value) : false))
 
@@ -217,10 +292,14 @@ const plainLines = computed(() => {
     .split('\n')
     .map(line => line.trim())
     .filter(Boolean)
-    .map(text => ({
-      text,
-      available: !text.includes('❌') && !text.includes('✗')
-    }))
+    .map(raw => {
+      const available = !/(?:❌|✗|✘|^×\s*|^\[x\]\s*)/i.test(raw)
+      const cleaned = raw.replace(/^(?:✅|✔|✓|√|❌|✗|✘|×|\[x\]|\[\s\])\s*/i, '').trim()
+      return {
+        text: cleaned || raw,
+        available
+      }
+    })
 })
 
 // 将内容转换为安全 HTML（原生 HTML 保留结构，其余按 Markdown 解析）
@@ -290,33 +369,47 @@ const shadowContentStyles = `
   .plan-content-root h4,
   .plan-content-root h5,
   .plan-content-root h6 {
-    margin: 0.7em 0 0.35em;
-    line-height: 1.35;
-    font-weight: 600;
+    margin: 0.85em 0 0.45em;
+    line-height: 1.38;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--pcr-heading, #0f172a);
   }
 
-  .plan-content-root h1 { font-size: 1.3em; }
-  .plan-content-root h2 { font-size: 1.18em; }
-  .plan-content-root h3 { font-size: 1.08em; }
+  .plan-content-root > h1:first-child,
+  .plan-content-root > h2:first-child,
+  .plan-content-root > h3:first-child,
+  .plan-content-root > h4:first-child {
+    margin-top: 0;
+  }
+
+  .plan-content-root h1 { font-size: 1.12em; }
+  .plan-content-root h2 { font-size: 1.04em; }
+  .plan-content-root h3 { font-size: 1em; }
   .plan-content-root h4,
   .plan-content-root h5,
-  .plan-content-root h6 { font-size: 1em; }
+  .plan-content-root h6 { font-size: 0.96em; }
 
   .plan-content-root strong,
   .plan-content-root b {
     font-weight: 600;
+    color: var(--pcr-strong, inherit);
   }
 
   .plan-content-root ul,
   .plan-content-root ol {
     margin: 0.35em 0 0.65em;
-    padding-left: 1.35em;
+    padding-left: 1.25em;
     list-style-position: outside;
   }
 
+  .plan-content-root ul li::marker {
+    color: var(--pcr-accent, #298773);
+  }
+
   .plan-content-root li {
-    margin: 0.22em 0;
-    line-height: 1.5;
+    margin: 0.32em 0;
+    line-height: 1.55;
   }
 
   .plan-content-root hr {
@@ -326,10 +419,23 @@ const shadowContentStyles = `
   }
 
   .plan-content-root blockquote {
-    margin: 0.45em 0;
-    padding-left: 0.85em;
-    border-left: 3px solid rgba(41, 135, 115, 0.45);
-    opacity: 0.9;
+    margin: 0.65em 0 0;
+    padding: 10px 12px;
+    background: rgba(148, 163, 184, 0.09);
+    border-left: 3px solid var(--pcr-accent, #298773);
+    border-radius: 0 10px 10px 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    opacity: 0.95;
+  }
+
+  .plan-content-root blockquote p {
+    margin: 0 0 0.3em;
+  }
+
+  .plan-content-root blockquote p:last-child,
+  .plan-content-root blockquote ul:last-child {
+    margin-bottom: 0;
   }
 
   .plan-content-root code {
@@ -371,15 +477,38 @@ const shadowContentStyles = `
 
   .plan-content-root table {
     width: 100%;
-    border-collapse: collapse;
-    margin: 0.5em 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 0.45em 0 0.75em;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    overflow: hidden;
+    font-size: 13px;
   }
 
-  .plan-content-root th,
-  .plan-content-root td {
-    padding: 0.35em 0.55em;
-    border: 1px solid rgba(128, 128, 128, 0.25);
+  .plan-content-root thead th {
+    padding: 9px 12px;
+    background: rgba(148, 163, 184, 0.11);
+    font-weight: 600;
+    font-size: 12.5px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.20);
+    text-align: left;
+  }
+
+  .plan-content-root tbody td {
+    padding: 8.5px 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     overflow-wrap: anywhere;
+  }
+
+  .plan-content-root tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .plan-content-root th:last-child,
+  .plan-content-root td:last-child {
+    text-align: right;
+    font-weight: 500;
   }
 `
 
@@ -483,7 +612,7 @@ watch([decodedContent, useShadowDOM, isStyledHtmlCard], renderShadowContent)
 }
 
 .json-feature-icon.is-supported {
-  color: #298773;
+  color: var(--pcr-accent, #298773);
 }
 
 .json-feature-icon.is-unsupported {
@@ -502,7 +631,10 @@ watch([decodedContent, useShadowDOM, isStyledHtmlCard], renderShadowContent)
 }
 
 .plain-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 13.5px;
-  line-height: 1.5;
+  line-height: 1.48;
 }
 </style>

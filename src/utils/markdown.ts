@@ -1,6 +1,6 @@
 /**
- * 轻量级 Markdown 转 HTML 工具（兼容 marked.parse 调用签名）
- * 支持常用 Markdown 语法并保留原始 HTML 标签透传，用于落地页套餐说明渲染。
+ * 轻量级 GFM Markdown 转 HTML 工具（兼容 marked.parse 调用签名）
+ * 完整支持 GFM 表格（| col | col |）、标题、多行合并引用块、列表、分隔线及行内样式。
  */
 export interface MarkdownParseOptions {
   breaks?: boolean
@@ -28,6 +28,40 @@ const renderInline = (text: string): string => {
   return result
 }
 
+// 拆分 GFM 表格行单元格（支持 \| 转义竖线）
+const splitTableCells = (line: string): string[] => {
+  let trimmed = line.trim()
+  if (trimmed.startsWith('|')) trimmed = trimmed.slice(1)
+  if (trimmed.endsWith('|') && !trimmed.endsWith('\\|')) trimmed = trimmed.slice(0, -1)
+  return trimmed
+    .split(/(?<!\\)\|/)
+    .map(cell => cell.replace(/\\\|/g, '|').trim())
+}
+
+// 检测是否为 GFM 表格对齐分隔行（如 |:---|:---|、| --- | ---: |）
+const parseTableAlignments = (line: string): Array<'left' | 'center' | 'right' | null> | null => {
+  const trimmed = line.trim()
+  if (!trimmed.includes('|') && !trimmed.includes('-')) return null
+  const cells = splitTableCells(trimmed)
+  if (cells.length === 0) return null
+  const isSeparator = cells.every(c => /^:?-{2,}:?$/.test(c))
+  if (!isSeparator) return null
+
+  return cells.map(c => {
+    const left = c.startsWith(':')
+    const right = c.endsWith(':')
+    if (left && right) return 'center'
+    if (right) return 'right'
+    if (left) return 'left'
+    return null
+  })
+}
+
+const isPotentialTableRow = (line: string): boolean => {
+  const trimmed = line.trim()
+  return trimmed.includes('|') && !/^<\/?(table|thead|tbody|tr|td|th)\b/i.test(trimmed)
+}
+
 export function parseMarkdown(source: string, options: MarkdownParseOptions = {}): string {
   if (!source || typeof source !== 'string') return ''
   const breaks = options.breaks !== false
@@ -36,6 +70,7 @@ export function parseMarkdown(source: string, options: MarkdownParseOptions = {}
   let inUl = false
   let inOl = false
   let paragraphLines: string[] = []
+  let quoteLines: string[] = []
 
   const flushParagraph = () => {
     if (paragraphLines.length === 0) return
@@ -55,21 +90,87 @@ export function parseMarkdown(source: string, options: MarkdownParseOptions = {}
     }
   }
 
-  for (const rawLine of lines) {
-    const trimmed = rawLine.trim()
+  const flushQuote = () => {
+    if (quoteLines.length === 0) return
+    const innerHtml = parseMarkdown(quoteLines.join('\n'), options)
+    htmlParts.push(`<blockquote>${innerHtml}</blockquote>`)
+    quoteLines = []
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim()
 
     if (!trimmed) {
       flushParagraph()
       closeLists()
+      flushQuote()
       continue
     }
 
+    // 引用块（连续 > 行自动合并为同一个 blockquote）
+    const quoteMatch = trimmed.match(/^>\s?(.*)$/)
+    if (quoteMatch) {
+      flushParagraph()
+      closeLists()
+      quoteLines.push(quoteMatch[1])
+      continue
+    } else {
+      flushQuote()
+    }
+
     // 块级原生 HTML 行直接透传
-    if (/^<\/?(div|p|ul|ol|li|h[1-6]|table|thead|tbody|tr|td|th|hr|blockquote|section|br)\b/i.test(trimmed)) {
+    if (/^<\/?(div|p|ul|ol|li|h[1-6]|table|thead|tbody|tr|td|th|hr|blockquote|section|article|style|br)\b/i.test(trimmed)) {
       flushParagraph()
       closeLists()
       htmlParts.push(trimmed)
       continue
+    }
+
+    // GFM 表格块解析：当前行为表头，下一行为 |:---|:---| 分隔行
+    if (i + 1 < lines.length && isPotentialTableRow(trimmed)) {
+      const alignments = parseTableAlignments(lines[i + 1])
+      if (alignments) {
+        flushParagraph()
+        closeLists()
+
+        const headerCells = splitTableCells(trimmed)
+        const colCount = Math.max(headerCells.length, alignments.length)
+
+        const thHtml = Array.from({ length: colCount }, (_, colIdx) => {
+          const cellText = headerCells[colIdx] ?? ''
+          const align = alignments[colIdx]
+          const alignStyle =
+            align === 'center' || align === 'right' ? ` style="text-align:${align};"` : ''
+          const alignAttr = align ? ` align="${align}"${alignStyle}` : ''
+          return `<th${alignAttr}>${renderInline(cellText)}</th>`
+        }).join('')
+
+        const bodyRowsHtml: string[] = []
+        i += 2 // 跳过表头和对齐行
+        while (i < lines.length) {
+          const rowTrimmed = lines[i].trim()
+          if (!rowTrimmed || !isPotentialTableRow(rowTrimmed)) {
+            i-- // 回退一行交由外层循环继续处理
+            break
+          }
+          const rowCells = splitTableCells(rowTrimmed)
+          const tdHtml = Array.from({ length: colCount }, (_, colIdx) => {
+            const cellText = rowCells[colIdx] ?? ''
+            const align = alignments[colIdx]
+            const alignStyle =
+              align === 'center' || align === 'right' ? ` style="text-align:${align};"` : ''
+            const alignAttr = align ? ` align="${align}"${alignStyle}` : ''
+            return `<td${alignAttr}>${renderInline(cellText)}</td>`
+          }).join('')
+          bodyRowsHtml.push(`<tr>${tdHtml}</tr>`)
+          i++
+        }
+
+        htmlParts.push(
+          `<table><thead><tr>${thHtml}</tr></thead><tbody>${bodyRowsHtml.join('')}</tbody></table>`
+        )
+        continue
+      }
     }
 
     // 分隔线
@@ -122,21 +223,13 @@ export function parseMarkdown(source: string, options: MarkdownParseOptions = {}
       continue
     }
 
-    // 引用块
-    const quoteMatch = trimmed.match(/^>\s?(.*)$/)
-    if (quoteMatch) {
-      flushParagraph()
-      closeLists()
-      htmlParts.push(`<blockquote><p>${renderInline(quoteMatch[1])}</p></blockquote>`)
-      continue
-    }
-
     closeLists()
     paragraphLines.push(trimmed)
   }
 
   flushParagraph()
   closeLists()
+  flushQuote()
 
   return htmlParts.join('\n')
 }

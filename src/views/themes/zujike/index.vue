@@ -17,9 +17,10 @@
     <!-- 页脚区域 -->
     <ZujikeFooter />
     
-    <!-- 滚动提示 -->
-    <div class="scroll-tip" :class="`tip-${currentStep}`">
-      {{ tString('zujike.common.scrollTip') }}
+    <!-- 首屏底部精致滚动引导 -->
+    <div class="scroll-tip" :class="`tip-${currentStep}`" aria-hidden="true">
+      <span class="scroll-tip-text">{{ tString('zujike.common.scrollTip') }}</span>
+      <span class="scroll-tip-line"></span>
     </div>
   </div>
 </template>
@@ -52,50 +53,61 @@ const { currentStep } = useScrollStep()
 
 <style scoped>
 .zujike-theme {
-  /* Zujike主题全局样式 */
+  /* Zujike主题全局样式（淡灰高级流光色盘） */
   overflow-x: hidden;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
-  color: #1c1b19;
+  color: #0f172a;
   font-size: 1.5em;
   line-height: 1.4;
-
-  /* 全局3D设置 */
-  transform-style: preserve-3d;
 
   /* 文本渲染优化 */
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  /* 背景色 */
-  background: linear-gradient(180deg, #f6f1ea 0%, #e6dfd4 100%);
+  /* 淡雅冷银灰背景色 */
+  background: linear-gradient(180deg, #f3f5f9 0%, #eef1f7 100%);
 }
 
 .scroll-tip {
   position: fixed;
-  bottom: 2em;
+  bottom: 22px;
   left: 50%;
-  width: 120px;
-  margin-left: -60px;
-  color: #6f6a63;
-  font-size: 24px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-align: center;
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.4s ease;
   pointer-events: none;
-  animation: float 5s infinite;
 }
 
-.scroll-tip.tip-1,
-.scroll-tip.tip-2,
-.scroll-tip.tip-3 {
-  opacity: 1;
-  transition: opacity 3s ease;
+.scroll-tip.tip-1 {
+  opacity: 0.82;
+}
+
+.scroll-tip-line {
+  width: 1.5px;
+  height: 22px;
+  background: linear-gradient(180deg, #6366f1 0%, rgba(6, 182, 212, 0) 100%);
+  animation: float 2.4s ease-in-out infinite;
 }
 
 @keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
   50% {
-    transform: translateY(-4px);
+    transform: translateY(4px);
+    opacity: 1;
   }
 }
 

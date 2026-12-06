@@ -72,7 +72,7 @@
               <!-- 套餐描述 -->
               <div v-if="subscribeInfo.plan.content" class="plan-content">
                 <n-divider title-placement="left">{{ tString('app.purchase.planIntro') }}</n-divider>
-                <PlanContentRenderer :content="subscribeInfo.plan.content" />
+                <PlanContentRenderer :content="subscribeInfo.plan.content" :plan="subscribeInfo.plan" />
               </div>
             </div>
 

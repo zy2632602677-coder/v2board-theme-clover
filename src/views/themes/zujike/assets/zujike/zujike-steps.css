@@ -3,17 +3,8 @@
 
 /* 步骤2 - 技术优势区域 */
 .zujike-theme .step-2 {
-  background: #fbf7f2;
+  background: #f7f8fc;
   position: relative;
-  -webkit-perspective: 1000px;
-  perspective: 1000px;
-  -webkit-transform-style: preserve-3d;
-  transform-style: preserve-3d;
-}
-
-.zujike-theme .step-2 * {
-  -webkit-transform-style: preserve-3d;
-  transform-style: preserve-3d;
 }
 
 .zujike-theme .step-2 .ui-h-1 {
@@ -118,12 +109,9 @@
   width: 4000px;
   height: 693px;
   margin-left: -2000px;
-  background: #fbf7f2;
+  background: #f7f8fc;
   margin-top: -350px;
-  -webkit-transform: rotateZ(10deg);
-  transform: rotateZ(10deg);
-  -webkit-transition: -webkit-transform 0.3s ease;
-  transition: transform 0.3s ease;
+  transform: rotateZ(5deg);
 }
 
 .zujike-theme .step-2 .content {
@@ -134,23 +122,9 @@
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
-/* 步骤3 - 服务购买区域 */
+/* 步骤3 - 订阅套餐区域（具体卡片排版与间距由 ZujikePricing.vue 统一控制） */
 .zujike-theme .step-3 {
-  -webkit-perspective: 1000px;
-  perspective: 1000px;
-  -webkit-transform-style: preserve-3d;
-  transform-style: preserve-3d;
-  padding-top: 240px;
-  -webkit-transition: -webkit-transform 0.3s ease, opacity 0.3s ease;
-  transition: transform 0.3s ease, opacity 0.3s ease;
-  -webkit-transform: none;
-  transform: none;
-  opacity: 1;
-}
-
-.zujike-theme .step-3 * {
-  -webkit-transform-style: preserve-3d;
-  transform-style: preserve-3d;
+  position: relative;
 }
 
 .zujike-theme .step-3 > ul {
@@ -247,7 +221,7 @@
 }
 
 .zujike-theme .step-3 .note {
-  color: #6f6a63;
+  color: #64748b;
   margin-bottom: 0;
 }
 
