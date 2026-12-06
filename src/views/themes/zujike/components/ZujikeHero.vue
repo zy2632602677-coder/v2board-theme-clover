@@ -87,9 +87,9 @@ const stageTilt = computed(() => ({
   transition: tiltTransition.value
 }))
 
-// 星球用同一组角度的约 1.8 倍，整页看起来在跟着鼠标转
+// 星球自转约 2.6 倍并整体平移，看起来是整颗球在屏上滚
 const planetTilt = computed(() => ({
-  transform: `rotateX(${rotateX.value * 1.8}deg) rotateY(${rotateY.value * 1.8}deg)`,
+  transform: `rotateX(${rotateX.value * 2.6}deg) rotateY(${rotateY.value * 2.6}deg) translateX(${rotateY.value * 10}px)`,
   transition: tiltTransition.value
 }))
 const { startOrientationTracking, stopOrientationTracking } = useDeviceOrientation(
@@ -398,11 +398,11 @@ h2 .line-2 {
 /* 3D贝壳动画 */
 .shell-box {
   position: absolute;
-  top: 46%;
+  top: 50%;
   left: 50%;
   z-index: 1;
-  width: min(92vw, 980px);
-  height: min(92vw, 980px);
+  width: min(150vmax, 2200px);
+  height: min(150vmax, 2200px);
   margin: 0;
   transform: translate(-50%, -50%);
   animation: none;
@@ -427,7 +427,7 @@ h2 .line-2 {
   display: block;
   width: 100%;
   height: 100%;
-  transform-origin: 50% 46%;
+  transform-origin: 50% 50%;
   transform-style: preserve-3d;
 }
 
@@ -448,13 +448,13 @@ h2 .line-2 {
   content: '';
   position: absolute;
   left: 50%;
-  top: 68%;
-  width: 46%;
-  height: 28px;
+  top: 88%;
+  width: 34%;
+  height: 40px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: rgba(28, 27, 25, 0.12);
-  filter: blur(12px);
+  background: rgba(28, 27, 25, 0.1);
+  filter: blur(18px);
 }
 
 /* 光效 */

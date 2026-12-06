@@ -235,10 +235,10 @@
 }
 
 .zujike-theme .step-1 .shell-box {
-  top: 46%;
+  top: 50%;
   z-index: 1;
-  width: min(92vw, 980px);
-  height: min(92vw, 980px);
+  width: min(150vmax, 2200px);
+  height: min(150vmax, 2200px);
   margin: 0;
   -webkit-transform: translate(-50%, -50%);
   transform: translate(-50%, -50%);

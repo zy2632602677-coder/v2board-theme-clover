@@ -91,8 +91,8 @@
   }
 
   .zujike-theme .step-1 .shell-box {
-    width: min(120vw, 640px);
-    height: min(120vw, 640px);
+    width: min(160vmin, 1400px);
+    height: min(160vmin, 1400px);
   }
   
   .zujike-theme .step-2 ul li {
