@@ -1928,35 +1928,60 @@ const zhTW = {
     },
     techFeatures: {
       title: '技術優勢',
+      eyebrow: '連線能力',
+      headline: {
+        lead: '托住每一次連線的',
+        accent: '六項能力'
+      },
+      subtitle: '節點就近接入，頻寬留有餘量，分流和故障切換在背景完成。你要做的，只是連上。',
       items: {
-        monitoring: {
-          title: '秒級狀態監控',
-          description: '感受雲主機心跳，效能瓶頸秒定位'
+        nodes: {
+          index: '01',
+          metric: 'Global',
+          unit: '多地區',
+          title: '精選星軌節點',
+          description: '骨幹節點按地區嚴選，就近接入、少繞路，跨境時自己找最近的星。'
         },
-        quickStart: {
-          title: '50 秒即開即用',
-          description: '分鐘建好雲主機，想碼就碼無壓力'
+        backbone: {
+          index: '02',
+          metric: '1000',
+          unit: 'Mbps',
+          title: '企業級骨幹頻寬',
+          description: '國際專線搭配企業級出口，晚高峰也不輕易掉速。瀏覽、會議和高畫質播放都留有餘量。'
         },
-        billing: {
-          title: '顆粒化小時計費',
-          description: '按需計費才是真正的雲端運算！'
+        routing: {
+          index: '03',
+          metric: 'Auto',
+          unit: '分流',
+          title: '智慧分流優選',
+          description: '國內直連、海外自動加速。少一次切換，也少一次中斷。'
         },
-        network: {
-          title: '千兆內網互聯',
-          description: '內部開源鏡像站，升級無需再等待'
+        probe: {
+          index: '04',
+          metric: 'Live',
+          unit: '巡檢',
+          title: '即時健康巡檢',
+          description: '節點狀態持續探測，擁塞或故障線路自動摘除。連線始終落在還亮著的星軌上。'
         },
-        quota: {
-          title: '動態資源配額',
-          description: '大戶鄰居不可怕，智慧配額控制它'
+        streaming: {
+          index: '05',
+          metric: 'HD',
+          unit: '影音',
+          title: '串流媒體專項調校',
+          description: 'Netflix、Disney+、YouTube 分線調校，高畫質播放更連貫。'
         },
-        api: {
-          title: '開放介面支援',
-          description: '叢集維護從此變得So Easy！'
+        devices: {
+          index: '06',
+          metric: '6+',
+          unit: '平台',
+          title: '全端一份訂閱',
+          description: 'Windows、macOS、iOS、Android、Linux 與軟路由共用一份訂閱。匯入連結，即可出發。'
         }
       }
     },
     pricing: {
-      title: '服務購買',
+      title: '訂閱方案',
+      headline: '多地區線路，按套餐訂閱',
       loading: '正在載入套餐資訊...',
       error: '載入套餐資訊失敗',
       fallback: '顯示預設套餐資訊',
@@ -1974,7 +1999,8 @@ const zhTW = {
       }
     },
     defense: {
-      title: '端對端安全加密',
+      title: '安全加密',
+      headline: '全程加密，不留日誌',
       description: {
         line1: '採用 TLS 1.3 與 VLESS / Trojan / Hysteria2 新一代傳輸協定',
         line2: '全鏈路加密防嗅探抗干擾，嚴格遵守零日誌策略，守護每一次網路存取'
@@ -1983,7 +2009,8 @@ const zhTW = {
       note: '支援 Windows / macOS / iOS / Android / Linux 及軟路由全平台一鍵訂閱'
     },
     footer: {
-      slogan: '一切的開端，夢的延續',
+      slogan: '多地區線路，按套餐使用',
+      description: '隨時隨地管理您的訂閱。節點、流量、訂單和邀請返利，都在面板裡。',
       copyright: '©',
       dashboard: '進入控制台'
     }

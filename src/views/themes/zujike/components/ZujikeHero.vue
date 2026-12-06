@@ -26,27 +26,7 @@
             class="brand-logo-img"
           />
           <template v-else>
-            <span class="brand-emblem" aria-hidden="true">
-              <svg viewBox="0 0 28 28" fill="none">
-                <defs>
-                  <linearGradient id="planet7-brand-grad" x1="4" y1="4" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#0284c7" />
-                    <stop offset="55%" stop-color="#0d9488" />
-                    <stop offset="100%" stop-color="#1e3a8a" />
-                  </linearGradient>
-                </defs>
-                <circle cx="14" cy="14" r="6.8" fill="url(#planet7-brand-grad)" />
-                <ellipse
-                  cx="14"
-                  cy="14"
-                  rx="12.4"
-                  ry="4.3"
-                  transform="rotate(-18 14 14)"
-                  stroke="url(#planet7-brand-grad)"
-                  stroke-width="1.5"
-                />
-              </svg>
-            </span>
+            <img src="/brand/planet7-mark.png?v=4" alt="" class="brand-emblem" />
             <span class="brand-name">{{ appName }}</span>
             <span class="brand-code">07</span>
           </template>
@@ -440,16 +420,10 @@ onUnmounted(() => {
 }
 
 .brand-emblem {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-}
-
-.brand-emblem svg {
-  width: 100%;
-  height: 100%;
+  display: block;
+  height: 48px;
+  width: auto;
+  object-fit: contain;
 }
 
 .brand-name {

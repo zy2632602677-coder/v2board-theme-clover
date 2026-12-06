@@ -15,9 +15,7 @@
           <div class="logo-section" @click="handleLogoClick">
             <!-- 收缩状态：显示完整APP标题 -->
             <div v-if="collapsed" class="collapsed-logo">
-              <div class="app-title-full">
-                {{ appTitle }}
-              </div>
+              <img src="/brand/planet7-mark.png?v=4" :alt="appTitle" class="collapsed-mark" />
             </div>
 
             <!-- 展开状态：全站统一Logo（图片URL自动显示图片，文字/字母显示文字Logo，SIZE控制大小） -->
@@ -36,10 +34,11 @@
                 class="logo-img"
               />
               <div v-else class="text-logo">
+                <img src="/brand/planet7-mark.png?v=4" alt="" class="text-logo-mark" />
                 <div
                   class="text-logo-content"
                   :style="{
-                    fontSize: logoInfo.size + 'px',
+                    fontSize: Math.min(logoInfo.size, 22) + 'px',
                     fontWeight: 700
                   }"
                 >{{ logoInfo.text }}</div>
@@ -124,11 +123,12 @@
                 @load="handleImageLoad"
                 class="logo-img top-brand-img"
               />
-              <div v-else class="text-logo">
+              <div v-else class="text-logo top-nav-text-logo">
+                <img src="/brand/planet7-mark.png?v=4" alt="" class="text-logo-mark is-compact" />
                 <div
                   class="text-logo-content"
                   :style="{
-                    fontSize: Math.min(logoInfo.size, 24) + 'px',
+                    fontSize: Math.min(logoInfo.size, 18) + 'px',
                     fontWeight: 700
                   }"
                 >{{ logoInfo.text }}</div>
@@ -977,7 +977,26 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   transition: all 0.25s ease;
+}
+
+.text-logo-mark {
+  height: 42px;
+  width: auto;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.text-logo-mark.is-compact {
+  height: 32px;
+}
+
+.collapsed-mark {
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+  display: block;
 }
 
 .text-logo-content {

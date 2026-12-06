@@ -1980,35 +1980,60 @@ const zhCN = {
     },
     techFeatures: {
       title: '技术优势',
+      eyebrow: '连接能力',
+      headline: {
+        lead: '托住每一次连接的',
+        accent: '六项能力'
+      },
+      subtitle: '节点就近接入，带宽留有余量，分流和故障切换在后台完成。你要做的，只是连上。',
       items: {
-        monitoring: {
-          title: '秒级状态监控',
-          description: '感受云主机心跳，性能瓶颈秒定位'
+        nodes: {
+          index: '01',
+          metric: 'Global',
+          unit: '多地区',
+          title: '精选星轨节点',
+          description: '骨干节点按地区严选，就近接入、少绕路，跨境时自己找最近的星。'
         },
-        quickStart: {
-          title: '50 秒即开即用',
-          description: '分钟建好云主机，想码就码无压力'
+        backbone: {
+          index: '02',
+          metric: '1000',
+          unit: 'Mbps',
+          title: '企业级骨干带宽',
+          description: '国际专线搭配企业级出口，晚高峰也不轻易掉速。浏览、会议和高清播放都留有余量。'
         },
-        billing: {
-          title: '颗粒化小时计费',
-          description: '按需计费才是真正的云计算！'
+        routing: {
+          index: '03',
+          metric: 'Auto',
+          unit: '分流',
+          title: '智能分流优选',
+          description: '国内直连、海外自动加速。少一次切换，也少一次中断。'
         },
-        network: {
-          title: '千兆内网互联',
-          description: '内部开源镜像站，升级无需再等待'
+        probe: {
+          index: '04',
+          metric: 'Live',
+          unit: '巡检',
+          title: '实时健康巡检',
+          description: '节点状态持续探测，拥塞或故障线路自动摘除。连接始终落在还亮着的星轨上。'
         },
-        quota: {
-          title: '动态资源配额',
-          description: '大户邻居不可怕，智能配额控制它'
+        streaming: {
+          index: '05',
+          metric: 'HD',
+          unit: '影音',
+          title: '流媒体专项调优',
+          description: 'Netflix、Disney+、YouTube 分线调优，高清播放更连贯。'
         },
-        api: {
-          title: '开放接口支持',
-          description: '集群维护从此变得So Easy！'
+        devices: {
+          index: '06',
+          metric: '6+',
+          unit: '平台',
+          title: '全端一份订阅',
+          description: 'Windows、macOS、iOS、Android、Linux 与软路由共用一份订阅。导入链接，即可出发。'
         }
       }
     },
     pricing: {
-      title: '服务购买',
+      title: '订阅方案',
+      headline: '多地区线路，按套餐订阅',
       loading: '正在加载套餐信息...',
       error: '加载套餐信息失败',
       fallback: '显示默认套餐信息',
@@ -2028,7 +2053,8 @@ const zhCN = {
       switchPlanType: '请切换到其他套餐类型查看'
     },
     defense: {
-      title: '端到端安全加密',
+      title: '安全加密',
+      headline: '全程加密，不留日志',
       description: {
         line1: '采用 TLS 1.3 与 VLESS / Trojan / Hysteria2 新一代传输协议',
         line2: '全链路加密防嗅探抗干扰，严格遵守零日志策略，守护每一次网络访问'
@@ -2037,7 +2063,8 @@ const zhCN = {
       note: '支持 Windows / macOS / iOS / Android / Linux 及软路由全平台一键订阅'
     },
     footer: {
-      slogan: '一切的开端，梦的延续',
+      slogan: '多地区线路，按套餐使用',
+      description: '随时随地管理您的订阅。节点、流量、订单和邀请返利，都在面板里。',
       copyright: '©',
       dashboard: '进入控制台'
     }

@@ -1926,36 +1926,61 @@ const jaJP = {
       startButton: '利用開始'
     },
     techFeatures: {
-      title: '技術的優位性',
+      title: '技術優位',
+      eyebrow: '接続能力',
+      headline: {
+        lead: 'すべての接続を支える',
+        accent: '六つの能力'
+      },
+      subtitle: '近い入口、余裕のある帯域、気づく前の切り替え。あなたがすることは、つながることだけです。',
       items: {
-        monitoring: {
-          title: '秒レベル状態監視',
-          description: 'クラウドホストの心拍を感じ、パフォーマンスボトルネックを瞬時に特定'
+        nodes: {
+          index: '01',
+          metric: 'Global',
+          unit: '拠点',
+          title: '厳選された軌道ノード',
+          description: '基幹ノードを地域ごとに配置し、近い地点から入ります。越境アクセスは、いちばん近い軌道を自分で選びます。'
         },
-        quickStart: {
-          title: '50秒で即利用可能',
-          description: '数分でクラウドホストを構築、プレッシャーなしでコーディング'
+        backbone: {
+          index: '02',
+          metric: '1000',
+          unit: 'Mbps',
+          title: '企業級バックボーン',
+          description: '国際専用線と企業級の出口で、夜間の混雑でも速度が崩れにくい設計です。閲覧、会議、高画質再生に余白を残します。'
         },
-        billing: {
-          title: '粒度の細かい時間課金',
-          description: '従量課金こそが真のクラウドコンピューティング！'
+        routing: {
+          index: '03',
+          metric: 'Auto',
+          unit: '経路',
+          title: 'スマート振り分け',
+          description: '国内直通と海外加速を自動で見分け、開いた瞬間に正しい経路へ。手動の切り替えと切断がひとつ減ります。'
         },
-        network: {
-          title: 'ギガビット内部ネットワーク',
-          description: '内部オープンソースミラーサイト、アップグレードの待機不要'
+        probe: {
+          index: '04',
+          metric: 'Live',
+          unit: '監視',
+          title: 'リアルタイム健全性監視',
+          description: 'ノード状態を継続的に探査し、混雑や障害のある回線は自動で外します。接続は、まだ灯っている軌道に着地します。'
         },
-        quota: {
-          title: '動的リソース割り当て',
-          description: '大口隣人ユーザーも怖くない、スマート割り当てで制御'
+        streaming: {
+          index: '05',
+          metric: 'HD',
+          unit: '映像',
+          title: 'ストリーミング最適化',
+          description: 'Netflix、Disney+、YouTube などの経路を個別に調整。再生は途切れにくく、バッファも少なくなります。'
         },
-        api: {
-          title: 'オープンAPI対応',
-          description: 'クラスター保守がとても簡単に！'
+        devices: {
+          index: '06',
+          metric: '6+',
+          unit: '端末',
+          title: '全端末、ひとつの購読',
+          description: 'Windows、macOS、iOS、Android、Linux、ルーターまで同じ購読でカバー。リンクを取り込むだけで出発できます。'
         }
       }
     },
     pricing: {
-      title: 'サービス購入',
+      title: 'プラン',
+      headline: '地域ごとの回線を、プランで選ぶ',
       loading: 'プラン情報を読み込み中...',
       error: 'プラン情報の読み込みに失敗しました',
       fallback: 'デフォルトプラン情報を表示',
@@ -1973,7 +1998,8 @@ const jaJP = {
       }
     },
     defense: {
-      title: 'エンドツーエンド暗号化保護',
+      title: '暗号化',
+      headline: '通信は最初から最後まで暗号化、ログは残しません',
       description: {
         line1: 'TLS 1.3 および次世代 VLESS / Trojan / Hysteria2 プロトコルを採用',
         line2: '通信全体を強固に暗号化し、厳格なノーログポリシーでプライバシーと安定接続を守ります'
@@ -1982,7 +2008,8 @@ const jaJP = {
       note: 'Windows / macOS / iOS / Android / Linux・ルーターまで全端末でワンクリック登録に対応'
     },
     footer: {
-      slogan: 'すべての始まり、夢の継続',
+      slogan: '地域ごとの回線を、プランに合わせて',
+      description: 'どこからでも購読を管理できます。ノード、通信量、注文、招待報酬はパネルにまとまっています。',
       copyright: '©',
       dashboard: 'ダッシュボードに入る'
     }

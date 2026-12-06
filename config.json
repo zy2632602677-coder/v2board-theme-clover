@@ -29,8 +29,8 @@
 
   // 网站名称 / Logo配置（全站统一：填文字显示文字Logo并同步作为网页标题，填图片URL自动显示图片Logo）
   "LOGO": {
-    // 填文字/字母（如 "Clover"）或图片地址（如 "https://example.com/logo.png"、"/logo.png"）
-    "CONTENT": "Clover",
+    // 填文字/字母（如 "七号星球"）或图片地址（如 "https://example.com/logo.png"、"/logo.png"）
+    "CONTENT": "七号星球",
 
     // Logo大小（像素）：图片模式控制高度，文字模式控制字号
     "SIZE": 32
@@ -38,8 +38,8 @@
 
   // 联系我们配置（所有落地页共用，某项留空则自动隐藏）
   "CONTACT": {
-    // 客服/支持邮箱
-    "EMAIL": "support@example.com",
+    // 客服/支持邮箱（留空则不展示邮箱支持）
+    "EMAIL": "",
 
     // Telegram 用户名或链接（支持 @username、username 或 https://t.me/username）
     "TELEGRAM": "@support_bot"
@@ -142,7 +142,7 @@
   // 登录页面弹窗配置（同一会话默认只显示一次）
   "LOGIN_POPUP": {
     // 是否启用登录页面弹窗
-    "ENABLED": true,
+    "ENABLED": false,
 
     // 弹窗标题
     "TITLE": "重要通知",

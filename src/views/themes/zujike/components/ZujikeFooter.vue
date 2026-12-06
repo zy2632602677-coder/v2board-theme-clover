@@ -1,15 +1,11 @@
 <!-- Zujike主题 - 页脚区域组件（清透银灰页脚） -->
 <template>
   <footer class="zujike-footer step-5">
-    <div class="htko">
-      <p>{{ tString('zujike.footer.slogan') }}</p>
-    </div>
     <div class="layout">
       <div class="l">
         <a href="/">{{ tString('zujike.footer.copyright') }} {{ currentYear }} {{ appName }}</a>
       </div>
       <div class="r">
-        <a v-if="contactInfo.emailHref" :href="contactInfo.emailHref" class="footer-contact-item">{{ contactInfo.email }}</a>
         <a
           v-if="contactInfo.telegramUrl"
           :href="contactInfo.telegramUrl"
@@ -54,7 +50,7 @@ onMounted(async () => {
   position: relative;
   z-index: 2;
   background: linear-gradient(180deg, #eef1f7 0%, #e7ebf3 100%);
-  padding: 160px 24px 48px;
+  padding: 128px 24px 40px;
   color: #0f172a;
   overflow: hidden;
 }
@@ -69,22 +65,6 @@ onMounted(async () => {
   background: #f6f8fc;
   clip-path: polygon(0 0, 100% 0, 100% 100%);
   pointer-events: none;
-}
-
-.htko {
-  position: relative;
-  z-index: 1;
-  font-size: 30px;
-  line-height: 1.5;
-  font-weight: 300;
-  letter-spacing: 0.08em;
-  text-align: center;
-  padding: 24px 0 56px;
-  color: #1e293b;
-}
-
-.htko p {
-  margin: 0;
 }
 
 .layout {

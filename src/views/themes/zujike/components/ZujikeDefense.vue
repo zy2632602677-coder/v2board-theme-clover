@@ -11,7 +11,7 @@
           </svg>
         </div>
 
-        <h3 class="ui-h ui-h-3">{{ tString('zujike.defense.title') }}</h3>
+        <h3 class="ui-h ui-h-3">{{ tString('zujike.defense.headline') }}</h3>
 
         <div class="note">
           <p class="lead">{{ tString('zujike.defense.description.line1') }}</p>

@@ -5,7 +5,7 @@
       <!-- 顶部区块标题 -->
       <div class="section-header">
         <span class="section-eyebrow">SUBSCRIPTION PLANS</span>
-        <h3 class="ui-h ui-h-2">{{ tString('zujike.pricing.title') }}</h3>
+        <h3 class="ui-h ui-h-2">{{ tString('zujike.pricing.headline') }}</h3>
         <p class="section-subtitle">{{ tString('zujike.pricing.note') }}</p>
       </div>
 

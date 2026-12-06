@@ -1926,36 +1926,61 @@ const koKR = {
       startButton: '시작하기'
     },
     techFeatures: {
-      title: '기술적 우위',
+      title: '기술 우위',
+      eyebrow: '연결 능력',
+      headline: {
+        lead: '모든 연결을 받치는',
+        accent: '여섯 가지 능력'
+      },
+      subtitle: '가까운 진입, 여유 있는 대역폭, 알아차리기 전의 전환. 당신이 할 일은 연결하는 것뿐입니다.',
       items: {
-        monitoring: {
-          title: '초 단위 상태 모니터링',
-          description: '클라우드 호스트의 심장박동을 느끼고, 성능 병목 현상을 즉시 파악'
+        nodes: {
+          index: '01',
+          metric: 'Global',
+          unit: '지역',
+          title: '엄선된 궤도 노드',
+          description: '백본 노드를 지역별로 배치해 가까운 곳에서 진입합니다. 국경을 넘는 접속은 가장 가까운 궤도를 스스로 찾습니다.'
         },
-        quickStart: {
-          title: '50초 즉시 사용 가능',
-          description: '몇 분 만에 클라우드 호스트 구축, 부담 없이 코딩'
+        backbone: {
+          index: '02',
+          metric: '1000',
+          unit: 'Mbps',
+          title: '엔터프라이즈 백본',
+          description: '국제 전용선과 엔터프라이즈 출구로 저녁 피크에도 속도가 쉽게 무너지지 않습니다. 브라우징, 회의, 고화질 재생에 여유를 남깁니다.'
         },
-        billing: {
-          title: '세분화된 시간당 과금',
-          description: '사용한 만큼 지불하는 것이 진정한 클라우드 컴퓨팅!'
+        routing: {
+          index: '03',
+          metric: 'Auto',
+          unit: '경로',
+          title: '스마트 분할 라우팅',
+          description: '국내 직결과 해외 가속을 자동으로 구분합니다. 수동 전환이 하나 줄면, 끊김도 하나 줍니다.'
         },
-        network: {
-          title: '기가비트 내부 네트워크',
-          description: '내부 오픈소스 미러 사이트, 업그레이드 대기 불필요'
+        probe: {
+          index: '04',
+          metric: 'Live',
+          unit: '점검',
+          title: '실시간 상태 점검',
+          description: '노드 상태를 계속 탐지하고, 혼잡하거나 장애가 난 회선은 자동으로 제외합니다. 연결은 아직 켜져 있는 궤도에 내려앉습니다.'
         },
-        quota: {
-          title: '동적 리소스 할당량',
-          description: '대용량 이웃 사용자도 무섭지 않아, 스마트 할당량으로 제어'
+        streaming: {
+          index: '05',
+          metric: 'HD',
+          unit: '영상',
+          title: '스트리밍 경로 최적화',
+          description: 'Netflix, Disney+, YouTube 등의 경로를 따로 조정합니다. 재생은 더 이어지고, 버퍼는 더 적게 나타납니다.'
         },
-        api: {
-          title: '오픈 API 지원',
-          description: '클러스터 유지보수가 정말 쉬워져요!'
+        devices: {
+          index: '06',
+          metric: '6+',
+          unit: '플랫폼',
+          title: '모든 기기, 구독 하나',
+          description: 'Windows, macOS, iOS, Android, Linux와 라우터가 구독 하나를 공유합니다. 링크를 가져오면 바로 출발합니다.'
         }
       }
     },
     pricing: {
-      title: '서비스 구매',
+      title: '요금제',
+      headline: '지역별 회선을 요금제로 고르세요',
       loading: '요금제 정보 로딩 중...',
       error: '요금제 정보 로딩 실패',
       fallback: '기본 요금제 정보 표시',
@@ -1973,7 +1998,8 @@ const koKR = {
       }
     },
     defense: {
-      title: '종단간 보안 암호화',
+      title: '암호화',
+      headline: '처음부터 끝까지 암호화, 기록은 남기지 않습니다',
       description: {
         line1: 'TLS 1.3 및 차세대 VLESS / Trojan / Hysteria2 전송 프로토콜 적용',
         line2: '전 구간 암호화와 엄격한 노로그 정책으로 모든 네트워크 연결을 안전하고 빠르게 보호합니다'
@@ -1982,7 +2008,8 @@ const koKR = {
       note: 'Windows / macOS / iOS / Android / Linux 및 라우터 원클릭 구독 지원'
     },
     footer: {
-      slogan: '모든 것의 시작, 꿈의 연속',
+      slogan: '지역별 회선, 요금제에 맞춰',
+      description: '언제 어디서나 구독을 관리하세요. 노드, 트래픽, 주문, 초대 리베이트가 패널에 모여 있습니다.',
       copyright: '©',
       dashboard: '대시보드 입장'
     }

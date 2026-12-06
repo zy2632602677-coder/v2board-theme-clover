@@ -1977,36 +1977,61 @@ const enUS = {
       startButton: 'Get Started'
     },
     techFeatures: {
-      title: 'Technical Advantages',
+      title: 'Advantages',
+      eyebrow: 'Connectivity',
+      headline: {
+        lead: 'Six capabilities that keep',
+        accent: 'every connection steady'
+      },
+      subtitle: 'Nearby entry, spare bandwidth, and failover that happens before you notice. All you have to do is connect.',
       items: {
-        monitoring: {
-          title: 'Second-level Status Monitoring',
-          description: 'Feel the heartbeat of cloud hosts, locate performance bottlenecks instantly'
+        nodes: {
+          index: '01',
+          metric: 'Global',
+          unit: 'Regions',
+          title: 'Curated orbital nodes',
+          description: 'Backbone relays are placed by region so traffic enters nearby. Cross-border sessions find the closest star on their own.'
         },
-        quickStart: {
-          title: '50 Seconds Ready to Use',
-          description: 'Build cloud hosts in minutes, code without pressure'
+        backbone: {
+          index: '02',
+          metric: '1000',
+          unit: 'Mbps',
+          title: 'Enterprise backbone',
+          description: 'International transit with enterprise egress keeps evening peaks from collapsing. Browsing, calls, and HD playback keep their headroom.'
         },
-        billing: {
-          title: 'Granular Hourly Billing',
-          description: 'Pay-as-you-go is true cloud computing!'
+        routing: {
+          index: '03',
+          metric: 'Auto',
+          unit: 'Route',
+          title: 'Smart split routing',
+          description: 'Local sites stay direct and overseas traffic takes the accelerated path automatically. One less manual switch, one less drop.'
         },
-        network: {
-          title: 'Gigabit Internal Network',
-          description: 'Internal open source mirror site, no more waiting for upgrades'
+        probe: {
+          index: '04',
+          metric: 'Live',
+          unit: 'Health',
+          title: 'Live health checks',
+          description: 'Node health is probed continuously. Congested or failed routes leave the orbit, so you stay on a line that is still lit.'
         },
-        quota: {
-          title: 'Dynamic Resource Quota',
-          description: 'Big neighbor users are not scary, smart quota controls them'
+        streaming: {
+          index: '05',
+          metric: 'HD',
+          unit: 'Media',
+          title: 'Streaming-tuned paths',
+          description: 'Routes for Netflix, Disney+, and YouTube are tuned on their own. Playback stays continuous, and buffering shows up less.'
         },
-        api: {
-          title: 'Open API Support',
-          description: 'Cluster maintenance becomes So Easy!'
+        devices: {
+          index: '06',
+          metric: '6+',
+          unit: 'Platforms',
+          title: 'One subscription, every device',
+          description: 'Windows, macOS, iOS, Android, Linux, and routers share one subscription. Import the link and you are underway.'
         }
       }
     },
     pricing: {
-      title: 'Service Purchase',
+      title: 'Plans',
+      headline: 'Regional routes, subscribed by plan',
       loading: 'Loading plan information...',
       error: 'Failed to load plan information',
       fallback: 'Showing default plan information',
@@ -2026,7 +2051,8 @@ const enUS = {
       switchPlanType: 'Please switch to another plan type'
     },
     defense: {
-      title: 'End-to-End Encrypted Privacy',
+      title: 'Encryption',
+      headline: 'Encrypted the whole way, with no logs kept',
       description: {
         line1: 'Powered by TLS 1.3 and next-gen VLESS / Trojan / Hysteria2 protocols',
         line2: 'Full-tunnel encryption with strict zero-log policy to keep every connection fast and private'
@@ -2035,7 +2061,8 @@ const enUS = {
       note: 'One-click subscription across Windows, macOS, iOS, Android, Linux and routers'
     },
     footer: {
-      slogan: 'The beginning of everything, the continuation of dreams',
+      slogan: 'Routes by region, used by plan',
+      description: 'Manage your subscription from anywhere. Nodes, traffic, orders, and referral rewards all live in the panel.',
       copyright: '©',
       dashboard: 'Enter Dashboard'
     }

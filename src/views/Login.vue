@@ -182,11 +182,14 @@
               />
             </div>
 
-            <!-- 文字Logo区域 -->
-            <div v-else class="py-1">
-              <h1 class="login-brand-title" :style="{ fontSize: `${logoInfo.size}px` }">
-                {{ logoInfo.text }}
-              </h1>
+            <!-- 文字Logo区域：用星球标识替代纯文字，图内已含名称 -->
+            <div v-else class="login-brand-lockup-wrap">
+              <img
+                src="/brand/planet7-mark.png?v=4"
+                :alt="logoInfo.text"
+                class="login-brand-mark"
+              />
+              <div class="login-brand-name">{{ logoInfo.text }}</div>
             </div>
           </div>
 
@@ -230,7 +233,7 @@
                   </div>
                 </div>
 
-                <div v-if="backendConfig?.is_login_email_code" class="text-right -mb-1">
+                <div class="text-right -mb-1">
                   <a
                     href="#"
                     tabindex="-1"
@@ -270,17 +273,7 @@
 
                 <!-- 密码输入 -->
                 <div v-if="loginMode === 'password'" class="space-y-1.5">
-                  <div class="flex items-center justify-between">
-                    <Label for="password" class="login-field-label">{{ tString('auth.loginForm.passwordLabel') }}</Label>
-                    <a
-                      href="#"
-                      tabindex="-1"
-                      @click.prevent="showForgotPassword = true"
-                      class="login-link text-[13px] font-medium"
-                    >
-                      {{ tString('auth.loginForm.forgotPasswordLink') }}
-                    </a>
-                  </div>
+                  <Label for="password" class="login-field-label">{{ tString('auth.loginForm.passwordLabel') }}</Label>
                   <div class="login-input-wrap">
                     <Lock class="login-input-icon" />
                     <Input
@@ -304,6 +297,17 @@
                       <Eye v-else class="w-4 h-4" />
                     </button>
                   </div>
+                </div>
+
+                <div class="text-right -mt-1">
+                  <a
+                    href="#"
+                    tabindex="-1"
+                    class="login-link text-[13px] font-medium"
+                    @click.prevent="showForgotPassword = true"
+                  >
+                    {{ tString('auth.loginForm.forgotPasswordLink') }}
+                  </a>
                 </div>
 
                 <!-- 记住我 -->
@@ -2071,6 +2075,29 @@ onMounted(async () => {
     0 20px 50px rgba(15, 23, 42, 0.08),
     0 6px 18px rgba(102, 201, 179, 0.10),
     inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.login-brand-lockup-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: -4px 0 2px;
+}
+
+.login-brand-mark {
+  width: min(132px, 52%);
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.login-brand-name {
+  margin-top: -4px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.22em;
+  color: #0f172a;
+  line-height: 1;
 }
 
 /* 品牌标题 */

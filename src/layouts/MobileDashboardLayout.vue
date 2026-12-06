@@ -19,7 +19,7 @@
           />
           <template v-else>
             <img
-              src="/favicon.svg"
+              src="/brand/planet7-mark.png?v=4"
               :alt="logoInfo.text"
               class="brand-logo-mark"
               aria-hidden="true"
@@ -530,17 +530,15 @@ const handleNavClick = (key: string) => {
 }
 
 .brand-logo-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  height: 32px;
+  width: auto;
   flex-shrink: 0;
   display: block;
   object-fit: contain;
-  transition: width 0.26s ease, height 0.26s ease;
+  transition: height 0.26s ease;
 }
 
 .mobile-header.is-compact .brand-logo-mark {
-  width: 26px;
   height: 26px;
 }
 

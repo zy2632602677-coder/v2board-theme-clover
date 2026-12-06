@@ -8,9 +8,7 @@
           <div class="logo-section" @click="handleLogoClick">
             <!-- 收缩状态：显示完整APP标题 -->
             <div v-if="sidebarCollapsed" class="collapsed-logo">
-              <div class="app-title-full">
-                {{ appTitle }}
-              </div>
+              <img src="/brand/planet7-mark.png?v=4" :alt="appTitle" class="collapsed-mark" />
             </div>
 
             <!-- 展开状态：全站统一Logo（图片URL自动显示图片，文字/字母显示文字Logo，SIZE控制大小） -->
@@ -29,10 +27,11 @@
                 class="logo-img"
               />
               <div v-else class="text-logo">
+                <img src="/brand/planet7-mark.png?v=4" alt="" class="text-logo-mark" />
                 <div
                   class="text-logo-content"
                   :style="{
-                    fontSize: logoInfo.size + 'px',
+                    fontSize: Math.min(logoInfo.size, 22) + 'px',
                     fontWeight: 700,
                     color: '#1d1d1f'
                   }"
@@ -788,6 +787,13 @@ const getIconComponent = (iconName: string) => {
   gap: 8px;
 }
 
+.collapsed-mark {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
 .app-title-full {
   font-size: 14px;
   font-weight: 700;
@@ -1200,7 +1206,15 @@ const getIconComponent = (iconName: string) => {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   transition: all 0.3s ease;
+}
+
+.text-logo-mark {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+  flex: 0 0 auto;
 }
 
 .text-logo-content {
