@@ -90,7 +90,9 @@
                 <code class="permanent-entry-domain">{{ permanentEntry.domain }}</code>
               </div>
               <div class="permanent-entry-desc">
-                请按 <kbd>Ctrl + D</kbd> 或添加到浏览器书签；若当前域名无法访问，可通过 <strong>{{ permanentEntry.url }}</strong> 自动测速进入最快线路
+                <span class="permanent-entry-hint-desktop">请按 <kbd>Ctrl + D</kbd> 或添加到浏览器书签；</span>
+                <span class="permanent-entry-hint-mobile">建议添加到主屏幕或浏览器书签；</span>
+                若当前域名无法访问，可通过 <strong>{{ permanentEntry.url }}</strong> 自动测速进入最快线路
               </div>
             </div>
           </div>
@@ -3332,6 +3334,77 @@ html.dark .permanent-entry-desc kbd {
 
 .permanent-entry-link:hover {
   opacity: 0.9;
+}
+
+.permanent-entry-hint-mobile {
+  display: none;
+}
+
+.permanent-entry-desc strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .permanent-entry-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .permanent-entry-left {
+    align-items: flex-start;
+    width: 100%;
+  }
+
+  .permanent-entry-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    margin-top: 1px;
+  }
+
+  .permanent-entry-title-row {
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .permanent-entry-domain {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+  }
+
+  .permanent-entry-desc {
+    overflow-wrap: anywhere;
+  }
+
+  .permanent-entry-hint-desktop {
+    display: none;
+  }
+
+  .permanent-entry-hint-mobile {
+    display: inline;
+  }
+
+  .permanent-entry-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .permanent-entry-actions :deep(.app-btn),
+  .permanent-entry-link {
+    width: 100%;
+    min-height: 40px;
+    height: auto;
+    padding: 8px 10px;
+    justify-content: center;
+    text-align: center;
+    box-sizing: border-box;
+  }
 }
 
 /* 流量使用率提醒样式 */
