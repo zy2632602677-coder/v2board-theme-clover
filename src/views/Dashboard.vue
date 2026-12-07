@@ -73,6 +73,42 @@
           </div>
         </div>
 
+        <!-- 永久网站入口防失联提示卡片 -->
+        <div v-if="permanentEntry.enabled" class="permanent-entry-card">
+          <div class="permanent-entry-left">
+            <div class="permanent-entry-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+            </div>
+            <div class="permanent-entry-info">
+              <div class="permanent-entry-title-row">
+                <span class="permanent-entry-title">永久网站入口</span>
+                <span class="permanent-entry-badge">防失联 · 建议收藏</span>
+                <code class="permanent-entry-domain">{{ permanentEntry.domain }}</code>
+              </div>
+              <div class="permanent-entry-desc">
+                请按 <kbd>Ctrl + D</kbd> 或添加到浏览器书签；若当前域名无法访问，可通过 <strong>{{ permanentEntry.url }}</strong> 自动测速进入最快线路
+              </div>
+            </div>
+          </div>
+          <div class="permanent-entry-actions">
+            <AppButton variant="secondary" size="sm" @click="copyPermanentEntry">
+              复制地址
+            </AppButton>
+            <a
+              class="permanent-entry-link"
+              :href="permanentEntry.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              打开导航页
+            </a>
+          </div>
+        </div>
+
         <!-- 主要布局 -->
         <div class="main-layout">
         <!-- 左列 -->
@@ -1274,7 +1310,7 @@ import echarts, { type ECharts } from '@/lib/echarts'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Notice, type TrafficLog, type Server } from '@/api/client'
-import { isXboardBackend, getNoticePopupConfig } from '@/utils/configLoader'
+import { isXboardBackend, getNoticePopupConfig, getPermanentEntryConfig } from '@/utils/configLoader'
 import {
   type NoticeWithPopup,
   normalizeNoticeData,
@@ -1295,6 +1331,17 @@ const router = useRouter()
 const message = useMessage()
 const authStore = useAuthStore()
 const { tString, currentLocale } = useGlobalI18n()
+
+const permanentEntry = computed(() => getPermanentEntryConfig())
+
+async function copyPermanentEntry() {
+  try {
+    await navigator.clipboard.writeText(permanentEntry.value.url)
+    message.success(`已复制永久入口：${permanentEntry.value.url}`)
+  } catch {
+    message.info(`请手动复制永久入口：${permanentEntry.value.url}`)
+  }
+}
 
 // 订阅卡片折叠态、首页流量趋势图与全球专线态势状态
 const showOtherSubClients = ref(false)
@@ -3145,6 +3192,146 @@ onUnmounted(() => {
   flex-direction: column;
   margin: 0;
   padding: 0;
+}
+
+/* 永久网站入口防失联卡片 */
+.permanent-entry-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(14, 165, 233, 0.06));
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  backdrop-filter: blur(10px);
+  flex-wrap: wrap;
+}
+
+html.dark .permanent-entry-card {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.13), rgba(14, 165, 233, 0.09));
+  border-color: rgba(52, 211, 153, 0.26);
+}
+
+.permanent-entry-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.permanent-entry-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #10b981, #0ea5e9);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.permanent-entry-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.permanent-entry-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.permanent-entry-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+}
+
+html.dark .permanent-entry-title {
+  color: #f1f5f9;
+}
+
+.permanent-entry-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+html.dark .permanent-entry-badge {
+  color: #34d399;
+}
+
+.permanent-entry-domain {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: rgba(14, 165, 233, 0.12);
+  color: #0284c7;
+}
+
+html.dark .permanent-entry-domain {
+  color: #38bdf8;
+}
+
+.permanent-entry-desc {
+  font-size: 12.5px;
+  color: var(--text-secondary, #475569);
+  line-height: 1.5;
+}
+
+html.dark .permanent-entry-desc {
+  color: #94a3b8;
+}
+
+.permanent-entry-desc kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  font-family: inherit;
+}
+
+html.dark .permanent-entry-desc kbd {
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.permanent-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.permanent-entry-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #10b981, #0ea5e9);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.permanent-entry-link:hover {
+  opacity: 0.9;
 }
 
 /* 流量使用率提醒样式 */

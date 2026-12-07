@@ -185,5 +185,15 @@
   // Crisp 在线客服配置（填入 Website ID 后自动加载）
   "CRISP": {
     "WEBSITE_ID": "4e21d34d-047d-4392-8dbe-f703aecfc728"
+  },
+
+  // 永久防失联导航入口配置（展示于首页滚动横幅与用户仪表盘）
+  "PERMANENT_ENTRY": {
+    "ENABLED": true,
+    "DOMAIN": "7p-p.com",
+    "URL": "https://7p-p.com",
+    "BANNER_ENABLED": true,
+    "BANNER_TEXT": "永久防失联导航页：7p-p.com（建议按 Ctrl + D 收藏，自动测速分配最快可用线路）",
+    "BACKUP_DOMAINS": ["qhxq.win", "qhxq.bid", "q-yun.net"]
   }
 }

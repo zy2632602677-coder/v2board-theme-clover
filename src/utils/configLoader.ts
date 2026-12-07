@@ -347,7 +347,41 @@ export interface AppConfig {
     [key: string]: any
   }
   FEATURES?: Record<string, any>
+  PERMANENT_ENTRY?: {
+    ENABLED?: boolean
+    DOMAIN?: string
+    URL?: string
+    BANNER_ENABLED?: boolean
+    BANNER_TEXT?: string
+    BACKUP_DOMAINS?: string[]
+  }
   [key: string]: any
+}
+
+export interface NormalizedPermanentEntry {
+  enabled: boolean
+  domain: string
+  url: string
+  bannerEnabled: boolean
+  bannerText: string
+  backupDomains: string[]
+}
+
+export function getPermanentEntryConfig(config?: AppConfig): NormalizedPermanentEntry {
+  const cfg = config || (typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG : null) || {}
+  const raw = cfg?.PERMANENT_ENTRY || {}
+  const domain = String(raw.DOMAIN || '7p-p.com').trim()
+  const url = String(raw.URL || `https://${domain}`).trim()
+  const enabled = raw.ENABLED !== false
+  const bannerEnabled = enabled && raw.BANNER_ENABLED !== false
+  const bannerText = String(
+    raw.BANNER_TEXT || `永久防失联导航页：${domain}（建议按 Ctrl + D 收藏，自动测速分配最快可用线路）`
+  ).trim()
+  const backupDomains = Array.isArray(raw.BACKUP_DOMAINS)
+    ? raw.BACKUP_DOMAINS.map((d: unknown) => String(d || '').trim()).filter(Boolean)
+    : ['qhxq.win', 'qhxq.bid', 'q-yun.net']
+
+  return { enabled, domain, url, bannerEnabled, bannerText, backupDomains }
 }
 
 export interface NormalizedNoticePopupConfig {
