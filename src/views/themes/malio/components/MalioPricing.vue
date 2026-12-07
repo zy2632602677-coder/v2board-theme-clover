@@ -80,10 +80,20 @@
         <!-- 价格卡片（居中对称 + 等高拉伸） -->
         <div v-else class="row pricing-cards-row">
           <div class="col-lg-4 col-md-6 pricing-card-col" v-for="(plan, index) in displayPlans" :key="plan.id || index">
-            <div class="pricing-card">
-              <!-- 套餐头部 -->
-              <div class="pricing-header">
-                <h3 class="plan-name">{{ plan.name }}</h3>
+            <div class="pricing-card" :class="{ 'is-mobile-expanded': isPlanExpanded(plan.id ?? index) }">
+              <!-- 套餐头部（手机端点击展开/收起详情） -->
+              <div class="pricing-header" @click="togglePlanExpand(plan.id ?? index)">
+                <div class="malio-title-bar">
+                  <h3 class="plan-name">{{ plan.name }}</h3>
+                  <button
+                    type="button"
+                    class="malio-mobile-expand"
+                    @click.stop="togglePlanExpand(plan.id ?? index)"
+                  >
+                    <span>{{ isPlanExpanded(plan.id ?? index) ? '收起' : '详情' }}</span>
+                    <span class="malio-chevron" :class="{ 'is-rotated': isPlanExpanded(plan.id ?? index) }">▾</span>
+                  </button>
+                </div>
                 <div class="plan-price">
                   <span class="currency">¥</span>
                   <span class="amount">{{ getMainPriceValue(plan) }}</span>
@@ -93,8 +103,9 @@
               </div>
 
               <!-- {{ AURA-X: Fix - 使用Shadow DOM实现真正的原生HTML+CSS渲染（参照global-proxy主题）. Confirmed via zhi___(ID:1737038800). }} -->
-              <!-- 套餐内容 -->
-              <div class="pricing-body">
+              <!-- 套餐内容（手机端默认折叠） -->
+              <div class="malio-collapsible-detail">
+                <div class="pricing-body">
                 <div v-if="hasApiPlanContent(plan)" class="plan-content">
                   <!-- Shadow DOM容器，支持完整的HTML+CSS -->
                   <div
@@ -130,10 +141,11 @@
               </div>
 
               <!-- 购买按钮 -->
-              <div class="pricing-footer">
-                <router-link to="/plans" class="btn btn-block btn-outline-light">
-                  {{ tString('malio.pricing.selectButton') }}
-                </router-link>
+                <div class="pricing-footer">
+                  <router-link to="/plans" class="btn btn-block btn-outline-light">
+                    {{ tString('malio.pricing.selectButton') }}
+                  </router-link>
+                </div>
               </div>
             </div>
           </div>
@@ -200,6 +212,12 @@ const plansError = ref<string | null>(null)
 const apiPlans = ref<ApiPlan[]>([])
 type PlanFilterType = 'all' | 'regular' | 'onetime'
 const planType = ref<PlanFilterType>('all')
+const expandedPlans = ref<Record<string | number, boolean>>({})
+const isPlanExpanded = (key: string | number) => Boolean(expandedPlans.value[key])
+const togglePlanExpand = (key: string | number) => {
+  if (typeof window !== 'undefined' && window.innerWidth > 767.98) return
+  expandedPlans.value = { ...expandedPlans.value, [key]: !expandedPlans.value[key] }
+}
 
 // Tab引用
 const tabGroupRef = ref<HTMLElement>()
@@ -1078,6 +1096,16 @@ onMounted(async () => {
   }
 }
 
+.malio-mobile-expand {
+  display: none;
+}
+
+.malio-collapsible-detail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 @media (max-width: 767.98px) {
   .pricing-skew {
     padding: 60px 0;
@@ -1093,19 +1121,60 @@ onMounted(async () => {
   }
   
   .pricing-header {
-    padding: 1.5rem 1.5rem 1rem;
+    padding: 1.25rem 1.25rem 1rem;
+    cursor: pointer;
+  }
+
+  .malio-title-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .malio-mobile-expand {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(103, 119, 239, 0.28);
+    background: rgba(103, 119, 239, 0.1);
+    color: #6777ef;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .malio-chevron {
+    display: inline-block;
+    transition: transform 0.22s ease;
+  }
+
+  .malio-chevron.is-rotated {
+    transform: rotate(180deg);
+  }
+
+  .malio-collapsible-detail {
+    display: none;
+  }
+
+  .pricing-card.is-mobile-expanded .malio-collapsible-detail {
+    display: flex;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
   }
   
   .pricing-body {
-    padding: 0 1.5rem;
+    padding: 0 1.25rem;
   }
   
   .pricing-footer {
-    padding: 1rem 1.5rem 1.5rem;
+    padding: 1rem 1.25rem 1.25rem;
   }
   
   .amount {
-    font-size: 2.5rem;
+    font-size: 2rem;
   }
 }
 

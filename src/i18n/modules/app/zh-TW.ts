@@ -531,7 +531,7 @@ export default {
     resetSubBtn: '重設訂閱連結',
     securityDesc: '定期更新登入密碼以保護帳戶安全，修改成功後需重新登入',
     notificationDesc: '管理重要服務事件與流量預警的信件推播偏好',
-    subscriptionDesc: '若懷疑訂閱位址外洩，可隨時重設並重新同步用戶端設定',
+    subscriptionDesc: '若懷疑訂閱位址外洩可隨時重設，取得或複製訂閱連結請前往儀表板',
     accountStatusActive: '帳戶正常',
     accountStatusBanned: '帳戶已停用',
     accountBalance: '帳戶餘額',
@@ -543,11 +543,14 @@ export default {
     expiresAt: '到期',
     registeredAt: '註冊於',
     lastLoginAt: '最近登入',
-    currentSubUrl: '目前訂閱連結',
-    copySubUrl: '複製連結',
     resetConfirmTitle: '確認重設訂閱連結',
-    resetConfirmDesc: '重設後原有的訂閱連結將立即失效，已設定的用戶端需使用新連結重新同步，是否繼續？',
+    resetConfirmDesc: '重設後原有的訂閱連結將立即失效，已設定的用戶端需前往儀表板複製新連結重新同步，是否繼續？',
     confirmResetBtn: '確認重設',
-    loadingProfile: '正在載入個人資料...'
+    loadingProfile: '正在載入個人資料...',
+    telegramTitle: 'Telegram 群組',
+    telegramDesc: '加入官方 Telegram 交流群，取得最新節點動態、公告通知與使用協助',
+    telegramGroupName: '官方 Telegram 交流群',
+    telegramGroupHint: '點擊跳轉 Telegram 用戶端或網頁版加入群組',
+    joinTelegramBtn: '加入群組'
   }
 }

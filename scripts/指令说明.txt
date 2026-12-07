@@ -1,0 +1,5 @@
+# 构建 dist/ 并推送到 GitHub dist-prod 分支
+powershell -ExecutionPolicy Bypass -File scripts/pack-and-push.ps1
+
+# 若想同时把源码变更推到 main 分支：
+powershell -ExecutionPolicy Bypass -File scripts/pack-and-push.ps1 -PushMain

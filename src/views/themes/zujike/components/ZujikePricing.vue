@@ -55,91 +55,137 @@
           v-for="(plan, index) in displayPlans"
           :key="plan.id || index"
           class="plan-card"
-          :class="{ 'is-featured': isFeaturedPlan(index, displayPlans.length) }"
+          :class="{
+            'is-featured': isFeaturedPlan(index, displayPlans.length),
+            'is-mobile-expanded': isPlanExpanded(plan.id ?? index)
+          }"
         >
           <!-- 推荐角标 -->
           <div v-if="isFeaturedPlan(index, displayPlans.length)" class="featured-ribbon">
             {{ recommendedLabel }}
           </div>
 
-          <!-- 卡片头部：套餐名 + 流量胶囊 -->
-          <div class="card-header">
+          <!-- 卡片头部：套餐名 + 流量胶囊（手机端点击可展开/收起详情） -->
+          <div
+            class="card-header"
+            @click="togglePlanExpand(plan.id ?? index)"
+          >
             <div class="title-row">
               <h4 class="plan-name">{{ plan.name }}</h4>
               <span class="traffic-pill">{{ formatTraffic(plan.transfer_enable || 0) }}</span>
             </div>
 
-            <!-- 精细字阶价格排版 -->
-            <div class="price-row">
-              <template v-if="plan.hasNumericPrice">
-                <span class="price-currency">¥</span>
-                <span class="price-integer">{{ plan.priceInteger }}</span>
-                <span v-if="plan.priceDecimal" class="price-decimal">.{{ plan.priceDecimal }}</span>
-                <span class="price-period">/ {{ plan.mainPeriod }}</span>
-              </template>
-              <span v-else class="price-custom">{{ plan.mainPrice }}</span>
+            <!-- 精细字阶价格排版 + 手机端展开提示 -->
+            <div class="price-summary-bar">
+              <div class="price-row">
+                <template v-if="plan.hasNumericPrice">
+                  <span class="price-currency">¥</span>
+                  <span class="price-integer">{{ plan.priceInteger }}</span>
+                  <span v-if="plan.priceDecimal" class="price-decimal">.{{ plan.priceDecimal }}</span>
+                  <span class="price-period">/ {{ plan.mainPeriod }}</span>
+                </template>
+                <span v-else class="price-custom">{{ plan.mainPrice }}</span>
+              </div>
+
+              <button
+                type="button"
+                class="mobile-expand-btn"
+                :aria-expanded="isPlanExpanded(plan.id ?? index)"
+                @click.stop="togglePlanExpand(plan.id ?? index)"
+              >
+                <span>{{ isPlanExpanded(plan.id ?? index) ? collapseLabels.collapse : collapseLabels.expand }}</span>
+                <svg
+                  class="mobile-expand-chevron"
+                  :class="{ 'is-rotated': isPlanExpanded(plan.id ?? index) }"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
             </div>
 
-            <!-- 可选计费周期标签 -->
-            <div v-if="plan.cycleTags.length > 0" class="cycle-tags">
+            <!-- 手机端折叠态关键配额速览 -->
+            <div class="mobile-key-summary">
+              <span class="mobile-key-chip">{{ formatDevices(plan.device_limit) }}</span>
+              <span class="mobile-key-dot">·</span>
+              <span class="mobile-key-chip">{{ formatSpeed(plan.speed_limit) }}</span>
+              <template v-if="plan.cycleTags.length > 0">
+                <span class="mobile-key-dot">·</span>
+                <span class="mobile-key-chip">{{ plan.cycleTags.slice(0, 3).join(' / ') }}</span>
+              </template>
+            </div>
+
+            <!-- 可选计费周期标签（桌面端常驻，手机端展开后显示） -->
+            <div v-if="plan.cycleTags.length > 0" class="cycle-tags desktop-cycle-tags">
               <span v-for="cycle in plan.cycleTags" :key="cycle" class="cycle-chip">
                 {{ cycle }}
               </span>
             </div>
           </div>
 
-          <!-- 双栏规格参数条（当描述内已自带参数表格时自动隐藏，避免重复展示） -->
-          <div v-if="!hasCustomSpecTable(plan.rawContent)" class="specs-strip">
-            <div class="spec-cell">
-              <span class="spec-meta">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="3" width="20" height="14" rx="2" />
-                  <path d="M8 21h8M12 17v4" />
-                </svg>
-                {{ specLabels.devices }}
-              </span>
-              <strong class="spec-value" :class="{ 'is-highlight': !plan.device_limit }">
-                {{ formatDevices(plan.device_limit) }}
-              </strong>
+          <!-- 可折叠详情区（桌面端始终展示，手机端点击卡片展开） -->
+          <div class="plan-collapsible-detail">
+            <!-- 双栏规格参数条（当描述内已自带参数表格时自动隐藏，避免重复展示） -->
+            <div v-if="!hasCustomSpecTable(plan.rawContent)" class="specs-strip">
+              <div class="spec-cell">
+                <span class="spec-meta">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="3" width="20" height="14" rx="2" />
+                    <path d="M8 21h8M12 17v4" />
+                  </svg>
+                  {{ specLabels.devices }}
+                </span>
+                <strong class="spec-value" :class="{ 'is-highlight': !plan.device_limit }">
+                  {{ formatDevices(plan.device_limit) }}
+                </strong>
+              </div>
+
+              <div class="spec-cell">
+                <span class="spec-meta">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                  </svg>
+                  {{ specLabels.speed }}
+                </span>
+                <strong class="spec-value" :class="{ 'is-highlight': !plan.speed_limit }">
+                  {{ formatSpeed(plan.speed_limit) }}
+                </strong>
+              </div>
             </div>
 
-            <div class="spec-cell">
-              <span class="spec-meta">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-                </svg>
-                {{ specLabels.speed }}
-              </span>
-              <strong class="spec-value" :class="{ 'is-highlight': !plan.speed_limit }">
-                {{ formatSpeed(plan.speed_limit) }}
-              </strong>
+            <!-- 套餐内容区：统一复用增强版 PlanContentRenderer（完美支持 JSON / 纯文本清单 / Markdown / 自定义 HTML 卡片） -->
+            <div class="card-body">
+              <PlanContentRenderer
+                v-if="plan.rawContent"
+                :content="plan.rawContent"
+                :plan="plan"
+                class="zujike-plan-renderer"
+              />
             </div>
-          </div>
 
-          <!-- 套餐内容区：统一复用增强版 PlanContentRenderer（完美支持 JSON / 纯文本清单 / Markdown / 自定义 HTML 卡片） -->
-          <div class="card-body">
-            <PlanContentRenderer
-              v-if="plan.rawContent"
-              :content="plan.rawContent"
-              :plan="plan"
-              class="zujike-plan-renderer"
-            />
-          </div>
-
-          <!-- 底部操作按钮 -->
-          <div class="card-footer">
-            <button
-              type="button"
-              class="buy-button"
-              :class="{ 'buy-button-featured': isFeaturedPlan(index, displayPlans.length) }"
-              @click="goToPlans"
-            >
-              <span>{{ tString('zujike.pricing.buy') }}</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14" />
-                <path d="M13 5l7 7-7 7" />
-              </svg>
-            </button>
+            <!-- 底部操作按钮 -->
+            <div class="card-footer">
+              <button
+                type="button"
+                class="buy-button"
+                :class="{ 'buy-button-featured': isFeaturedPlan(index, displayPlans.length) }"
+                @click="goToPlans"
+              >
+                <span>{{ tString('zujike.pricing.buy') }}</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="M13 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -211,6 +257,29 @@ const indicatorStyle = computed(() => {
     width: `${activeTab.offsetWidth}px`,
     transform: `translateX(${activeTab.offsetLeft}px)`
   }
+})
+
+const expandedPlans = ref<Record<string | number, boolean>>({})
+
+const isPlanExpanded = (key: string | number) => Boolean(expandedPlans.value[key])
+
+const togglePlanExpand = (key: string | number) => {
+  if (typeof window !== 'undefined' && window.innerWidth > 768) return
+  expandedPlans.value = {
+    ...expandedPlans.value,
+    [key]: !expandedPlans.value[key]
+  }
+}
+
+const collapseLabels = computed(() => {
+  const map: Record<string, { expand: string; collapse: string }> = {
+    'zh-CN': { expand: '查看详情', collapse: '收起详情' },
+    'zh-TW': { expand: '查看詳情', collapse: '收起詳情' },
+    'en-US': { expand: 'Details', collapse: 'Less' },
+    'ja-JP': { expand: '詳細を見る', collapse: '閉じる' },
+    'ko-KR': { expand: '상세 보기', collapse: '접기' }
+  }
+  return map[currentLocale.value] || map['zh-CN']
 })
 
 // 多语言辅助标签
@@ -574,6 +643,9 @@ onMounted(() => {
 .zujike-pricing {
   position: relative;
   z-index: 2;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
   padding: 108px 28px 96px;
   background:
     radial-gradient(ellipse 65% 45% at 50% 34%, rgba(14, 165, 233, 0.06) 0%, rgba(13, 148, 136, 0.04) 48%, transparent 74%),
@@ -846,6 +918,24 @@ onMounted(() => {
   border-radius: 999px;
 }
 
+.price-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mobile-expand-btn,
+.mobile-key-summary {
+  display: none;
+}
+
+.plan-collapsible-detail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .price-row {
   display: flex;
   align-items: baseline;
@@ -1028,19 +1118,135 @@ onMounted(() => {
 
 @media (max-width: 768px) {
   .zujike-pricing {
-    padding: 76px 20px 72px;
+    padding: 64px 16px 64px;
   }
 
-  .pricing-grid {
-    grid-template-columns: 1fr;
+  .section-header {
+    margin-bottom: 28px;
+  }
+
+  .plan-type-tabs {
+    margin-bottom: 28px;
+  }
+
+  .tabs-container {
+    display: flex;
+    width: 100%;
     max-width: 440px;
     margin: 0 auto;
   }
 
   .tab-button {
-    min-width: 92px;
-    padding: 9px 16px;
+    flex: 1;
+    min-width: 0;
+    padding: 9px 10px;
     font-size: 13px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .pricing-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 440px;
+    width: 100%;
+    margin: 0 auto;
+    gap: 14px;
+  }
+
+  .plan-card {
+    padding: 18px 18px;
+    border-radius: 20px;
+  }
+
+  .plan-card:hover {
+    transform: none;
+  }
+
+  .card-header {
+    padding-bottom: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .title-row {
+    margin-bottom: 10px;
+  }
+
+  .plan-name {
+    font-size: 17px;
+  }
+
+  .price-integer {
+    font-size: 32px;
+  }
+
+  .price-currency,
+  .price-decimal {
+    font-size: 17px;
+  }
+
+  .desktop-cycle-tags {
+    display: none;
+  }
+
+  .mobile-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(3, 105, 161, 0.18);
+    background: rgba(14, 165, 233, 0.08);
+    color: #0369a1;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .mobile-expand-chevron {
+    transition: transform 0.24s ease;
+  }
+
+  .mobile-expand-chevron.is-rotated {
+    transform: rotate(180deg);
+  }
+
+  .mobile-key-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(15, 23, 42, 0.08);
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .mobile-key-chip {
+    font-weight: 500;
+    color: #475569;
+  }
+
+  .mobile-key-dot {
+    color: #cbd5e1;
+  }
+
+  .plan-collapsible-detail {
+    display: none;
+  }
+
+  .plan-card.is-mobile-expanded .plan-collapsible-detail {
+    display: flex;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(15, 23, 42, 0.07);
+  }
+
+  .plan-card.is-mobile-expanded .mobile-key-summary {
+    display: none;
   }
 }
 </style>

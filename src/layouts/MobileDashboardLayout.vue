@@ -437,8 +437,10 @@ const handleNavClick = (key: string) => {
   --mobile-header-offset: calc(env(safe-area-inset-top, 0px) + 60px);
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  width: 100%;
+  max-width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: linear-gradient(180deg, #f3f5f9 0%, #f5f7fb 62%, #f7f8fc 100%);
   position: relative;
   overflow: hidden;
@@ -714,11 +716,14 @@ const handleNavClick = (key: string) => {
 .mobile-content {
   flex: 1;
   min-height: 0;
+  width: 100%;
+  max-width: 100vw;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: calc(var(--mobile-header-offset) + 12px) 14px calc(92px + env(safe-area-inset-bottom, 0px));
+  padding: calc(var(--mobile-header-offset) + 12px) 14px calc(104px + env(safe-area-inset-bottom, 0px));
   -webkit-overflow-scrolling: touch;
   background: transparent;
 }
@@ -736,9 +741,11 @@ const handleNavClick = (key: string) => {
 .mobile-content :deep(.purchase-plan-page) {
   margin: 0 !important;
   padding: 0 !important;
-  max-width: none !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   flex: 1;
   width: 100%;
+  box-sizing: border-box;
 }
 
 /* ==================== 底部悬浮横向滑动磨砂胶囊 Dock ==================== */

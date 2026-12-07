@@ -76,21 +76,46 @@ onMounted(async () => {
   width: 100%;
   margin: 0 auto;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   border-top: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .l {
-  float: left;
+  float: none;
 }
 
 .r {
-  float: right;
+  float: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .zujike-footer {
+    padding: 84px 16px calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .zujike-footer::before {
+    height: 68px;
+  }
+
+  .layout {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding-top: 18px;
+    gap: 8px;
+  }
+
+  .r {
+    justify-content: center;
+    gap: 8px;
+  }
 }
 
 .footer-contact-item {

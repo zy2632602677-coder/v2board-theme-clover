@@ -115,6 +115,11 @@ const loadExternalResources = () => {
 <style scoped>
 .malio-theme {
   /* Malio主题全局样式 */
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+  overflow-x: clip;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   font-family: 'Nunito', sans-serif;
   color: #000;
   background-color: #fff;

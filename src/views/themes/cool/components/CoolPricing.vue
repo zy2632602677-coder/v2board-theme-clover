@@ -52,23 +52,34 @@
           v-for="(plan, index) in currentPlans"
           :key="plan.id"
           class="cool-pricing-card cool-scroll-animate"
-          :class="`cool-animate-delay-${200 + index * 100}`"
+          :class="[`cool-animate-delay-${200 + index * 100}`, { 'is-mobile-expanded': isPlanExpanded(plan.id) }]"
         >
-          <div class="cool-pricing-header">
-            <h3 class="cool-plan-name">{{ plan.name }}</h3>
-          </div>
+          <div class="cool-mobile-summary" @click="togglePlanExpand(plan.id)">
+            <div class="cool-pricing-header">
+              <h3 class="cool-plan-name">{{ plan.name }}</h3>
+              <button
+                type="button"
+                class="cool-mobile-expand"
+                @click.stop="togglePlanExpand(plan.id)"
+              >
+                <span>{{ isPlanExpanded(plan.id) ? '收起' : '详情' }}</span>
+                <span class="cool-chevron" :class="{ 'is-rotated': isPlanExpanded(plan.id) }">▾</span>
+              </button>
+            </div>
 
-          <div class="cool-pricing-price">
-            <span class="cool-amount">{{ getMainPriceValue(plan) }}</span>
-            <span class="cool-period">/{{ getMainPriceLabel(plan) }}</span>
-          </div>
-          
-          <div class="cool-pricing-features">
+            <div class="cool-pricing-price">
+              <span class="cool-amount">{{ getMainPriceValue(plan) }}</span>
+              <span class="cool-period">/{{ getMainPriceLabel(plan) }}</span>
+            </div>
+
             <!-- 基础信息一行显示 -->
             <p class="cool-basic-description">{{ getPlanDescription(plan) }}</p>
-
-            <!-- 套餐特性 -->
-            <div v-if="hasApiPlanContent(plan)" class="cool-features-content">
+          </div>
+          
+          <div class="cool-collapsible-detail">
+            <div class="cool-pricing-features">
+              <!-- 套餐特性 -->
+              <div v-if="hasApiPlanContent(plan)" class="cool-features-content">
               <!-- Shadow DOM容器，支持完整的HTML+CSS -->
               <div
                 :data-plan-id="plan.id"
@@ -102,12 +113,13 @@
           </div>
 
           <div class="cool-pricing-footer">
-            <router-link
-              to="/plans"
-              class="cool-btn cool-btn-secondary cool-btn-block"
-            >
-              {{ tString('cool.pricing.selectPlan') }}
-            </router-link>
+              <router-link
+                to="/plans"
+                class="cool-btn cool-btn-secondary cool-btn-block"
+              >
+                {{ tString('cool.pricing.selectPlan') }}
+              </router-link>
+            </div>
           </div>
         </div>
       </div>
@@ -218,6 +230,12 @@ const plansError = ref<string | null>(null)
 // 套餐分类状态
 type PlanFilterType = 'all' | 'regular' | 'onetime'
 const planType = ref<PlanFilterType>('all')
+const expandedPlans = ref<Record<number, boolean>>({})
+const isPlanExpanded = (id: number) => Boolean(expandedPlans.value[id])
+const togglePlanExpand = (id: number) => {
+  if (typeof window !== 'undefined' && window.innerWidth > 768) return
+  expandedPlans.value = { ...expandedPlans.value, [id]: !expandedPlans.value[id] }
+}
 
 // {{ AURA-X: Add - 标签引用和滑动指示器. Confirmed via zhi___(ID:1737101400). }}
 const tabGroupRef = ref<HTMLElement>()
@@ -919,11 +937,57 @@ onMounted(() => {
   }
   
   .cool-pricing-card {
-    padding: 1.5rem;
+    padding: 1.25rem;
+  }
+
+  .cool-mobile-summary {
+    cursor: pointer;
+  }
+
+  .cool-pricing-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .cool-mobile-expand {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(9, 132, 227, 0.25);
+    background: rgba(9, 132, 227, 0.08);
+    color: #0984e3;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cool-chevron {
+    display: inline-block;
+    transition: transform 0.22s ease;
+  }
+
+  .cool-chevron.is-rotated {
+    transform: rotate(180deg);
+  }
+
+  .cool-collapsible-detail {
+    display: none;
+  }
+
+  .cool-pricing-card.is-mobile-expanded .cool-collapsible-detail {
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
   }
   
   .cool-amount {
-    font-size: 2.5rem;
+    font-size: 2rem;
   }
 
   .cool-note {
@@ -931,6 +995,16 @@ onMounted(() => {
     text-align: center;
     gap: 0.25rem;
   }
+}
+
+.cool-mobile-expand {
+  display: none;
+}
+
+.cool-collapsible-detail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 /* 套餐类型切换标签样式 */

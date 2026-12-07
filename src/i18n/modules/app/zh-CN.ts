@@ -531,7 +531,7 @@ export default {
     resetSubBtn: '重置订阅链接',
     securityDesc: '定期更新登录密码以保护账户安全，修改成功后需重新登录',
     notificationDesc: '管理重要服务事件与流量预警的邮件推送偏好',
-    subscriptionDesc: '如怀疑订阅地址泄露，可随时重置并刷新客户端配置',
+    subscriptionDesc: '如怀疑订阅地址泄露可随时重置，获取或复制订阅链接请前往仪表盘',
     accountStatusActive: '账户正常',
     accountStatusBanned: '账户已停用',
     accountBalance: '账户余额',
@@ -543,11 +543,14 @@ export default {
     expiresAt: '到期',
     registeredAt: '注册于',
     lastLoginAt: '最近登录',
-    currentSubUrl: '当前订阅地址',
-    copySubUrl: '复制链接',
     resetConfirmTitle: '确认重置订阅链接',
-    resetConfirmDesc: '重置后原有的订阅地址会立即失效，已配置的客户端需使用新链接重新更新，是否继续？',
+    resetConfirmDesc: '重置后原有的订阅地址会立即失效，已配置的客户端需前往仪表盘复制新链接更新，是否继续？',
     confirmResetBtn: '确认重置',
-    loadingProfile: '正在加载个人资料...'
+    loadingProfile: '正在加载个人资料...',
+    telegramTitle: 'Telegram 群组',
+    telegramDesc: '加入官方 Telegram 交流群，获取最新节点动态、公告通知与使用帮助',
+    telegramGroupName: '官方 Telegram 交流群',
+    telegramGroupHint: '点击跳转 Telegram 客户端或网页端加入群组',
+    joinTelegramBtn: '加入群组'
   }
 }

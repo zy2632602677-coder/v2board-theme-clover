@@ -71,68 +71,111 @@
 
       <!-- 主体双栏设置区 -->
       <div class="profile-grid">
-        <!-- 左栏：安全设置 -->
-        <section class="profile-panel security-panel">
-          <div class="panel-header">
-            <div class="panel-icon is-emerald" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-            </div>
-            <div class="panel-heading">
-              <h3 class="panel-title">{{ tString('app.profile.securityTitle') }}</h3>
-              <p class="panel-desc">{{ tString('app.profile.securityDesc') }}</p>
-            </div>
-          </div>
-
-          <div class="panel-body">
-            <n-form
-              ref="securityFormRef"
-              :model="securityForm"
-              :rules="securityRules"
-              label-placement="top"
-              class="security-form"
-            >
-              <n-form-item :label="tString('app.profile.currentPassword')" path="currentPassword">
-                <n-input
-                  v-model:value="securityForm.currentPassword"
-                  type="password"
-                  size="large"
-                  :placeholder="tString('app.profile.enterCurrentPassword')"
-                  show-password-on="mousedown"
-                />
-              </n-form-item>
-
-              <n-form-item :label="tString('app.profile.newPassword')" path="newPassword">
-                <n-input
-                  v-model:value="securityForm.newPassword"
-                  type="password"
-                  size="large"
-                  :placeholder="tString('app.profile.enterNewPassword')"
-                  show-password-on="mousedown"
-                />
-              </n-form-item>
-
-              <n-form-item :label="tString('app.profile.confirmPassword')" path="confirmPassword">
-                <n-input
-                  v-model:value="securityForm.confirmPassword"
-                  type="password"
-                  size="large"
-                  :placeholder="tString('app.profile.enterConfirmPassword')"
-                  show-password-on="mousedown"
-                  @keyup.enter="changePassword"
-                />
-              </n-form-item>
-
-              <div class="panel-actions">
-                <AppButton variant="primary" size="md" :loading="changingPassword" @click="changePassword">
-                  {{ tString('app.profile.changePasswordBtn') }}
-                </AppButton>
+        <!-- 左栏：安全设置 + 官方 Telegram 群组 -->
+        <div class="profile-left-stack">
+          <section class="profile-panel security-panel">
+            <div class="panel-header">
+              <div class="panel-icon is-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
               </div>
-            </n-form>
-          </div>
-        </section>
+              <div class="panel-heading">
+                <h3 class="panel-title">{{ tString('app.profile.securityTitle') }}</h3>
+                <p class="panel-desc">{{ tString('app.profile.securityDesc') }}</p>
+              </div>
+            </div>
+
+            <div class="panel-body">
+              <n-form
+                ref="securityFormRef"
+                :model="securityForm"
+                :rules="securityRules"
+                label-placement="top"
+                class="security-form"
+              >
+                <n-form-item :label="tString('app.profile.currentPassword')" path="currentPassword">
+                  <n-input
+                    v-model:value="securityForm.currentPassword"
+                    type="password"
+                    size="large"
+                    :placeholder="tString('app.profile.enterCurrentPassword')"
+                    show-password-on="mousedown"
+                  />
+                </n-form-item>
+
+                <n-form-item :label="tString('app.profile.newPassword')" path="newPassword">
+                  <n-input
+                    v-model:value="securityForm.newPassword"
+                    type="password"
+                    size="large"
+                    :placeholder="tString('app.profile.enterNewPassword')"
+                    show-password-on="mousedown"
+                  />
+                </n-form-item>
+
+                <n-form-item :label="tString('app.profile.confirmPassword')" path="confirmPassword">
+                  <n-input
+                    v-model:value="securityForm.confirmPassword"
+                    type="password"
+                    size="large"
+                    :placeholder="tString('app.profile.enterConfirmPassword')"
+                    show-password-on="mousedown"
+                    @keyup.enter="changePassword"
+                  />
+                </n-form-item>
+
+                <div class="panel-actions">
+                  <AppButton variant="primary" size="md" :loading="changingPassword" @click="changePassword">
+                    {{ tString('app.profile.changePasswordBtn') }}
+                  </AppButton>
+                </div>
+              </n-form>
+            </div>
+          </section>
+
+          <!-- 官方 Telegram 群组入口 -->
+          <section v-if="telegramInfo.url" class="profile-panel telegram-panel">
+            <div class="panel-header">
+              <div class="panel-icon is-telegram" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21.8 4.4 2.9 11.7c-.8.3-.8 1.5.1 1.8l4.7 1.5 1.8 5.5c.3.8 1.3 1 1.9.4l2.7-2.7 4.8 3.5c.7.5 1.7.1 1.9-.8l2.5-15.3c.2-.9-.7-1.6-1.5-1.2z" />
+                  <path d="m7.7 15 10.6-7.3" />
+                </svg>
+              </div>
+              <div class="panel-heading">
+                <h3 class="panel-title">{{ tString('app.profile.telegramTitle') }}</h3>
+                <p class="panel-desc">{{ tString('app.profile.telegramDesc') }}</p>
+              </div>
+            </div>
+
+            <div class="panel-body">
+              <a
+                :href="telegramInfo.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="tg-group-card"
+              >
+                <div class="tg-group-info">
+                  <div class="tg-group-title-row">
+                    <span class="tg-group-title">{{ tString('app.profile.telegramGroupName') }}</span>
+                    <span v-if="telegramInfo.display" class="tg-handle-badge">{{ telegramInfo.display }}</span>
+                  </div>
+                  <div class="tg-group-desc">{{ tString('app.profile.telegramGroupHint') }}</div>
+                </div>
+
+                <span class="tg-join-btn">
+                  <span>{{ tString('app.profile.joinTelegramBtn') }}</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17L17 7" />
+                    <path d="M8 7h9v9" />
+                  </svg>
+                </span>
+              </a>
+            </div>
+          </section>
+        </div>
 
         <!-- 右栏：通知偏好 + 订阅安全 -->
         <div class="profile-right-stack">
@@ -184,8 +227,8 @@
             </div>
           </section>
 
-          <!-- 订阅管理 -->
-          <section class="profile-panel">
+          <!-- 订阅管理（仅提供重置能力，订阅链接复制统一收口至仪表盘） -->
+          <section class="profile-panel subscription-panel">
             <div class="panel-header">
               <div class="panel-icon is-amber" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -200,21 +243,6 @@
             </div>
 
             <div class="panel-body">
-              <!-- 当前订阅链接快速复制 -->
-              <div v-if="subscribeUrl" class="sub-url-box">
-                <span class="sub-url-label">{{ tString('app.profile.currentSubUrl') }}</span>
-                <div class="sub-url-row">
-                  <code class="sub-url-code" :title="subscribeUrl">{{ subscribeUrl }}</code>
-                  <button type="button" class="sub-copy-btn" @click="copySubscribeUrl">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </svg>
-                    <span>{{ tString('app.profile.copySubUrl') }}</span>
-                  </button>
-                </div>
-              </div>
-
               <!-- 重置提示框 -->
               <div class="warning-callout">
                 <div class="warning-callout-icon" aria-hidden="true">
@@ -281,6 +309,8 @@ import type { FormInst, FormRules } from 'naive-ui'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 import { apiClient, type SubscribeInfo } from '@/api/client'
+import { getGlobalConfig, getContactConfig, type AppConfig } from '@/utils/configLoader'
+import { normalizeTelegramLink, formatTelegramDisplay } from '@/utils/telegram'
 import AppButton from '@/components/ui/AppButton.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import { useGlobalI18n } from '@/i18n'
@@ -299,6 +329,10 @@ const showResetConfirm = ref(false)
 const savingExpireNotification = ref(false)
 const savingTrafficNotification = ref(false)
 const subscribeInfo = ref<SubscribeInfo | null>(null)
+const appConfig = ref<AppConfig | null>(
+  typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG || null : null
+)
+const backendTelegramLink = ref('')
 
 // 表单引用
 const securityFormRef = ref<FormInst | null>(null)
@@ -324,7 +358,29 @@ const avatarLetter = computed(() => {
   return email ? email[0].toUpperCase() : 'U'
 })
 
-const subscribeUrl = computed(() => subscribeInfo.value?.subscribe_url || '')
+// Telegram 群组信息（优先读取 config.json -> CONTACT.TELEGRAM，留空时回退后端 telegram_discuss_link）
+const telegramInfo = computed(() => {
+  const fromContact = getContactConfig(appConfig.value)
+  if (fromContact.telegramUrl) {
+    return {
+      url: fromContact.telegramUrl,
+      display: fromContact.telegramDisplay
+    }
+  }
+
+  const fallbackRaw = backendTelegramLink.value.trim()
+  if (fallbackRaw) {
+    return {
+      url: normalizeTelegramLink(fallbackRaw),
+      display: formatTelegramDisplay(fallbackRaw)
+    }
+  }
+
+  return {
+    url: '',
+    display: ''
+  }
+})
 
 const planDisplayName = computed(() => {
   return subscribeInfo.value?.plan?.name || user.value?.plan?.name || tString('app.profile.noActivePlan')
@@ -460,29 +516,6 @@ const handleNotificationChange = async (type: 'remind_expire' | 'remind_traffic'
   }
 }
 
-// 复制当前订阅地址
-const copySubscribeUrl = async () => {
-  if (!subscribeUrl.value) return
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(subscribeUrl.value)
-    } else {
-      const textarea = document.createElement('textarea')
-      textarea.value = subscribeUrl.value
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textarea)
-    }
-    message.success('订阅链接已复制到剪贴板')
-  } catch (error) {
-    console.error('复制订阅链接失败:', error)
-    message.error('复制失败，请手动复制')
-  }
-}
-
 // 确认重置订阅链接
 const confirmResetSubscription = async () => {
   resetting.value = true
@@ -509,7 +542,7 @@ const confirmResetSubscription = async () => {
       }
     }
     showResetConfirm.value = false
-    message.success('订阅链接已重置，请及时更新客户端配置')
+    message.success('订阅链接已重置，请前往仪表盘复制最新订阅配置')
   } catch (error: any) {
     const errorMsg = error?.response?.data?.message || '重置订阅链接失败'
     message.error(errorMsg)
@@ -529,6 +562,24 @@ const loadProfileData = async () => {
         // 未订阅或接口失败时不阻断页面
       })
     ]
+
+    if (!getContactConfig(appConfig.value).telegramUrl) {
+      tasks.push(
+        getGlobalConfig()
+          .then(async (cfg) => {
+            appConfig.value = cfg
+            if (!getContactConfig(cfg).telegramUrl) {
+              const commConfig = await apiClient.getWithdrawConfig().catch(() => null)
+              if (commConfig?.telegram_discuss_link) {
+                backendTelegramLink.value = String(commConfig.telegram_discuss_link)
+              }
+            }
+          })
+          .catch(() => {
+            // 静默忽略可选群组配置加载异常
+          })
+      )
+    }
 
     if (!authStore.user) {
       tasks.push(authStore.fetchUserInfo())
@@ -769,6 +820,7 @@ onMounted(() => {
   align-items: stretch;
 }
 
+.profile-left-stack,
 .profile-right-stack {
   display: flex;
   flex-direction: column;
@@ -786,8 +838,9 @@ onMounted(() => {
   min-width: 0;
 }
 
-.security-panel {
-  height: 100%;
+.security-panel,
+.subscription-panel {
+  flex: 1;
 }
 
 .panel-header {
@@ -826,6 +879,11 @@ onMounted(() => {
 .panel-icon.is-amber {
   background: #fef6e7;
   color: #b45309;
+}
+
+.panel-icon.is-telegram {
+  background: #eaf5fe;
+  color: #0284c7;
 }
 
 .panel-heading {
@@ -940,64 +998,92 @@ onMounted(() => {
   --n-rail-color-active: #298773;
 }
 
-/* 当前订阅地址框 */
-.sub-url-box {
+/* 官方 Telegram 群组入口卡片 */
+.tg-group-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f4fafe 0%, #f8faf9 100%);
+  border: 1px solid #dbeaf6;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tg-group-card:hover {
+  border-color: #7cc4f5;
+  background: linear-gradient(135deg, #edf7fe 0%, #f2f9f7 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.08);
+}
+
+.tg-group-info {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+  min-width: 0;
 }
 
-.sub-url-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #374151;
-}
-
-.sub-url-row {
+.tg-group-title-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px 8px 14px;
-  border-radius: 11px;
-  background: #f8faf9;
-  border: 1px solid #e5ecea;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.sub-url-code {
-  flex: 1;
-  min-width: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12.5px;
-  color: #374151;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.tg-group-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+  line-height: 1.4;
 }
 
-.sub-copy-btn {
+.tg-handle-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid #d5e5e0;
-  background: #ffffff;
-  color: #1f6b5b;
-  font-size: 12.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.1);
+  color: #0369a1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
   font-weight: 500;
-  cursor: pointer;
+  line-height: 1.4;
+}
+
+.tg-group-desc {
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.5;
+}
+
+.tg-join-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
   flex-shrink: 0;
-  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.22);
+  transition: filter 0.2s ease, box-shadow 0.2s ease;
 }
 
-.sub-copy-btn:hover {
-  background: #edf7f4;
-  border-color: #298773;
+.tg-group-card:hover .tg-join-btn {
+  filter: brightness(1.06);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3);
 }
 
-.sub-copy-btn svg {
-  width: 14px;
-  height: 14px;
+.tg-join-btn svg {
+  width: 15px;
+  height: 15px;
 }
 
 /* 柔和警示提示卡 */
@@ -1143,14 +1229,14 @@ onMounted(() => {
     padding: 14px;
   }
 
-  .sub-url-row {
+  .tg-group-card {
     flex-direction: column;
     align-items: stretch;
-    padding: 10px 12px;
+    padding: 14px;
   }
 
-  .sub-copy-btn {
-    justify-content: center;
+  .tg-join-btn {
+    width: 100%;
   }
 }
 
@@ -1238,6 +1324,11 @@ onMounted(() => {
   color: #fbbf24;
 }
 
+:global(html.dark) .panel-icon.is-telegram {
+  background: rgba(14, 165, 233, 0.16);
+  color: #38bdf8;
+}
+
 :global(html.dark) .panel-title {
   color: #f1f5f9;
 }
@@ -1268,28 +1359,33 @@ onMounted(() => {
   color: #94a3b8;
 }
 
-:global(html.dark) .sub-url-label {
-  color: #cbd5e1;
+:global(html.dark) .tg-group-card {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+  border-color: rgba(56, 189, 248, 0.2);
 }
 
-:global(html.dark) .sub-url-row {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(148, 163, 184, 0.14);
+:global(html.dark) .tg-group-card:hover {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.14) 0%, rgba(41, 135, 115, 0.08) 100%);
+  border-color: rgba(56, 189, 248, 0.38);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
 }
 
-:global(html.dark) .sub-url-code {
-  color: #cbd5e1;
+:global(html.dark) .tg-group-title {
+  color: #e2e8f0;
 }
 
-:global(html.dark) .sub-copy-btn {
-  background: rgba(41, 135, 115, 0.16);
-  border-color: rgba(102, 201, 179, 0.28);
-  color: #8be0cc;
+:global(html.dark) .tg-handle-badge {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
 }
 
-:global(html.dark) .sub-copy-btn:hover {
-  background: rgba(41, 135, 115, 0.26);
-  border-color: rgba(102, 201, 179, 0.45);
+:global(html.dark) .tg-group-desc {
+  color: #94a3b8;
+}
+
+:global(html.dark) .tg-join-btn {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.34);
 }
 
 :global(html.dark) .warning-callout {

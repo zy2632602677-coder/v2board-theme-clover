@@ -531,7 +531,7 @@ export default {
     resetSubBtn: '購読リンクをリセット',
     securityDesc: 'アカウント保護のため定期的にパスワードを更新してください。変更後は再ログインが必要です。',
     notificationDesc: '期限切れや通信量上限に関するメール通知を管理します。',
-    subscriptionDesc: '購読リンクの漏洩が疑われる場合は、いつでもリセットできます。',
+    subscriptionDesc: '購読リンクの漏洩が疑われる場合はリセットできます。購読リンクのコピーはダッシュボードから行えます。',
     accountStatusActive: '利用可能',
     accountStatusBanned: '停止中',
     accountBalance: 'アカウント残高',
@@ -543,11 +543,14 @@ export default {
     expiresAt: '有効期限',
     registeredAt: '登録日',
     lastLoginAt: '最終ログイン',
-    currentSubUrl: '現在の購読リンク',
-    copySubUrl: 'コピー',
     resetConfirmTitle: '購読リンクのリセット確認',
-    resetConfirmDesc: 'リセットすると既存の購読リンクは直ちに無効となり、すべてのクライアントで再設定が必要です。続行しますか？',
+    resetConfirmDesc: 'リセットすると既存の購読リンクは直ちに無効となります。ダッシュボードから新しいリンクをコピーして再設定してください。続行しますか？',
     confirmResetBtn: 'リセットする',
-    loadingProfile: 'プロフィールを読み込み中...'
+    loadingProfile: 'プロフィールを読み込み中...',
+    telegramTitle: 'Telegram グループ',
+    telegramDesc: '公式 Telegram グループに参加して、最新のお知らせやノード情報、サポートを受け取れます。',
+    telegramGroupName: '公式 Telegram コミュニティ',
+    telegramGroupHint: 'クリックして Telegram アプリまたは Web で参加',
+    joinTelegramBtn: 'グループに参加'
   }
 }

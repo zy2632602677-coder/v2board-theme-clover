@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css?family=Poppins:400,500,700');
+/* 移除 Google Fonts 外链以避免国内网络阻塞白屏 */
 
 img {
 	image-rendering: -webkit-optimize-contrast;

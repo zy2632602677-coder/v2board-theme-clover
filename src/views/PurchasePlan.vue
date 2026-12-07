@@ -48,10 +48,41 @@
           </div>
         </div>
 
-        <!-- 套餐介绍 -->
-        <div v-if="selectedPlan.content" class="plan-description">
-          <h3>{{ tString('app.purchase.planIntro') }}</h3>
-          <PlanContentRenderer class="description-content" :content="selectedPlan.content" :plan="selectedPlan" />
+        <!-- 套餐介绍（手机端默认折叠，点击展开详情） -->
+        <div
+          v-if="selectedPlan.content"
+          class="plan-description"
+          :class="{ 'is-mobile-expanded': isMobileIntroExpanded }"
+        >
+          <div class="plan-description-header" @click="toggleMobileIntro">
+            <h3>{{ tString('app.purchase.planIntro') }}</h3>
+            <button
+              type="button"
+              class="mobile-intro-toggle"
+              :aria-expanded="isMobileIntroExpanded"
+              @click.stop="toggleMobileIntro"
+            >
+              <span>{{ isMobileIntroExpanded ? '收起详情' : '查看详情' }}</span>
+              <svg
+                class="mobile-intro-chevron"
+                :class="{ 'is-rotated': isMobileIntroExpanded }"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </div>
+          <div class="plan-description-body">
+            <PlanContentRenderer class="description-content" :content="selectedPlan.content" :plan="selectedPlan" />
+          </div>
         </div>
       </div>
 
@@ -421,6 +452,11 @@ const authStore = useAuthStore()
 // 状态
 const loading = ref(true)
 const purchasing = ref(false)
+const isMobileIntroExpanded = ref(false)
+const toggleMobileIntro = () => {
+  if (typeof window !== 'undefined' && window.innerWidth > 768) return
+  isMobileIntroExpanded.value = !isMobileIntroExpanded.value
+}
 const selectedPlan = ref<Plan | null>(null)
 const selectedPeriod = ref<string>('')
 const couponCode = ref('')
@@ -1194,12 +1230,28 @@ const purchasePlan = async (plan: Plan, period: string) => {
 
 @media (max-width: 768px) {
   .purchase-content {
-    grid-template-columns: 1fr;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
   }
 
   .purchase-plan-page {
     padding: 0;
+  }
+
+  .plan-info-card,
+  .purchase-options {
+    padding: 16px;
+    border-radius: 16px;
+    min-width: 0;
+  }
+
+  .period-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .period-option {
+    padding: 12px;
   }
 }
 
@@ -1281,11 +1333,67 @@ const purchasePlan = async (plan: Plan, period: string) => {
   border-top: 1px solid #f0f0f0;
 }
 
+.plan-description-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .plan-description h3 {
-  margin: 0 0 12px 0;
+  margin: 0;
   font-size: 16px;
   font-weight: 600;
   color: #333;
+}
+
+.mobile-intro-toggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .plan-description {
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+
+  .plan-description-header {
+    margin-bottom: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-intro-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(13, 148, 136, 0.22);
+    background: rgba(13, 148, 136, 0.08);
+    color: #0f766e;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mobile-intro-chevron {
+    transition: transform 0.24s ease;
+  }
+
+  .mobile-intro-chevron.is-rotated {
+    transform: rotate(180deg);
+  }
+
+  .plan-description-body {
+    display: none;
+  }
+
+  .plan-description.is-mobile-expanded .plan-description-body {
+    display: block;
+    margin-top: 12px;
+  }
 }
 
 .description-content {
@@ -1365,7 +1473,7 @@ const purchasePlan = async (plan: Plan, period: string) => {
 
 .period-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 12px;
 }
 
@@ -1747,10 +1855,9 @@ const purchasePlan = async (plan: Plan, period: string) => {
 /* 支付方式选择模态框样式 - 与Orders.vue保持一致 */
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
@@ -2037,6 +2144,26 @@ const purchasePlan = async (plan: Plan, period: string) => {
 
 /* 移动端按钮优化 */
 @media (max-width: 768px) {
+  .period-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .period-option {
+    padding: 12px;
+  }
+
+  .coupon-input-group {
+    gap: 8px;
+  }
+
+  .modal-overlay {
+    height: 100vh;
+    height: 100dvh;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+
   .qrcode-btn-mobile {
     padding: 16px 20px;
     font-size: 16px;

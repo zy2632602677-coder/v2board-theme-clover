@@ -54,7 +54,10 @@ const { currentStep } = useScrollStep()
 <style scoped>
 .zujike-theme {
   /* Zujike主题全局样式（淡灰高级流光色盘） */
+  width: 100%;
+  max-width: 100vw;
   overflow-x: hidden;
+  overflow-x: clip;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
   color: #0f172a;
   font-size: 1.5em;
@@ -111,7 +114,7 @@ const { currentStep } = useScrollStep()
   }
 }
 
-@media (max-height: 900px) {
+@media (max-height: 900px), (max-width: 768px) {
   .scroll-tip {
     display: none;
   }

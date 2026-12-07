@@ -1,11 +1,11 @@
 <template>
   <div
-    class="login-theme relative w-full min-h-screen overflow-x-hidden"
+    class="login-theme relative w-full min-h-[100svh] overflow-x-hidden"
     :class="[
       loginSkinClass,
       {
         'login-mint-bg': isDefaultBackground,
-        'h-screen overflow-hidden': isInteractiveEffectBackground
+        'h-[100svh] overflow-hidden': isInteractiveEffectBackground
       }
     ]"
     :data-hyperspeed-preset="resolvedHyperspeedPreset"
@@ -145,10 +145,10 @@
 
     <!-- 主要内容区域 -->
     <div
-      class="flex items-center justify-center p-4 z-10"
+      class="flex items-center justify-center px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] z-10"
       :class="isInteractiveEffectBackground
         ? 'absolute inset-0 overflow-y-auto pointer-events-none'
-        : 'relative min-h-screen'"
+        : 'relative min-h-[100svh]'"
     >
       <div
         class="w-full max-w-md space-y-4 my-auto"
@@ -777,7 +777,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick, defineAsyncComponent } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { Mail, Lock, Eye, EyeOff, KeyRound, Ticket, X, ChevronDown, Check } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
@@ -897,15 +897,16 @@ import {
   DialogClose
 } from 'reka-ui'
 import CaptchaWidget from '@/components/CaptchaWidget.vue'
-import Galaxy from '@/components/Galaxy.vue'
-import Aurora from '@/components/Aurora.vue'
-import DarkVeil from '@/components/DarkVeil.vue'
-import Hyperspeed from '@/components/Hyperspeed.vue'
-import Lightning from '@/components/Lightning.vue'
-import Particles from '@/components/Particles.vue'
-import LightRays from '@/components/LightRays.vue'
 import { hyperspeedPresets } from '@/components/HyperspeedPresets'
 import '@/styles/login-skins.css'
+
+const Galaxy = defineAsyncComponent(() => import('@/components/Galaxy.vue'))
+const Aurora = defineAsyncComponent(() => import('@/components/Aurora.vue'))
+const DarkVeil = defineAsyncComponent(() => import('@/components/DarkVeil.vue'))
+const Hyperspeed = defineAsyncComponent(() => import('@/components/Hyperspeed.vue'))
+const Lightning = defineAsyncComponent(() => import('@/components/Lightning.vue'))
+const Particles = defineAsyncComponent(() => import('@/components/Particles.vue'))
+const LightRays = defineAsyncComponent(() => import('@/components/LightRays.vue'))
 
 
 // 全站统一Logo解析（图片URL自动显示图片，文字/字母自动显示文字Logo，SIZE控制大小）
@@ -2546,6 +2547,12 @@ onMounted(async () => {
   animation: shimmer 2s infinite;
   background-clip: text;
   -webkit-background-clip: text;
+}
+
+.login-theme {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 </style>
 

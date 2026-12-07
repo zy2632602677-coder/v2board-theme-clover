@@ -1,9 +1,51 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import naive from 'naive-ui'
-import PrimeVue from 'primevue/config'
-import Aura from '@primevue/themes/aura'
-import ToastService from 'primevue/toastservice'
+import {
+  create,
+  NAlert,
+  NButton,
+  NButtonGroup,
+  NCard,
+  NCheckbox,
+  NCheckboxGroup,
+  NConfigProvider,
+  NDescriptions,
+  NDescriptionsItem,
+  NDialogProvider,
+  NDivider,
+  NDropdown,
+  NEmpty,
+  NForm,
+  NFormItem,
+  NGrid,
+  NGridItem,
+  NIcon,
+  NInput,
+  NInputGroup,
+  NInputNumber,
+  NLayoutContent,
+  NLayoutHeader,
+  NLoadingBarProvider,
+  NMessageProvider,
+  NModal,
+  NNotificationProvider,
+  NPagination,
+  NProgress,
+  NRadio,
+  NRadioButton,
+  NRadioGroup,
+  NResult,
+  NSelect,
+  NSpace,
+  NSpin,
+  NStatistic,
+  NSwitch,
+  NTabPane,
+  NTabs,
+  NTag,
+  NText,
+  NTooltip
+} from 'naive-ui'
 import App from './App.vue'
 import router, { initializeAdminRoute } from './router'
 import { useAuthStore } from './stores/auth'
@@ -14,39 +56,63 @@ import { initSessionNotice } from './utils/sessionNotice'
 import { exposeAppVersion } from './utils/appVersion'
 import { useGlobalI18n } from './i18n'
 
-exposeAppVersion()
+const naive = create({
+  components: [
+    NAlert,
+    NButton,
+    NButtonGroup,
+    NCard,
+    NCheckbox,
+    NCheckboxGroup,
+    NConfigProvider,
+    NDescriptions,
+    NDescriptionsItem,
+    NDialogProvider,
+    NDivider,
+    NDropdown,
+    NEmpty,
+    NForm,
+    NFormItem,
+    NGrid,
+    NGridItem,
+    NIcon,
+    NInput,
+    NInputGroup,
+    NInputNumber,
+    NLayoutContent,
+    NLayoutHeader,
+    NLoadingBarProvider,
+    NMessageProvider,
+    NModal,
+    NNotificationProvider,
+    NPagination,
+    NProgress,
+    NRadio,
+    NRadioButton,
+    NRadioGroup,
+    NResult,
+    NSelect,
+    NSpace,
+    NSpin,
+    NStatistic,
+    NSwitch,
+    NTabPane,
+    NTabs,
+    NTag,
+    NText,
+    NTooltip
+  ]
+})
 
-// 引入本地字体库
-import '@fontsource/inter/400.css'
-import '@fontsource/inter/500.css'
-import '@fontsource/inter/600.css'
-import '@fontsource/poppins/400.css'
-import '@fontsource/poppins/600.css'
-import '@fontsource/montserrat/400.css'
-import '@fontsource/montserrat/600.css'
-import '@fontsource/montserrat/800.css'
-import '@fontsource/nunito/400.css'
-import '@fontsource/nunito/700.css'
-import '@fontsource/roboto/400.css'
-import '@fontsource/open-sans/400.css'
-import '@fontsource/open-sans/600.css'
-import '@fontsource/lato/300.css'
-import '@fontsource/lato/300-italic.css'
-import '@fontsource/source-sans-pro/400.css'
-import '@fontsource/fira-sans/400.css'
+exposeAppVersion()
 
 // 引入全局样式
 import './styles/tailwind.css'  // Tailwind CSS v4 - 优先加载
-// {{ AURA-X: Modify - 恢复全局样式引入。Confirmed via zhi___(ID:RestoreGlobalStyles). }}
-// {{ AURA-X: Modify - 方案A：移除全局干扰样式 global.css 与 ios-design.css。Confirmed via zhi___(ID:方案A)。 }}
 import './styles/mobile.css'
 import './styles/design-system.css'
 import './styles/mobile-components.css'
 import './styles/components/index.scss'
 import './styles/dark-theme.css'
-
-// 引入 PrimeIcons
-import 'primeicons/primeicons.css'
 
 // 异步初始化应用
 async function initApp() {
@@ -77,17 +143,6 @@ async function initApp() {
   app.use(pinia)
   app.use(router)
   app.use(naive)
-  app.use(PrimeVue, {
-    theme: {
-      preset: Aura,
-      options: {
-        prefix: 'p',
-        darkModeSelector: '.dark',
-        cssLayer: false
-      }
-    }
-  })
-  app.use(ToastService)
   app.config.globalProperties.$isXboard = isXboardBackend()
   initCrisp(router)
   initSessionNotice(router)
@@ -96,17 +151,18 @@ async function initApp() {
   const authStore = useAuthStore()
   authStore.initAuth()
 
-  // 初始化管理员认证状态
-  const { useAdminAuthStore } = await import('./stores/adminAuth')
-  const adminAuthStore = useAdminAuthStore()
-  adminAuthStore.initAdminAuth()
+  // 仅非 Xboard 后端按需初始化管理员认证状态，减少首屏阻塞
+  if (!isXboardBackend()) {
+    import('./stores/adminAuth').then(({ useAdminAuthStore }) => {
+      const adminAuthStore = useAdminAuthStore()
+      adminAuthStore.initAdminAuth()
+    })
+  }
 
   // 设置全局token过期事件监听
   setupTokenExpirationHandling(authStore)
 
   app.mount('#app')
-
-
 }
 
 // Token过期处理设置

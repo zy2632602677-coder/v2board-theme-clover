@@ -251,7 +251,8 @@ onUnmounted(() => {
   width: 100%;
   max-width: 400px;
   border-radius: 24px;
-  max-height: 80vh;
+  max-height: 82vh;
+  max-height: 82dvh;
   overflow: visible;
   animation: modalFadeIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.16), 0 4px 16px rgba(0, 0, 0, 0.08);
@@ -383,7 +384,7 @@ onUnmounted(() => {
 
 /* 底部区域 */
 .sheet-safe-area {
-  height: 20px;
+  height: max(18px, env(safe-area-inset-bottom, 0px));
   background: white;
   flex-shrink: 0;
   border-top: 0.5px solid rgba(60, 60, 67, 0.08);

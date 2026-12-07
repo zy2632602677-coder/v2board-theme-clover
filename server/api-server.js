@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
+import zlib from 'zlib';
 import crypto from 'crypto';
 import axios from 'axios';
 import { fileURLToPath } from 'url';
@@ -1258,11 +1259,81 @@ app.all('/api/*', async (req, res) => {
   }
 });
 
-// 生产环境静态文件服务
+// 生产环境静态文件服务（启用原生 Gzip 压缩 + 哈希静态资源长效缓存，加速国内首屏与二次访问）
 if (isProduction) {
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    if (!/\bgzip\b/i.test(acceptEncoding)) return next();
+
+    const compressiblePath =
+      req.path === '/' ||
+      !req.path.includes('.') ||
+      /\.(?:js|mjs|css|html|json|svg|txt|xml|map)$/i.test(req.path);
+    if (!compressiblePath || req.path.startsWith('/api/v1/')) return next();
+
+    const rawWrite = res.write.bind(res);
+    const rawEnd = res.end.bind(res);
+    let gzipStream = null;
+    let decided = false;
+
+    function initGzipIfEligible() {
+      if (decided) return;
+      decided = true;
+      if (res.getHeader('Content-Encoding')) return;
+      const contentType = String(res.getHeader('Content-Type') || '');
+      if (
+        contentType &&
+        !/^(?:text\/|application\/(?:javascript|x-javascript|json|xml)|image\/svg\+xml)/i.test(contentType)
+      ) {
+        return;
+      }
+      res.removeHeader('Content-Length');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.vary('Accept-Encoding');
+      gzipStream = zlib.createGzip({ level: zlib.constants.Z_DEFAULT_COMPRESSION });
+      gzipStream.on('data', (chunk) => rawWrite(chunk));
+      gzipStream.on('end', () => rawEnd());
+    }
+
+    res.write = function (chunk, encoding, cb) {
+      initGzipIfEligible();
+      if (gzipStream) {
+        return gzipStream.write(chunk, encoding, cb);
+      }
+      return rawWrite(chunk, encoding, cb);
+    };
+
+    res.end = function (chunk, encoding, cb) {
+      initGzipIfEligible();
+      if (gzipStream) {
+        if (chunk) gzipStream.write(chunk, encoding);
+        return gzipStream.end(cb);
+      }
+      return rawEnd(chunk, encoding, cb);
+    };
+
+    next();
+  });
+
   // 提供静态文件服务（前端构建文件）
   const staticPath = path.join(__dirname, '..');
-  app.use(express.static(staticPath));
+  app.use(
+    express.static(staticPath, {
+      etag: true,
+      lastModified: true,
+      setHeaders(res, filePath) {
+        const normalized = filePath.replace(/\\/g, '/');
+        if (normalized.endsWith('/index.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        } else if (normalized.includes('/assets/')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (/\.(?:png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf)$/i.test(normalized)) {
+          res.setHeader('Cache-Control', 'public, max-age=604800');
+        }
+      }
+    })
+  );
 
   // SPA路由支持 - 所有非API路由都返回index.html
   app.get('*', (req, res) => {
@@ -1273,6 +1344,7 @@ if (isProduction) {
 
     const indexPath = path.join(staticPath, 'index.html');
     if (fs.existsSync(indexPath)) {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(indexPath);
     } else {
       res.status(404).send('Frontend files not found');

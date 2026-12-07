@@ -32,6 +32,8 @@ import CoolPricing from './components/CoolPricing.vue'
 import CoolFooter from './components/CoolFooter.vue'
 
 // 导入自定义样式
+import '@fontsource/poppins/400.css'
+import '@fontsource/poppins/600.css'
 import './assets/cool/cool-base.css'
 import './assets/cool/cool-animations.css'
 import './assets/cool/cool-responsive.css'
@@ -100,8 +102,11 @@ onUnmounted(() => {
 .cool-theme {
   /* Cool主题容器样式 */
   width: 100%;
+  max-width: 100vw;
   min-height: 100vh;
   overflow-x: hidden;
+  overflow-x: clip;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   
   /* 字体设置 */
   font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;

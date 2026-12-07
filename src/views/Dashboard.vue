@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="dashboard-page">
     <div class="dashboard-content">
       <!-- 全局加载状态：统一等待首屏数据就绪后再整体呈现，避免顶部提醒条先于主体跳出 -->
@@ -1270,7 +1270,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import * as echarts from 'echarts'
+import echarts, { type ECharts } from '@/lib/echarts'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Notice, type TrafficLog, type Server } from '@/api/client'
@@ -1302,7 +1302,7 @@ const homeTrendDays = ref<7 | 14>(14)
 const homeTrafficLogs = ref<TrafficLog[]>([])
 const homeServers = ref<Server[]>([])
 const homeTrendChartRef = ref<HTMLElement | null>(null)
-let homeTrendChart: echarts.ECharts | null = null
+let homeTrendChart: ECharts | null = null
 let homeThemeObserver: MutationObserver | null = null
 let homeTrendResizeObserver: ResizeObserver | null = null
 

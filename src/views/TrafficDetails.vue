@@ -307,8 +307,8 @@
 <script setup lang="ts">
 import { ref, h, onMounted, onBeforeUnmount, nextTick, computed, watch } from 'vue'
 import { useMessage } from '@/composables/useToast'
-import type { DataTableColumns } from 'naive-ui'
-import * as echarts from 'echarts'
+import { NDataTable, NDatePicker, type DataTableColumns } from 'naive-ui'
+import echarts, { type ECharts } from '@/lib/echarts'
 import { apiClient, type TrafficLog } from '@/api/client'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
@@ -370,7 +370,7 @@ const allLogs = ref<TrafficLog[]>([])
 const mobilePage = ref(1)
 const mobilePageSize = 10
 
-let chartInstance: echarts.ECharts | null = null
+let chartInstance: ECharts | null = null
 let themeObserver: MutationObserver | null = null
 
 const remainingPercent = computed(() => {

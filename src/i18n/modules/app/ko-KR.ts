@@ -531,7 +531,7 @@ export default {
     resetSubBtn: '구독 링크 초기화',
     securityDesc: '계정 보호를 위해 비밀번호를 주기적으로 변경하세요. 변경 후 다시 로그인해야 합니다.',
     notificationDesc: '서비스 만료 및 트래픽 임계값 이메일 알림 설정을 관리합니다.',
-    subscriptionDesc: '구독 주소가 유출된 것으로 의심되면 언제든지 초기화할 수 있습니다.',
+    subscriptionDesc: '구독 주소 유출이 의심되면 초기화할 수 있으며, 구독 링크 복사는 대시보드에서 가능합니다.',
     accountStatusActive: '정상',
     accountStatusBanned: '정지됨',
     accountBalance: '계정 잔액',
@@ -543,11 +543,14 @@ export default {
     expiresAt: '만료일',
     registeredAt: '가입일',
     lastLoginAt: '최근 로그인',
-    currentSubUrl: '현재 구독 링크',
-    copySubUrl: '링크 복사',
     resetConfirmTitle: '구독 링크 초기화 확인',
-    resetConfirmDesc: '초기화하면 기존 구독 링크는 즉시 무효화되며 모든 클라이언트에서 새 링크로 갱신해야 합니다. 계속하시겠습니까?',
+    resetConfirmDesc: '초기화하면 기존 구독 링크는 즉시 무효화되며 대시보드에서 새 링크를 복사해 갱신해야 합니다. 계속하시겠습니까?',
     confirmResetBtn: '초기화 확인',
-    loadingProfile: '프로필 불러오는 중...'
+    loadingProfile: '프로필 불러오는 중...',
+    telegramTitle: 'Telegram 그룹',
+    telegramDesc: '공식 Telegram 커뮤니티에 참여하여 최신 공지, 노드 소식 및 사용 지원을 받아보세요.',
+    telegramGroupName: '공식 Telegram 커뮤니티',
+    telegramGroupHint: '클릭하여 Telegram 앱 또는 웹에서 그룹 참여',
+    joinTelegramBtn: '그룹 참여'
   }
 }

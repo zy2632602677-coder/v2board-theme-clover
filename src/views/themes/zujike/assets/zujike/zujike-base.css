@@ -89,7 +89,8 @@
 
 /* 布局容器 */
 .zujike-theme .layout {
-  width: 1120px;
+  width: 100%;
+  max-width: 1120px;
   margin: auto;
 }
 
@@ -117,7 +118,8 @@
 
 /* 开关组件样式 */
 .zujike-theme .switch {
-  width: 460px;
+  width: 100%;
+  max-width: 460px;
   height: 55px;
   position: relative;
   margin: 25px auto 0;
@@ -169,7 +171,8 @@
   font-size: 60px;
   line-height: 70px;
   font-weight: 200;
-  min-width: 500px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .zujike-theme .ui-h-2 {

@@ -990,9 +990,21 @@ onMounted(() => {
 /* ==================== 平板与移动端单栏平滑切换 ==================== */
 @media (max-width: 960px) {
   .docs-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     height: auto;
     min-height: 0;
+  }
+
+  .docs-sidebar-panel,
+  .docs-reader-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .article-body :deep(pre),
+  .article-body :deep(table) {
+    max-width: 100%;
+    overflow-x: auto;
   }
 
   .docs-reader-panel {

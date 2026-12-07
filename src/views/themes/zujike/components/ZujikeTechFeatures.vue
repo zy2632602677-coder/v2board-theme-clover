@@ -101,6 +101,9 @@ const featureItems = [
 .zujike-tech-features {
   position: relative;
   z-index: 2;
+  width: 100%;
+  overflow: hidden;
+  overflow-x: clip;
   padding: 88px 28px 108px;
   color: #0f172a;
   font-size: 16px;
@@ -469,17 +472,34 @@ const featureItems = [
 
 @media (max-width: 680px) {
   .zujike-tech-features {
-    padding: 64px 18px 84px;
+    padding: 60px 16px 76px;
+  }
+
+  .section-eyebrow {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .title-accent {
+    white-space: normal;
   }
 
   .features-bento {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .col-7,
   .col-5,
   .col-3 {
     grid-column: auto;
+  }
+
+  .is-lead {
+    padding: 20px 18px 22px;
+  }
+
+  .orbit-card {
+    padding: 18px 18px 20px;
   }
 
   .is-lead .card-body {
@@ -491,7 +511,7 @@ const featureItems = [
   }
 
   .section-title {
-    font-size: 30px;
+    font-size: clamp(26px, 7.5vw, 30px);
   }
 }
 </style>

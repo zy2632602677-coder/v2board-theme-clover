@@ -107,9 +107,16 @@ const naiveDateLocale = computed(() => {
 </script>
 
 <style>
+html {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   padding: 0;
+  max-width: 100vw;
+  overflow-x: clip;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'PingFang SC', sans-serif;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -121,5 +128,7 @@ html.dark body {
 
 #app {
   min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 100vw;
 }
 </style>

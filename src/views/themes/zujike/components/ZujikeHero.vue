@@ -136,13 +136,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { getGlobalConfig, getLogoConfig, type AppConfig } from '@/utils/configLoader'
 import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
-import PlanetSketch from './PlanetSketch.vue'
+const PlanetSketch = defineAsyncComponent(() => import('./PlanetSketch.vue'))
 
 interface HeroLocaleCopy {
   eyebrow: string
@@ -311,11 +311,15 @@ onUnmounted(() => {
 /* 高级清透淡灰基底（Cool Alabaster Mist）+ 细腻多彩弥散光点缀 */
 .zujike-hero {
   position: relative;
+  width: 100%;
+  max-width: 100%;
   min-height: 100vh;
+  min-height: 100svh;
   height: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  overflow-x: hidden;
   overflow-x: clip;
   overflow-y: visible;
   pointer-events: auto;
@@ -872,7 +876,7 @@ onUnmounted(() => {
 /* ==================== 响应式平板与移动端适配 ==================== */
 @media (max-width: 1080px) {
   .hero-header {
-    padding: 22px 28px 0;
+    padding: 22px 24px 0;
   }
 
   .nav-anchors {
@@ -880,14 +884,16 @@ onUnmounted(() => {
   }
 
   .hero-stage {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     text-align: center;
-    padding: 16px 28px 40px;
+    padding: 16px 24px 40px;
     gap: 8px;
   }
 
   .hero-narrative {
     margin: 0 auto;
+    min-width: 0;
+    width: 100%;
     max-width: 600px;
     order: 2;
   }
@@ -907,74 +913,124 @@ onUnmounted(() => {
 
   .hero-planet-column {
     order: 1;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
   }
 
   .planet-seamless-bleed {
-    width: min(92vw, 540px);
-    margin: -16px 0 -12px;
+    width: min(100%, 500px);
+    margin: -12px auto -10px;
   }
 }
 
 @media (max-width: 640px) {
   .hero-header {
-    padding: 18px 20px 0;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0;
+  }
+
+  .hero-header-inner {
+    gap: 10px;
+  }
+
+  .brand-link {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-emblem {
+    height: 36px;
   }
 
   .brand-name {
-    font-size: 15px;
+    font-size: 14.5px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .nav-actions {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .nav-cta-pill {
+    height: 36px;
+    padding: 0 15px !important;
+    font-size: 13.5px;
+    white-space: nowrap;
   }
 
   .hero-stage {
-    padding: 8px 20px 36px;
+    padding: 6px 16px calc(32px + env(safe-area-inset-bottom, 0px));
   }
 
   .planet-seamless-bleed {
-    width: min(98vw, 400px);
-    margin: -8px 0 -10px;
+    width: min(100%, 320px);
+    margin: -4px auto -8px;
+  }
+
+  .orbital-telemetry-pill {
+    max-width: 100%;
+    padding: 6px 12px;
+    white-space: normal;
+    text-align: center;
   }
 
   .eyebrow-badge {
-    margin-bottom: 18px;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 16px;
     padding: 5px 12px;
   }
 
   .title-main {
-    font-size: 42px;
+    font-size: clamp(32px, 9.2vw, 42px);
+    word-break: break-word;
   }
 
   .title-sub {
-    font-size: 19px;
+    font-size: clamp(17px, 4.8vw, 19px);
     margin-top: 10px;
   }
 
   .hero-description {
-    font-size: 14.5px;
-    margin-top: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-top: 14px;
   }
 
   .hero-cta-group {
-    margin-top: 26px;
+    margin-top: 22px;
     flex-direction: column;
     width: 100%;
+    gap: 10px;
   }
 
   .btn-primary-orbital,
   .btn-secondary-orbital {
     width: 100%;
+    max-width: 100%;
+    height: 48px;
   }
 
   .hero-telemetry-metrics {
-    margin-top: 32px;
-    padding-top: 20px;
-    gap: 12px;
+    margin-top: 26px;
+    padding-top: 18px;
+    gap: 8px;
+  }
+
+  .metric-item {
+    min-width: 0;
   }
 
   .metric-value {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   .metric-label {
-    font-size: 11.5px;
+    font-size: 11px;
+    word-break: break-word;
   }
 
   .telemetry-coords,

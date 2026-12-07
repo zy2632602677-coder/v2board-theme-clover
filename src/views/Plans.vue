@@ -65,9 +65,19 @@
           <!-- 套餐列表 -->
           <div v-if="plans.length > 0" class="plans-grid" :class="plansGridClass">
           <div v-for="plan in plans" :key="plan.id" class="plan-card-wrapper">
-            <div class="plan-card" :class="{ 'is-featured': isHotPlan(plan) }">
+            <div
+              class="plan-card"
+              :class="{
+                'is-featured': isHotPlan(plan),
+                'is-mobile-expanded': isPlanExpanded(plan.id)
+              }"
+            >
               <!-- 直观热销推荐横幅（七号星球·畅享版专属） -->
-              <div v-if="isHotPlan(plan)" class="plan-hot-banner">
+              <div
+                v-if="isHotPlan(plan)"
+                class="plan-hot-banner"
+                @click="togglePlanExpand(plan.id)"
+              >
                 <div class="plan-hot-banner-left">
                   <svg class="plan-hot-flame" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M13.5 2.2c.3 2.5-.8 4.6-2.4 6.2-1.2 1.2-2.1 2.4-2.1 4.1 0 1.4.8 2.6 2 3.2-.4-.8-.3-1.8.3-2.5.7-.8 1.7-1.4 2.1-2.5.9 1 1.7 2.2 1.7 3.7 0 1.7-1.2 3.2-2.9 3.6 2.8-.1 5.3-2.3 5.3-5.6 0-3.7-2.2-7-4-10.2zM8.1 7.6C6.2 9.7 5 12.1 5 14.8 5 18.8 8.1 22 12 22c-1.8-.6-3.1-2.2-3.1-4.1 0-1.6.9-2.9 1.8-4-.9.2-1.8-.2-2.3-1-.5-.9-.6-2.4-.3-5.3z"/>
@@ -77,90 +87,131 @@
                 <span class="plan-hot-tag">{{ hotPlanCopy.bannerTag }}</span>
               </div>
 
-              <!-- 套餐头部 -->
-              <div class="plan-header">
-                <div class="plan-title-section">
-                  <h3 class="plan-name">{{ plan.name }}</h3>
-                  <div class="plan-badges">
-                    <div class="plan-traffic-badge">
-                      {{ formatTraffic(plan.transfer_enable) }}
-                    </div>
-                    <!-- 已售罄标签 -->
-                    <div v-if="isSoldOut(plan)" class="plan-status-badge sold-out">
-                      {{ tString('app.plans.soldOut') }}
-                    </div>
-                    <!-- 即将售罄标签 -->
-                    <div v-else-if="isAlmostSoldOut(plan)" class="plan-status-badge almost-sold-out">
-                      {{ tString('app.plans.lowStock') }}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 价格展示区域 -->
-              <div class="plan-pricing">
-                <div class="price-main">
-                  <span class="price-value">{{ getMainPriceValue(plan) }}</span>
-                  <span class="price-period">{{ getMainPriceLabel(plan) }}</span>
-                </div>
-              </div>
-
-              <!-- 规格参数条（当套餐描述内已包含自定义配额卡片/表格时自动隐藏，避免重复） -->
-              <div v-if="!(plan.content && /(?:流量额度|速率限制|设备数量|<table\b)/i.test(plan.content))" class="plan-features">
-                <div class="plan-specs-strip">
-                  <div class="plan-spec-cell">
-                    <div class="plan-spec-meta">
-                      <svg class="plan-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="2" y="3" width="20" height="14" rx="2" />
-                        <path d="M8 21h8M12 17v4" />
-                      </svg>
-                      <span class="plan-spec-label">{{ tString('app.plans.deviceCount') }}</span>
-                    </div>
-                    <div class="plan-spec-value" :class="{ 'is-accent': !plan.device_limit }">
-                      {{ plan.device_limit || tString('app.common.unlimited') }}
-                    </div>
-                  </div>
-
-                  <div class="plan-spec-cell">
-                    <div class="plan-spec-meta">
-                      <svg class="plan-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-                      </svg>
-                      <span class="plan-spec-label">{{ tString('app.plans.networkSpeed') }}</span>
-                    </div>
-                    <div class="plan-spec-value" :class="{ 'is-accent': !plan.speed_limit }">
-                      {{ plan.speed_limit ? formatSpeed(plan.speed_limit) : tString('app.common.noSpeedLimit') }}
+              <!-- 手机端可点击摘要区（桌面端保持原有头部 + 价格排版） -->
+              <div class="plan-summary-trigger" @click="togglePlanExpand(plan.id)">
+                <!-- 套餐头部 -->
+                <div class="plan-header">
+                  <div class="plan-title-section">
+                    <h3 class="plan-name">{{ plan.name }}</h3>
+                    <div class="plan-badges">
+                      <div class="plan-traffic-badge">
+                        {{ formatTraffic(plan.transfer_enable) }}
+                      </div>
+                      <!-- 已售罄标签 -->
+                      <div v-if="isSoldOut(plan)" class="plan-status-badge sold-out">
+                        {{ tString('app.plans.soldOut') }}
+                      </div>
+                      <!-- 即将售罄标签 -->
+                      <div v-else-if="isAlmostSoldOut(plan)" class="plan-status-badge almost-sold-out">
+                        {{ tString('app.plans.lowStock') }}
+                      </div>
                     </div>
                   </div>
                 </div>
+
+                <!-- 价格展示区域 + 手机端折叠提示 -->
+                <div class="plan-pricing">
+                  <div class="price-main">
+                    <span class="price-value">{{ getMainPriceValue(plan) }}</span>
+                    <span class="price-period">{{ getMainPriceLabel(plan) }}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="mobile-plan-expand-btn"
+                    :aria-expanded="isPlanExpanded(plan.id)"
+                    @click.stop="togglePlanExpand(plan.id)"
+                  >
+                    <span>{{ isPlanExpanded(plan.id) ? mobileCollapseCopy.collapse : mobileCollapseCopy.expand }}</span>
+                    <svg
+                      class="mobile-plan-chevron"
+                      :class="{ 'is-rotated': isPlanExpanded(plan.id) }"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- 手机端折叠态关键信息速览 -->
+                <div class="mobile-plan-brief">
+                  <span class="mobile-brief-item">
+                    {{ tString('app.plans.deviceCount') }}: {{ plan.device_limit || tString('app.common.unlimited') }}
+                  </span>
+                  <span class="mobile-brief-sep">·</span>
+                  <span class="mobile-brief-item">
+                    {{ plan.speed_limit ? formatSpeed(plan.speed_limit) : tString('app.common.noSpeedLimit') }}
+                  </span>
+                </div>
               </div>
 
-              <!-- 套餐介绍 -->
-              <div v-if="plan.content" class="plan-description">
-                <PlanContentRenderer class="description-content" :content="plan.content" :plan="plan" framed />
-              </div>
+              <!-- 可折叠详情区（桌面端始终展示，手机端点击展开） -->
+              <div class="plan-collapsible-body">
+                <!-- 规格参数条（当套餐描述内已包含自定义配额卡片/表格时自动隐藏，避免重复） -->
+                <div v-if="!(plan.content && /(?:流量额度|速率限制|设备数量|<table\b)/i.test(plan.content))" class="plan-features">
+                  <div class="plan-specs-strip">
+                    <div class="plan-spec-cell">
+                      <div class="plan-spec-meta">
+                        <svg class="plan-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="2" y="3" width="20" height="14" rx="2" />
+                          <path d="M8 21h8M12 17v4" />
+                        </svg>
+                        <span class="plan-spec-label">{{ tString('app.plans.deviceCount') }}</span>
+                      </div>
+                      <div class="plan-spec-value" :class="{ 'is-accent': !plan.device_limit }">
+                        {{ plan.device_limit || tString('app.common.unlimited') }}
+                      </div>
+                    </div>
 
-              <!-- 购买按钮 -->
-              <div class="plan-action">
-                <AppButton
-                  variant="primary"
-                  size="lg"
-                  block
-                  :class="{
-                    'current-plan-button': isCurrentPlan(plan),
-                    'disabled-button': planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase,
-                    'sold-out-button': isSoldOut(plan)
-                  }"
-                  @click="goToPurchasePage(plan)"
-                  :disabled="!hasAnyPrice(plan) || (isCurrentPlan(plan) && !plan.renew) || (planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase) || isSoldOut(plan)"
-                >
-                  <span v-if="isSoldOut(plan)">{{ tString('app.plans.soldOut') }}</span>
-                  <span v-else-if="isCurrentPlan(plan) && plan.renew">{{ tString('app.plans.renewPlan') }}</span>
-                  <span v-else-if="isCurrentPlan(plan)">{{ tString('app.plans.currentPlan') }}</span>
-                  <span v-else-if="planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase">{{ tString('app.plans.alreadyOwned') }}</span>
-                  <span v-else-if="planPurchaseStatus[plan.id] && planPurchaseStatus[plan.id].hasActivePlan">{{ tString('app.plans.repurchase') }}</span>
-                  <span v-else>{{ tString('app.plans.buyNow') }}</span>
-                </AppButton>
+                    <div class="plan-spec-cell">
+                      <div class="plan-spec-meta">
+                        <svg class="plan-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                        </svg>
+                        <span class="plan-spec-label">{{ tString('app.plans.networkSpeed') }}</span>
+                      </div>
+                      <div class="plan-spec-value" :class="{ 'is-accent': !plan.speed_limit }">
+                        {{ plan.speed_limit ? formatSpeed(plan.speed_limit) : tString('app.common.noSpeedLimit') }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 套餐介绍 -->
+                <div v-if="plan.content" class="plan-description">
+                  <PlanContentRenderer class="description-content" :content="plan.content" :plan="plan" framed />
+                </div>
+
+                <!-- 购买按钮 -->
+                <div class="plan-action">
+                  <AppButton
+                    variant="primary"
+                    size="lg"
+                    block
+                    :class="{
+                      'current-plan-button': isCurrentPlan(plan),
+                      'disabled-button': planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase,
+                      'sold-out-button': isSoldOut(plan)
+                    }"
+                    @click="goToPurchasePage(plan)"
+                    :disabled="!hasAnyPrice(plan) || (isCurrentPlan(plan) && !plan.renew) || (planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase) || isSoldOut(plan)"
+                  >
+                    <span v-if="isSoldOut(plan)">{{ tString('app.plans.soldOut') }}</span>
+                    <span v-else-if="isCurrentPlan(plan) && plan.renew">{{ tString('app.plans.renewPlan') }}</span>
+                    <span v-else-if="isCurrentPlan(plan)">{{ tString('app.plans.currentPlan') }}</span>
+                    <span v-else-if="planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase">{{ tString('app.plans.alreadyOwned') }}</span>
+                    <span v-else-if="planPurchaseStatus[plan.id] && planPurchaseStatus[plan.id].hasActivePlan">{{ tString('app.plans.repurchase') }}</span>
+                    <span v-else>{{ tString('app.plans.buyNow') }}</span>
+                  </AppButton>
+                </div>
               </div>
             </div>
           </div>
@@ -755,6 +806,28 @@ const authStore = useAuthStore()
 const loading = ref(true)
 const allPlans = ref<Plan[]>([])
 const planType = ref<'all' | 'regular' | 'onetime'>('all')
+const expandedPlans = ref<Record<number, boolean>>({})
+
+const isPlanExpanded = (planId: number) => Boolean(expandedPlans.value[planId])
+
+const togglePlanExpand = (planId: number) => {
+  if (typeof window !== 'undefined' && window.innerWidth > 768) return
+  expandedPlans.value = {
+    ...expandedPlans.value,
+    [planId]: !expandedPlans.value[planId]
+  }
+}
+
+const mobileCollapseCopy = computed(() => {
+  const map: Record<string, { expand: string; collapse: string }> = {
+    'zh-CN': { expand: '查看详情', collapse: '收起详情' },
+    'zh-TW': { expand: '查看詳情', collapse: '收起詳情' },
+    'en-US': { expand: 'Details', collapse: 'Less' },
+    'ja-JP': { expand: '詳細を見る', collapse: '閉じる' },
+    'ko-KR': { expand: '상세 보기', collapse: '접기' }
+  }
+  return map[currentLocale.value] || map['zh-CN']
+})
 const showPurchaseWarningModal = ref(false)
 const pendingPurchase = ref<any>(null)
 const showPurchaseModal = ref(false)
@@ -2658,6 +2731,145 @@ const formatMoney = (amount?: number) => {
   text-align: center;
 }
 
+.mobile-plan-expand-btn,
+.mobile-plan-brief {
+  display: none;
+}
+
+.plan-collapsible-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 768px) {
+  .plan-card {
+    min-height: 0;
+    height: auto;
+    border-radius: 18px;
+    transform: none !important;
+  }
+
+  .plan-summary-trigger {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .plan-hot-banner {
+    padding: 7px 16px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .plan-card.is-featured .plan-header,
+  .plan-header {
+    padding: 16px 16px 10px;
+    border-bottom: none;
+  }
+
+  .plan-name {
+    font-size: 17.5px;
+  }
+
+  .plan-traffic-badge {
+    padding: 3px 9px;
+    font-size: 12px;
+  }
+
+  .plan-pricing {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 16px 12px;
+    text-align: left;
+  }
+
+  .price-main {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .price-value {
+    font-size: 26px;
+  }
+
+  .price-period {
+    font-size: 13.5px;
+  }
+
+  .mobile-plan-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(13, 148, 136, 0.22);
+    background: rgba(13, 148, 136, 0.08);
+    color: #0f766e;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .mobile-plan-chevron {
+    transition: transform 0.24s ease;
+  }
+
+  .mobile-plan-chevron.is-rotated {
+    transform: rotate(180deg);
+  }
+
+  .mobile-plan-brief {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 16px 14px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(15, 23, 42, 0.08);
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .mobile-brief-item {
+    font-weight: 500;
+    color: #475569;
+  }
+
+  .mobile-brief-sep {
+    color: #cbd5e1;
+  }
+
+  .plan-collapsible-body {
+    display: none;
+  }
+
+  .plan-card.is-mobile-expanded .plan-collapsible-body {
+    display: flex;
+    padding-top: 14px;
+    border-top: 1px solid rgba(15, 23, 42, 0.06);
+  }
+
+  .plan-card.is-mobile-expanded .mobile-plan-brief {
+    display: none;
+  }
+
+  .plan-features {
+    padding: 0 16px 14px;
+  }
+
+  .plan-description {
+    margin: 0 16px 16px;
+  }
+
+  .plan-action {
+    padding: 0 16px 16px;
+  }
+}
+
 .price-main {
   display: flex;
   align-items: baseline;
@@ -2867,13 +3079,29 @@ const formatMoney = (amount?: number) => {
 }
 
 @media (max-width: 640px) {
-  .plans-highlights-bar,
-  .plans-assurance-strip {
-    grid-template-columns: 1fr;
-    gap: 10px;
+  .plans-highlights-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .highlight-pill {
+    padding: 10px 11px;
+    gap: 8px;
+    border-radius: 13px;
+  }
+
+  .highlight-title {
+    font-size: 12px;
+  }
+
+  .highlight-desc {
+    font-size: 10.5px;
   }
 
   .plans-assurance-strip {
+    grid-template-columns: 1fr;
+    gap: 10px;
     padding: 14px 16px;
   }
 }

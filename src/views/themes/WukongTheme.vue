@@ -437,34 +437,46 @@
         <!-- {{ AURA-X: Modify - 使用displayPlans和Shadow DOM渲染. Confirmed via zhi___(ID:1737102700). }} -->
         <!-- 套餐列表 -->
         <div v-if="!isLoadingPlans && displayPlans.length > 0" class="row pricing-cards-row">
-          <div v-for="plan in displayPlans" :key="plan.id || plan.name" class="col-md-4 col-sm-6 pricing-card-col">
-            <div class="pricing-single white-bg text-center mb-30">
-              <div class="price-titel">
-                <h4>{{ plan.name }}</h4>
-              </div>
-              <div class="pricing-price">
-                <span class="price-currency">{{ plan.currency }}</span>
-                <span class="price-amount">{{ plan.price }}</span>
-                <span class="price-billing">/ {{ plan.billing }}</span>
-              </div>
-              <div class="price-decs">
-                <!-- Shadow DOM渲染 -->
-                <div v-if="hasApiPlanContent(plan)" class="plan-rich-content">
-                  <div
-                    :data-plan-id="plan.id"
-                    class="shadow-html-container"
-                  ></div>
+          <div v-for="(plan, idx) in displayPlans" :key="plan.id || plan.name" class="col-md-4 col-sm-6 pricing-card-col">
+            <div class="pricing-single white-bg text-center mb-30" :class="{ 'is-mobile-expanded': isWkPlanExpanded(plan.id ?? idx) }">
+              <div class="wk-mobile-summary" @click="toggleWkPlanExpand(plan.id ?? idx)">
+                <div class="price-titel wk-title-row">
+                  <h4>{{ plan.name }}</h4>
+                  <button
+                    type="button"
+                    class="wk-mobile-expand"
+                    @click.stop="toggleWkPlanExpand(plan.id ?? idx)"
+                  >
+                    <span>{{ isWkPlanExpanded(plan.id ?? idx) ? '收起' : '详情' }}</span>
+                    <span class="wk-chevron" :class="{ 'is-rotated': isWkPlanExpanded(plan.id ?? idx) }">▾</span>
+                  </button>
                 </div>
-                <!-- 后备：使用特性列表 -->
-                <ul v-else>
-                  <li v-for="(feature, fIndex) in plan.features" :key="fIndex" class="plan-feature-item">
-                    <span v-if="feature.support !== null" class="feature-icon">{{ feature.support ? '✓' : '✗' }}</span>
-                    <span class="feature-text" v-html="formatFeatureText(feature.name)"></span>
-                  </li>
-                </ul>
+                <div class="pricing-price">
+                  <span class="price-currency">{{ plan.currency }}</span>
+                  <span class="price-amount">{{ plan.price }}</span>
+                  <span class="price-billing">/ {{ plan.billing }}</span>
+                </div>
               </div>
-              <div class="ordr-btn">
-                <router-link to="/login?tab=register">{{ wk.pricing.orderNow }}</router-link>
+              <div class="wk-collapsible-detail">
+                <div class="price-decs">
+                  <!-- Shadow DOM渲染 -->
+                  <div v-if="hasApiPlanContent(plan)" class="plan-rich-content">
+                    <div
+                      :data-plan-id="plan.id"
+                      class="shadow-html-container"
+                    ></div>
+                  </div>
+                  <!-- 后备：使用特性列表 -->
+                  <ul v-else>
+                    <li v-for="(feature, fIndex) in plan.features" :key="fIndex" class="plan-feature-item">
+                      <span v-if="feature.support !== null" class="feature-icon">{{ feature.support ? '✓' : '✗' }}</span>
+                      <span class="feature-text" v-html="formatFeatureText(feature.name)"></span>
+                    </li>
+                  </ul>
+                </div>
+                <div class="ordr-btn">
+                  <router-link to="/login?tab=register">{{ wk.pricing.orderNow }}</router-link>
+                </div>
               </div>
             </div>
           </div>
@@ -698,6 +710,13 @@ const logoInfo = computed(() => {
   const globalConfig = (window as any).V2BOARD_CONFIG
   return getLogoConfig(props.config || globalConfig)
 })
+
+const expandedWkPlans = ref<Record<string | number, boolean>>({})
+const isWkPlanExpanded = (key: string | number) => Boolean(expandedWkPlans.value[key])
+const toggleWkPlanExpand = (key: string | number) => {
+  if (typeof window !== 'undefined' && window.innerWidth > 767) return
+  expandedWkPlans.value = { ...expandedWkPlans.value, [key]: !expandedWkPlans.value[key] }
+}
 
 // 配置数据
 const config = computed(() => ({
@@ -2021,5 +2040,70 @@ onUnmounted(() => {
   color: #ff5f6d !important;
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(255, 95, 109, 0.16);
+}
+
+.wukong-theme {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+  overflow-x: clip;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.wukong-theme .wk-mobile-expand {
+  display: none;
+}
+
+.wukong-theme .wk-collapsible-detail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 767px) {
+  .wukong-theme .wk-mobile-summary {
+    cursor: pointer;
+    padding-bottom: 10px;
+  }
+
+  .wukong-theme .wk-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 18px;
+  }
+
+  .wukong-theme .wk-mobile-expand {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 95, 109, 0.3);
+    background: rgba(255, 95, 109, 0.1);
+    color: #ff5f6d;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .wukong-theme .wk-chevron {
+    display: inline-block;
+    transition: transform 0.22s ease;
+  }
+
+  .wukong-theme .wk-chevron.is-rotated {
+    transform: rotate(180deg);
+  }
+
+  .wukong-theme .wk-collapsible-detail {
+    display: none;
+  }
+
+  .wukong-theme .pricing-single.is-mobile-expanded .wk-collapsible-detail {
+    display: flex;
+    padding-top: 12px;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+  }
 }
 </style>

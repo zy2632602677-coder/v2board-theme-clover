@@ -531,7 +531,7 @@ export default {
     resetSubBtn: 'Reset Subscription URL',
     securityDesc: 'Update your password regularly to keep your account safe. You will need to sign in again afterward.',
     notificationDesc: 'Control email alerts for upcoming renewals and high traffic usage.',
-    subscriptionDesc: 'Reset your subscription URL anytime if you suspect it has been leaked.',
+    subscriptionDesc: 'Reset your subscription URL anytime if leaked. Copy or import your subscription from the Dashboard.',
     accountStatusActive: 'Active',
     accountStatusBanned: 'Suspended',
     accountBalance: 'Account Balance',
@@ -543,11 +543,14 @@ export default {
     expiresAt: 'Expires',
     registeredAt: 'Joined',
     lastLoginAt: 'Last Login',
-    currentSubUrl: 'Current Subscription URL',
-    copySubUrl: 'Copy URL',
     resetConfirmTitle: 'Confirm Subscription Reset',
-    resetConfirmDesc: 'Your previous subscription URL will stop working immediately and all clients must be updated with the new URL. Continue?',
+    resetConfirmDesc: 'Your previous subscription URL will stop working immediately. Please copy the new URL from the Dashboard afterward. Continue?',
     confirmResetBtn: 'Confirm Reset',
-    loadingProfile: 'Loading profile...'
+    loadingProfile: 'Loading profile...',
+    telegramTitle: 'Telegram Group',
+    telegramDesc: 'Join our official Telegram group for node updates, announcements, and community support.',
+    telegramGroupName: 'Official Telegram Group',
+    telegramGroupHint: 'Open in Telegram app or web to join the discussion',
+    joinTelegramBtn: 'Join Group'
   }
 }

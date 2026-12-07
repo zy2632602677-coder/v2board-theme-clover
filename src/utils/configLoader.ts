@@ -147,31 +147,38 @@ export async function loadClients(): Promise<any> {
  */
 export async function initializeConfig(): Promise<void> {
   try {
-    // 并行加载配置和客户端信息
-    const [config, clients] = await Promise.all([
-      loadConfig(),
-      loadClients()
-    ]);
+    const hasUserToken =
+      typeof window !== 'undefined' &&
+      Boolean(localStorage.getItem('v2board_token') || sessionStorage.getItem('v2board_token'))
+
+    const clientsPromise = loadClients().catch(() => getDefaultClients())
+
+    // 未登录访客（落地页/登录页）无需等待客户端下载列表返回即可立即渲染首屏
+    const config = await loadConfig()
+    ;(window as any).V2BOARD_CLIENTS = getDefaultClients()
+
+    if (hasUserToken) {
+      ;(window as any).V2BOARD_CLIENTS = await clientsPromise
+    } else {
+      clientsPromise.then((clients) => {
+        ;(window as any).V2BOARD_CLIENTS = clients
+      })
+    }
 
     // 设置全局配置变量
-    (window as any).V2BOARD_CONFIG = {
+    ;(window as any).V2BOARD_CONFIG = {
       ...config,
       // 添加CLIENTS getter以保持兼容性
       get CLIENTS() {
-        return (window as any).V2BOARD_CLIENTS || {};
+        return (window as any).V2BOARD_CLIENTS || {}
       }
-    };
-
-    // 设置全局客户端配置变量
-    (window as any).V2BOARD_CLIENTS = clients;
-
-    // 应用配置到页面标题（只在首次加载时设置）
-    const siteTitle = getLogoConfig(config).text;
-    if (siteTitle && !document.title.includes(siteTitle)) {
-      document.title = siteTitle;
     }
 
-
+    // 应用配置到页面标题（只在首次加载时设置）
+    const siteTitle = getLogoConfig(config).text
+    if (siteTitle && !document.title.includes(siteTitle)) {
+      document.title = siteTitle
+    }
   } catch (error) {
     console.error('❌ 配置初始化失败:', error);
     

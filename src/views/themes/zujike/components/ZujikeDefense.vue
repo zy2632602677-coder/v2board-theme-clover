@@ -101,6 +101,9 @@ const handleStartUsing = () => {
 .zujike-defense {
   position: relative;
   z-index: 2;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
   background:
     radial-gradient(ellipse 60% 50% at 50% 25%, rgba(99, 102, 241, 0.08) 0%, rgba(6, 182, 212, 0.05) 45%, transparent 72%),
     #f6f8fc;
@@ -281,12 +284,35 @@ const handleStartUsing = () => {
 
 @media (max-width: 960px) {
   .security-pillars {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 460px;
   }
 
   .ui-h {
     font-size: 34px;
+  }
+}
+
+@media (max-width: 640px) {
+  .zujike-defense {
+    padding: 64px 16px 48px;
+  }
+
+  .ui-h {
+    font-size: clamp(26px, 7.5vw, 32px);
+  }
+
+  .note .lead {
+    font-size: 15px;
+  }
+
+  .note .sub {
+    font-size: 13.5px;
+  }
+
+  .cta-button {
+    width: 100%;
+    max-width: 340px;
   }
 }
 </style>

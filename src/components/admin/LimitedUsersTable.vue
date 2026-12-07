@@ -91,6 +91,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, h, computed } from 'vue'
+import { NDataTable } from 'naive-ui'
 import { useMessage } from '@/composables/useToast'
 import { RefreshOutline as RefreshIcon, CheckmarkCircleOutline as UserCheckIcon, CloseCircleOutline as UserXIcon } from '@vicons/ionicons5'
 import { autoSpeedlimitApi } from '@/api/admin'
