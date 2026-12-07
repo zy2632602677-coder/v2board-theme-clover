@@ -190,6 +190,9 @@
         </div>
       </Transition>
     </Teleport>
+
+    <!-- 移动端定制在线客服悬浮球（位于底部胶囊栏上方安全区） -->
+    <SupportLauncher is-mobile />
   </div>
 </template>
 
@@ -220,6 +223,7 @@ import CheckinButton from '@/components/CheckinButton.vue'
 import PromoNoticeCard from '@/components/PromoNoticeCard.vue'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
+import SupportLauncher from '@/components/SupportLauncher.vue'
 import { useGlobalI18n } from '@/i18n'
 
 const router = useRouter()
@@ -435,10 +439,10 @@ const handleNavClick = (key: string) => {
   flex-direction: column;
   height: 100dvh;
   height: 100vh;
-  background: #f5f8f7;
+  background: linear-gradient(180deg, #f3f5f9 0%, #f5f7fb 62%, #f7f8fc 100%);
   position: relative;
   overflow: hidden;
-  color: #111827;
+  color: #0f172a;
 }
 
 /* ==================== 顶部动态胶囊导航栏 ==================== */
@@ -660,7 +664,7 @@ const handleNavClick = (key: string) => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #298773;
+  background: #0369a1;
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.95);
 }
 
@@ -686,13 +690,13 @@ const handleNavClick = (key: string) => {
 }
 
 .mobile-checkin-wrapper :deep(.checkin-btn.checked) {
-  background: rgba(41, 135, 115, 0.13) !important;
-  color: #1f6b5b !important;
+  background: rgba(3, 105, 161, 0.12) !important;
+  color: #0369a1 !important;
   opacity: 1 !important;
 }
 
 .mobile-checkin-wrapper :deep(.checkin-btn.checked .checkin-icon) {
-  color: #1f6b5b !important;
+  color: #0369a1 !important;
 }
 
 .mobile-checkin-wrapper :deep(.checkin-tooltip) {
@@ -822,8 +826,8 @@ const handleNavClick = (key: string) => {
 }
 
 .nav-item.active .nav-icon-pill {
-  background: #e8f6f2;
-  color: #1f6b5b;
+  background: #e0f2fe;
+  color: #0369a1;
 }
 
 .nav-label {
@@ -834,7 +838,7 @@ const handleNavClick = (key: string) => {
 }
 
 .nav-item.active {
-  color: #1f6b5b;
+  color: #0369a1;
 }
 
 .nav-item.active .nav-label {
@@ -1271,8 +1275,8 @@ html.dark .mobile-notice-item-title {
 html.dark .mobile-notice-title-icon,
 html.dark .mobile-notice-count,
 html.dark .mobile-notice-item-tag {
-  background: rgba(67, 179, 156, 0.18);
-  color: #5eead4;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
 }
 
 html.dark .mobile-notice-close-btn {

@@ -12,6 +12,17 @@
 
         <!-- 加载完成后筛选栏与套餐列表同帧整体出现 -->
         <template v-else>
+          <!-- 顶部七号星球核心网络权益总览条 -->
+          <div class="plans-highlights-bar">
+            <div v-for="(item, idx) in planHighlights" :key="item.title" class="highlight-pill" :class="`is-tone-${idx + 1}`">
+              <span class="highlight-dot" aria-hidden="true"></span>
+              <div class="highlight-text">
+                <span class="highlight-title">{{ item.title }}</span>
+                <span class="highlight-desc">{{ item.desc }}</span>
+              </div>
+            </div>
+          </div>
+
           <!-- 套餐类型筛选 -->
           <div v-if="allPlans.length > 0" class="plan-type-filter">
             <div class="plan-type-tabs" role="tablist">
@@ -54,7 +65,18 @@
           <!-- 套餐列表 -->
           <div v-if="plans.length > 0" class="plans-grid" :class="plansGridClass">
           <div v-for="plan in plans" :key="plan.id" class="plan-card-wrapper">
-            <div class="plan-card">
+            <div class="plan-card" :class="{ 'is-featured': isHotPlan(plan) }">
+              <!-- 直观热销推荐横幅（七号星球·畅享版专属） -->
+              <div v-if="isHotPlan(plan)" class="plan-hot-banner">
+                <div class="plan-hot-banner-left">
+                  <svg class="plan-hot-flame" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M13.5 2.2c.3 2.5-.8 4.6-2.4 6.2-1.2 1.2-2.1 2.4-2.1 4.1 0 1.4.8 2.6 2 3.2-.4-.8-.3-1.8.3-2.5.7-.8 1.7-1.4 2.1-2.5.9 1 1.7 2.2 1.7 3.7 0 1.7-1.2 3.2-2.9 3.6 2.8-.1 5.3-2.3 5.3-5.6 0-3.7-2.2-7-4-10.2zM8.1 7.6C6.2 9.7 5 12.1 5 14.8 5 18.8 8.1 22 12 22c-1.8-.6-3.1-2.2-3.1-4.1 0-1.6.9-2.9 1.8-4-.9.2-1.8-.2-2.3-1-.5-.9-.6-2.4-.3-5.3z"/>
+                  </svg>
+                  <span class="plan-hot-title">{{ hotPlanCopy.bannerTitle }}</span>
+                </div>
+                <span class="plan-hot-tag">{{ hotPlanCopy.bannerTag }}</span>
+              </div>
+
               <!-- 套餐头部 -->
               <div class="plan-header">
                 <div class="plan-title-section">
@@ -147,6 +169,21 @@
           <!-- 空状态 -->
           <div v-else class="empty-state">
             <n-empty :description="tString('app.plans.empty')" />
+          </div>
+
+          <!-- 底部订阅保障与服务说明条 -->
+          <div v-if="plans.length > 0" class="plans-assurance-strip">
+            <div v-for="item in planAssurances" :key="item.title" class="assurance-item">
+              <span class="assurance-check" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+              <div class="assurance-copy">
+                <span class="assurance-title">{{ item.title }}</span>
+                <span class="assurance-desc">{{ item.desc }}</span>
+              </div>
+            </div>
           </div>
         </template>
       </div>
@@ -659,7 +696,56 @@ import { apiClient, type Plan } from '@/api/client'
 import QRCode from 'qrcode'
 import { isXboardBackend } from '@/utils/configLoader'
 
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
+
+// 顶部核心权益条与底部保障条多语言文案
+const planHighlights = computed(() => {
+  const map: Record<string, Array<{ title: string; desc: string }>> = {
+    'zh-CN': [
+      { title: 'CN2 GIA / CMIN2 / 9929', desc: '三网精品骨干直连' },
+      { title: '全球 7 大核心地区', desc: '港台日新美瑞菲全覆盖' },
+      { title: 'AI 与流媒体原生解锁', desc: 'ChatGPT · Claude · Netflix' },
+      { title: '全链路零日志加密', desc: 'VLESS / Trojan / Hysteria2' }
+    ],
+    'zh-TW': [
+      { title: 'CN2 GIA / CMIN2 / 9929', desc: '三網精品骨幹直連' },
+      { title: '全球 7 大核心地區', desc: '港台日新美瑞菲全覆蓋' },
+      { title: 'AI 與串流原生解鎖', desc: 'ChatGPT · Claude · Netflix' },
+      { title: '全鏈路零日誌加密', desc: 'VLESS / Trojan / Hysteria2' }
+    ],
+    'en-US': [
+      { title: 'CN2 GIA / CMIN2 / 9929', desc: 'Premium Direct Backbone' },
+      { title: '7 Core Global Regions', desc: 'HK · TW · JP · SG · US · CH · PH' },
+      { title: 'AI & Streaming Unlock', desc: 'ChatGPT · Claude · Netflix' },
+      { title: 'Zero-Log Encryption', desc: 'VLESS / Trojan / Hysteria2' }
+    ]
+  }
+  return map[currentLocale.value] || map['zh-CN']
+})
+
+const planAssurances = computed(() => {
+  const map: Record<string, Array<{ title: string; desc: string }>> = {
+    'zh-CN': [
+      { title: '支付即刻自动开通', desc: '无需人工等待，秒级下发订阅节点' },
+      { title: '全平台一键导入', desc: '支持 iOS / Android / macOS / Windows' },
+      { title: '随时升级或续费', desc: '灵活周期按需切换，账单透明清晰' },
+      { title: '在线客服实时支持', desc: '右下角随时呼出专属客服协助配置' }
+    ],
+    'zh-TW': [
+      { title: '支付即刻自動開通', desc: '無需人工等待，秒級下發訂閱節點' },
+      { title: '全平台一鍵匯入', desc: '支援 iOS / Android / macOS / Windows' },
+      { title: '隨時升級或續費', desc: '靈活週期按需切換，帳單透明清晰' },
+      { title: '線上客服即時支援', desc: '右下角隨時呼出專屬客服協助配置' }
+    ],
+    'en-US': [
+      { title: 'Instant Activation', desc: 'Automated node provisioning in seconds' },
+      { title: 'One-Click Client Sync', desc: 'iOS / Android / macOS / Windows' },
+      { title: 'Flexible Upgrades', desc: 'Switch billing cycles or plans anytime' },
+      { title: 'Live Support', desc: 'Reach support anytime at bottom-right' }
+    ]
+  }
+  return map[currentLocale.value] || map['zh-CN']
+})
 
 const router = useRouter()
 const message = useMessage()
@@ -1011,6 +1097,19 @@ const isCurrentPlan = (plan: Plan) => {
   const userPlanId = authStore.user?.plan_id
   return userPlanId === plan.id
 }
+
+// 判断套餐是否为热销主推（绑定七号星球·畅享版）
+const isHotPlan = (plan: Plan) => {
+  const normalized = (plan?.name || '').replace(/\s+/g, '')
+  return normalized.includes('畅享版') || normalized.includes('畅享')
+}
+
+const hotPlanCopy = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  return isEn
+    ? { bannerTitle: 'HOT · BEST VALUE', bannerTag: 'Most Popular' }
+    : { bannerTitle: '热销爆款 · 最多人选', bannerTag: '性价比首选' }
+})
 
 // 判断套餐是否已售罄（与V2Board原版逻辑一致）
 const isSoldOut = (plan: Plan) => {
@@ -2442,10 +2541,77 @@ const formatMoney = (amount?: number) => {
 
 .plan-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(41, 135, 115, 0.22);
+  border-color: rgba(13, 148, 136, 0.28);
   box-shadow:
     0 4px 12px rgba(15, 23, 42, 0.06),
-    0 12px 28px rgba(15, 23, 42, 0.06);
+    0 14px 32px rgba(13, 148, 136, 0.12);
+}
+
+.plan-card.is-featured {
+  border: 1.5px solid rgba(13, 148, 136, 0.45);
+  box-shadow:
+    0 18px 40px -14px rgba(13, 148, 136, 0.24),
+    0 0 0 1px rgba(16, 185, 129, 0.14);
+  transform: translateY(-4px);
+}
+
+.plan-card.is-featured:hover {
+  transform: translateY(-6px);
+  border-color: rgba(13, 148, 136, 0.65);
+  box-shadow:
+    0 22px 46px -14px rgba(13, 148, 136, 0.30),
+    0 0 0 1px rgba(16, 185, 129, 0.2);
+}
+
+.plan-hot-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 18px;
+  background: linear-gradient(90deg, #0f766e 0%, #0d9488 55%, #10b981 100%);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.plan-hot-banner-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.plan-hot-flame {
+  color: #fde047;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 3px rgba(250, 204, 21, 0.45));
+}
+
+.plan-hot-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plan-hot-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fffbeb;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.plan-card.is-featured .plan-header {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.07) 0%, rgba(255, 255, 255, 0) 100%);
+  padding-top: 20px;
 }
 
 /* 套餐头部区域 */
@@ -2474,12 +2640,12 @@ const formatMoney = (amount?: number) => {
   display: inline-flex;
   align-items: center;
   padding: 5px 10px;
-  background: #f0f7f5;
-  border: 1px solid rgba(41, 135, 115, 0.18);
-  border-radius: 8px;
-  color: #1f6b5b;
+  background: rgba(13, 148, 136, 0.10);
+  border: 1px solid rgba(13, 148, 136, 0.22);
+  border-radius: 999px;
+  color: #0f766e;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.2;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
@@ -2500,10 +2666,13 @@ const formatMoney = (amount?: number) => {
 }
 
 .price-value {
-  font-size: 32px;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.02em;
+  font-size: 34px;
+  font-weight: 750;
+  background: linear-gradient(135deg, #0f172a 0%, #0f766e 68%, #10b981 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: -0.03em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -2579,7 +2748,134 @@ const formatMoney = (amount?: number) => {
 }
 
 .plan-spec-value.is-accent {
-  color: #1f6b5b;
+  color: #0d9488;
+}
+
+/* ==================== 顶部七号星球核心网络权益条 & 底部保障条 ==================== */
+.plans-highlights-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.highlight-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 6px 20px -14px rgba(15, 23, 42, 0.12);
+}
+
+.highlight-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.highlight-pill.is-tone-1 .highlight-dot { background: #0284c7; box-shadow: 0 0 8px rgba(2, 132, 199, 0.45); }
+.highlight-pill.is-tone-2 .highlight-dot { background: #0d9488; box-shadow: 0 0 8px rgba(13, 148, 136, 0.45); }
+.highlight-pill.is-tone-3 .highlight-dot { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.45); }
+.highlight-pill.is-tone-4 .highlight-dot { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.45); }
+
+.highlight-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.highlight-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.highlight-desc {
+  font-size: 11.5px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plans-assurance-strip {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.assurance-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.assurance-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  background: rgba(13, 148, 136, 0.11);
+  color: #0d9488;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.assurance-check svg {
+  width: 13px;
+  height: 13px;
+}
+
+.assurance-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.assurance-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.assurance-desc {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+@media (max-width: 1080px) {
+  .plans-highlights-bar,
+  .plans-assurance-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .plans-highlights-bar,
+  .plans-assurance-strip {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .plans-assurance-strip {
+    padding: 14px 16px;
+  }
 }
 
 .indicator-dot {

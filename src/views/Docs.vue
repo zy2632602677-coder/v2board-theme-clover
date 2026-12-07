@@ -7,162 +7,257 @@
       </n-spin>
     </div>
 
-    <div v-else class="docs-layout">
-      <!-- 页面标题 -->
-      <div class="page-header">
-        <div class="header-content">
-          <div class="header-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14,2 14,8 20,8"/>
-              <line x1="16" y1="13" x2="8" y2="13"/>
-              <line x1="16" y1="17" x2="8" y2="17"/>
-              <polyline points="10,9 9,9 8,9"/>
+    <!-- 错误状态 -->
+    <div v-else-if="error && documents.length === 0" class="error-container">
+      <div class="error-icon" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <h3>{{ tString('app.common.loadFailed') }}</h3>
+      <p>{{ error }}</p>
+      <AppButton variant="primary" size="md" @click="loadDocuments">
+        {{ tString('app.common.reload') }}
+      </AppButton>
+    </div>
+
+    <!-- 空状态 -->
+    <div v-else-if="documents.length === 0" class="empty-container">
+      <div class="empty-icon" aria-hidden="true">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14,2 14,8 20,8"/>
+        </svg>
+      </div>
+      <h3>{{ tString('app.docs.empty') }}</h3>
+      <p>{{ tString('app.docs.emptyDesc') }}</p>
+    </div>
+
+    <!-- 双栏现代知识库工作台（桌面端左右直读，移动端平滑切换） -->
+    <div v-else class="docs-workspace" :class="{ 'is-mobile-reading': mobileReading }">
+      <!-- 左侧目录导览面板 -->
+      <aside class="docs-sidebar-panel">
+        <div class="sidebar-top">
+          <div class="sidebar-heading">
+            <span class="heading-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              </svg>
+            </span>
+            <div>
+              <h2 class="heading-title">{{ tString('app.docs.title') }}</h2>
+              <span class="heading-count">{{ filteredDocuments.length }} {{ docsCopy.articlesUnit }}</span>
+            </div>
+          </div>
+
+          <!-- 搜索框 -->
+          <div class="docs-search-wrap">
+            <svg class="docs-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
+            <input
+              v-model.trim="searchQuery"
+              type="text"
+              class="docs-search-input"
+              :placeholder="docsCopy.searchPlaceholder"
+            />
+            <button v-if="searchQuery" type="button" class="docs-search-clear" @click="searchQuery = ''">×</button>
           </div>
-          <div class="header-text">
-            <h1 class="page-title">{{ tString('app.docs.title') }}</h1>
-            <p class="page-subtitle">{{ tString('app.docs.subtitle') }}</p>
+
+          <!-- 分类胶囊 -->
+          <div v-if="categories.length > 1" class="category-chips">
+            <button
+              v-for="category in categories"
+              :key="category || '__all__'"
+              type="button"
+              class="category-chip"
+              :class="{ 'is-active': selectedCategory === category }"
+              @click="selectedCategory = category"
+            >
+              {{ category || tString('app.common.all') }}
+            </button>
           </div>
         </div>
-      </div>
 
-      <!-- 文档内容画布（桌面端自动延伸至页面底部，超出时内部平滑滚动） -->
-      <div class="docs-content">
-        <div class="docs-container">
-          <!-- 错误状态 -->
-          <div v-if="error" class="error-container">
-            <div class="error-icon">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                <line x1="12" y1="8" x2="12" y2="12"/>
-                <line x1="12" y1="16" x2="12.01" y2="16"/>
+        <!-- 文档目录列表 -->
+        <div class="docs-nav-list">
+          <div v-if="filteredDocuments.length === 0" class="nav-empty">
+            {{ docsCopy.noMatched }}
+          </div>
+          <button
+            v-for="doc in filteredDocuments"
+            :key="doc.id"
+            type="button"
+            class="doc-nav-item"
+            :class="{ 'is-active': activeDoc?.id === doc.id }"
+            @click="selectDocument(doc)"
+          >
+            <div class="doc-nav-top">
+              <span v-if="doc.category" class="doc-nav-cat">{{ doc.category }}</span>
+              <span class="doc-nav-date">{{ formatDate(doc.updated_at) }}</span>
+            </div>
+            <div class="doc-nav-title">{{ doc.title }}</div>
+          </button>
+        </div>
+      </aside>
+
+      <!-- 右侧沉浸式正文阅读面板 -->
+      <main class="docs-reader-panel">
+        <!-- 移动端返回目录吸顶条 -->
+        <div class="mobile-reader-bar">
+          <button type="button" class="mobile-back-btn" @click="mobileReading = false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            <span>{{ docsCopy.backToList }}</span>
+          </button>
+        </div>
+
+        <div v-if="articleLoading" class="reader-loading">
+          <n-spin size="medium">
+            <template #description>{{ tString('app.docs.loadingContent') }}</template>
+          </n-spin>
+        </div>
+
+        <div v-else-if="activeDoc" ref="readerScrollRef" class="reader-scroll-area">
+          <article class="reader-article">
+            <header class="article-header">
+              <div class="article-meta-row">
+                <span v-if="activeDoc.category" class="article-badge">{{ activeDoc.category }}</span>
+                <span class="article-meta-item">{{ tString('app.docs.updatedPrefix') }}{{ formatDate(activeDoc.updated_at) }}</span>
+                <span class="article-meta-sep">·</span>
+                <span class="article-meta-item">{{ estimatedReadTime }}</span>
+              </div>
+              <h1 class="article-title">{{ activeDoc.title }}</h1>
+            </header>
+
+            <div
+              v-if="renderedDocHtml"
+              ref="articleBodyRef"
+              class="article-body"
+              v-html="renderedDocHtml"
+            ></div>
+            <div v-else class="article-empty">
+              {{ tString('app.docs.emptyContent') }}
+            </div>
+
+            <!-- 底部上一篇/下一篇导航 + 客服求助 -->
+            <footer class="article-footer">
+              <div class="article-pager">
+                <button
+                  v-if="prevDoc"
+                  type="button"
+                  class="pager-btn is-prev"
+                  @click="selectDocument(prevDoc)"
+                >
+                  <span class="pager-dir">← {{ docsCopy.prev }}</span>
+                  <span class="pager-title">{{ prevDoc.title }}</span>
+                </button>
+                <div v-else></div>
+
+                <button
+                  v-if="nextDoc"
+                  type="button"
+                  class="pager-btn is-next"
+                  @click="selectDocument(nextDoc)"
+                >
+                  <span class="pager-dir">{{ docsCopy.next }} →</span>
+                  <span class="pager-title">{{ nextDoc.title }}</span>
+                </button>
+              </div>
+
+              <div v-if="crispAvailable" class="support-callout">
+                <div class="callout-copy">
+                  <strong>{{ docsCopy.needHelpTitle }}</strong>
+                  <span>{{ docsCopy.needHelpDesc }}</span>
+                </div>
+                <AppButton variant="soft" size="sm" @click="openCrispChat">
+                  {{ docsCopy.contactSupport }}
+                </AppButton>
+              </div>
+            </footer>
+          </article>
+        </div>
+
+        <div v-else class="reader-placeholder">
+          <div class="placeholder-card">
+            <div class="placeholder-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
               </svg>
             </div>
-            <h3>{{ tString('app.common.loadFailed') }}</h3>
-            <p>{{ error }}</p>
-            <AppButton variant="primary" size="md" @click="loadDocuments">
-              {{ tString('app.common.reload') }}
-            </AppButton>
-          </div>
-
-          <!-- 文档列表 -->
-          <template v-else-if="documents.length > 0">
-            <!-- 分类筛选（固定在画布顶部） -->
-            <div class="category-filter">
-              <button
-                v-for="category in categories"
-                :key="category"
-                class="category-btn"
-                :class="{ 'active': selectedCategory === category }"
-                @click="selectedCategory = category"
-              >
-                {{ category || tString('app.common.all') }}
-              </button>
-            </div>
-
-            <!-- 文档网格（内部滚动区） -->
-            <div class="docs-grid">
-              <div
-                v-for="doc in filteredDocuments"
-                :key="doc.id"
-                class="doc-card"
-                @click="selectDocument(doc)"
-              >
-                <div class="doc-card-header">
-                  <h4 class="doc-card-title">{{ doc.title }}</h4>
-                  <div class="doc-card-meta">
-                    <span class="doc-card-category" v-if="doc.category">{{ doc.category }}</span>
-                    <span class="doc-card-date">{{ formatDate(doc.updated_at) }}</span>
-                  </div>
-                </div>
-                <div class="doc-card-preview">
-                  {{ tString('app.docs.clickToView') }}
-                </div>
-                <div class="doc-card-action">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M9 18l6-6-6-6"/>
-                  </svg>
-                </div>
-              </div>
-            </div>
-          </template>
-
-          <!-- 空状态 -->
-          <div v-else class="empty-container">
-            <div class="empty-icon">
-              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <polyline points="14,2 14,8 20,8"/>
-              </svg>
-            </div>
-            <h3>{{ tString('app.docs.empty') }}</h3>
-            <p>{{ tString('app.docs.emptyDesc') }}</p>
+            <h3>{{ tString('app.docs.title') }}</h3>
+            <p>{{ tString('app.docs.clickToView') }}</p>
           </div>
         </div>
-
-        <!-- 文档模态框 -->
-        <div v-if="showModal" class="modal-backdrop" @click="closeModal">
-          <div class="modal-dialog" @click.stop>
-            <div class="modal-content">
-              <!-- 模态框头部 -->
-              <div class="modal-header">
-                <h4 class="modal-title">{{ modalDocument?.title }}</h4>
-              </div>
-
-              <!-- 模态框元信息 -->
-              <div class="modal-meta" v-if="modalDocument">
-                <span class="badge bg-primary" v-if="modalDocument.category">{{ modalDocument.category }}</span>
-                <small class="text-muted">{{ tString('app.docs.updatedPrefix') }}{{ formatDate(modalDocument.updated_at) }}</small>
-              </div>
-
-              <!-- 模态框主体 -->
-              <div class="modal-body">
-                <div v-if="modalLoading" class="text-center py-4">
-                  <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">{{ tString('app.common.loading') }}</span>
-                  </div>
-                  <p class="mt-2 text-muted">{{ tString('app.docs.loadingContent') }}</p>
-                </div>
-                <div v-else-if="modalDocument?.content" class="document-content" v-html="modalDocument.content"></div>
-                <div v-else class="text-center py-4">
-                  <p class="text-muted">{{ tString('app.docs.emptyContent') }}</p>
-                </div>
-              </div>
-
-              <!-- 模态框底部 -->
-              <div class="modal-footer">
-                <AppButton variant="secondary" size="md" @click="closeModal">{{ tString('app.common.close') }}</AppButton>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      </div>
+      </main>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { NSpin } from 'naive-ui'
 import { apiClient, type DocumentInfo } from '@/api/client'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
+import { isCrispEnabled, openCrispChat } from '@/utils/crisp'
+import { useMessage } from '@/composables/useToast'
+import { parseMarkdown } from '@/utils/markdown'
 
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
+const message = useMessage()
 
-// 响应式数据
 const loading = ref(true)
 const error = ref('')
 const documents = ref<DocumentInfo[]>([])
 const selectedCategory = ref('')
-const showModal = ref(false)
-const modalDocument = ref<DocumentInfo | null>(null)
-const modalLoading = ref(false)
+const searchQuery = ref('')
+const activeDoc = ref<DocumentInfo | null>(null)
+const articleLoading = ref(false)
+const mobileReading = ref(false)
+const readerScrollRef = ref<HTMLElement | null>(null)
+const articleBodyRef = ref<HTMLElement | null>(null)
+const crispAvailable = isCrispEnabled()
 
-// 计算属性
+const docsCopy = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  return isEn
+    ? {
+        articlesUnit: 'articles',
+        searchPlaceholder: 'Search guides...',
+        noMatched: 'No matching articles found',
+        backToList: 'All Guides',
+        prev: 'Previous',
+        next: 'Next',
+        minRead: 'min read',
+        needHelpTitle: 'Still have questions?',
+        needHelpDesc: 'Our online support team is ready to assist with client setup.',
+        contactSupport: 'Live Support',
+        copied: 'Copied to clipboard'
+      }
+    : {
+        articlesUnit: '篇教程',
+        searchPlaceholder: '搜索客户端或使用教程...',
+        noMatched: '未找到匹配的教程文档',
+        backToList: '返回文档目录',
+        prev: '上一篇',
+        next: '下一篇',
+        minRead: '分钟阅读',
+        needHelpTitle: '配置过程中遇到疑问？',
+        needHelpDesc: '在线客服可为您提供各平台客户端导入与连接排查支持。',
+        contactSupport: '联系在线客服',
+        copied: '已复制到剪贴板'
+      }
+})
+
 const categories = computed(() => {
-  const cats = [''] // 空字符串表示"全部"
+  const cats = ['']
   documents.value.forEach(doc => {
     if (doc.category && !cats.includes(doc.category)) {
       cats.push(doc.category)
@@ -172,28 +267,147 @@ const categories = computed(() => {
 })
 
 const filteredDocuments = computed(() => {
-  if (!selectedCategory.value) {
-    return documents.value
-  }
-  return documents.value.filter(doc => doc.category === selectedCategory.value)
+  return documents.value.filter(doc => {
+    if (selectedCategory.value && doc.category !== selectedCategory.value) return false
+    if (searchQuery.value) {
+      const q = searchQuery.value.toLowerCase()
+      const hitTitle = doc.title?.toLowerCase().includes(q)
+      const hitCat = doc.category?.toLowerCase().includes(q)
+      if (!hitTitle && !hitCat) return false
+    }
+    return true
+  })
 })
 
-// 方法
+const currentIndex = computed(() => {
+  if (!activeDoc.value) return -1
+  return filteredDocuments.value.findIndex(d => d.id === activeDoc.value?.id)
+})
+
+const prevDoc = computed(() =>
+  currentIndex.value > 0 ? filteredDocuments.value[currentIndex.value - 1] : null
+)
+
+const nextDoc = computed(() =>
+  currentIndex.value >= 0 && currentIndex.value < filteredDocuments.value.length - 1
+    ? filteredDocuments.value[currentIndex.value + 1]
+    : null
+)
+
+const estimatedReadTime = computed(() => {
+  const text = (activeDoc.value?.content || '').replace(/<[^>]+>/g, '')
+  const minutes = Math.max(1, Math.ceil(text.length / 450))
+  return `${minutes} ${docsCopy.value.minRead}`
+})
+
+// 解析并规范化文档内容（兼容 Markdown、HTML 及混合格式，自动修复相对路径图片与防盗链）
+const renderedDocHtml = computed(() => {
+  const raw = activeDoc.value?.content
+  if (!raw || typeof raw !== 'string') return ''
+
+  let content = raw.trim()
+  // 如果被转义为 HTML 实体，先还原
+  if (typeof document !== 'undefined' && /^&lt;[a-z!/]/i.test(content)) {
+    const ta = document.createElement('textarea')
+    ta.innerHTML = content
+    content = ta.value.trim()
+  }
+
+  // 判断是否为完整 HTML 文档/块，若是纯 Markdown 或含 Markdown 语法则转 HTML
+  const looksLikePureHtml = /^<(div|p|h[1-6]|ul|ol|table|section|article|blockquote)\b/i.test(content)
+  let html = looksLikePureHtml
+    ? content
+    : parseMarkdown(content, { breaks: true, gfm: true })
+
+  // 规范化图片地址（若为 /storage/ 等相对路径，拼接配置的后端域名）并添加 no-referrer 防止图床防盗链裂图
+  if (typeof document !== 'undefined') {
+    const backendBase = String((window as any).V2BOARD_CONFIG?.DEFAULT_API_URL || '').replace(/\/+$/, '')
+    const tpl = document.createElement('template')
+    tpl.innerHTML = html
+    tpl.content.querySelectorAll('img').forEach(img => {
+      const src = (img.getAttribute('src') || '').trim()
+      if (src.startsWith('/') && !src.startsWith('//') && backendBase) {
+        img.setAttribute('src', `${backendBase}${src}`)
+      }
+      if (!img.getAttribute('referrerpolicy')) {
+        img.setAttribute('referrerpolicy', 'no-referrer')
+      }
+      if (!img.getAttribute('loading')) {
+        img.setAttribute('loading', 'lazy')
+      }
+    })
+    tpl.content.querySelectorAll('a[href]').forEach(a => {
+      a.setAttribute('target', '_blank')
+      a.setAttribute('rel', 'noopener noreferrer')
+    })
+    html = tpl.innerHTML
+  }
+
+  return html
+})
+
+const decorateCodeBlocks = () => {
+  nextTick(() => {
+    const body = articleBodyRef.value
+    if (!body) return
+    const pres = body.querySelectorAll('pre')
+    pres.forEach(pre => {
+      if (pre.querySelector('.doc-copy-code-btn')) return
+      pre.style.position = 'relative'
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'doc-copy-code-btn'
+      btn.textContent = 'Copy'
+      btn.addEventListener('click', () => {
+        const codeText = pre.querySelector('code')?.textContent || pre.textContent || ''
+        navigator.clipboard?.writeText(codeText.trim()).then(() => {
+          btn.textContent = 'Copied'
+          message.success(docsCopy.value.copied)
+          setTimeout(() => {
+            btn.textContent = 'Copy'
+          }, 1600)
+        })
+      })
+      pre.appendChild(btn)
+    })
+  })
+}
+
+const selectDocument = async (doc: DocumentInfo, openMobile = true) => {
+  if (openMobile) {
+    mobileReading.value = true
+  }
+  activeDoc.value = doc
+  readerScrollRef.value?.scrollTo({ top: 0, behavior: 'smooth' })
+
+  if (!doc.content) {
+    try {
+      articleLoading.value = true
+      const fullDoc = await apiClient.getDocumentById(doc.id)
+      activeDoc.value = fullDoc
+      const idx = documents.value.findIndex(d => d.id === doc.id)
+      if (idx >= 0) {
+        documents.value[idx] = { ...documents.value[idx], ...fullDoc }
+      }
+    } catch (err: any) {
+      message.error(err.message || '获取文档详情失败')
+    } finally {
+      articleLoading.value = false
+    }
+  }
+  decorateCodeBlocks()
+}
+
 const loadDocuments = async () => {
   try {
     loading.value = true
     error.value = ''
     documents.value = await apiClient.getDocuments()
-
-    // 按排序字段和更新时间排序
     documents.value.sort((a, b) => {
-      if (a.sort !== b.sort) {
-        return a.sort - b.sort
-      }
+      if (a.sort !== b.sort) return a.sort - b.sort
       return b.updated_at - a.updated_at
     })
-
-    // 不再默认选择文档，让用户主动点击
+    // 进入文档页面默认不主动展开文章，等待用户点击目录选择
   } catch (err: any) {
     error.value = err.message || '加载文档失败'
   } finally {
@@ -201,966 +415,707 @@ const loadDocuments = async () => {
   }
 }
 
-const selectDocument = async (doc: DocumentInfo) => {
-  try {
-    showModal.value = true
-    modalDocument.value = doc
-
-    // 如果文档没有内容，则从API获取详情
-    if (!doc.content) {
-      modalLoading.value = true
-      const fullDoc = await apiClient.getDocumentById(doc.id)
-      modalDocument.value = fullDoc
-    }
-  } catch (err: any) {
-    error.value = err.message || '获取文档详情失败'
-  } finally {
-    modalLoading.value = false
-  }
-}
-
-const closeModal = () => {
-  showModal.value = false
-  modalDocument.value = null
-  modalLoading.value = false
-}
-
 const formatDate = (timestamp: number) => {
+  if (!timestamp) return ''
   return new Date(timestamp * 1000).toLocaleDateString('zh-CN')
 }
 
+watch(() => activeDoc.value?.content, () => {
+  decorateCodeBlocks()
+})
 
-// 生命周期
 onMounted(() => {
   loadDocuments()
 })
-
-
 </script>
 
 <style scoped>
-
-
 .docs-page {
   width: 100%;
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: transparent;
-  padding: 0;
 }
 
-/* 桌面端锁定可视区域全高，兼容 sidebar 与 top 两种布局且避免外层双滚动条 */
-.docs-layout {
-  width: 100%;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  height: calc(100vh - var(--header-height, 76px) - 64px);
-  min-height: 460px;
-}
-
-.docs-content {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* 加载状态：严格在内容区水平垂直居中 */
-.loading-container {
-  flex: 1;
-  width: 100%;
-  min-height: 280px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  text-align: center;
-}
-
-.loading-spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #f0f0f0;
-  border-top: 4px solid #66c9b3;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin: 0 auto 20px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-/* 错误状态 */
-.error-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 32px;
-  text-align: center;
-}
-
-.error-icon {
-  color: #ff6b6b;
-  margin-bottom: 20px;
-}
-
-.error-container h3 {
-  margin: 0 0 12px 0;
-  font-size: 20px;
-  color: #1d1d1f;
-}
-
-.error-container p {
-  margin: 0 0 24px 0;
-  color: #666;
-}
-
-/* 加载状态 */
-.loading-state,
-.loading-content {
-  padding: 80px 40px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.loading-spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #f3f3f3;
-  border-top: 3px solid #66c9b3;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 20px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.loading-state p,
-.loading-content p {
-  margin: 0;
-  font-size: 16px;
-  color: #666;
-}
-
-/* 空状态 */
+.loading-container,
+.error-container,
 .empty-container {
   flex: 1;
+  min-height: 360px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 60px 32px;
   text-align: center;
+  padding: 40px 24px;
+  color: #64748b;
 }
 
-.empty-icon {
-  color: #ccc;
-  margin-bottom: 20px;
-}
-
+.error-icon { color: #ef4444; margin-bottom: 14px; }
+.empty-icon { color: #94a3b8; margin-bottom: 14px; }
+.error-container h3,
 .empty-container h3 {
-  margin: 0 0 12px 0;
-  font-size: 20px;
-  color: #1d1d1f;
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 650;
+  color: #0f172a;
 }
-
+.error-container p,
 .empty-container p {
-  margin: 0;
-  color: #666;
+  margin: 0 0 18px;
+  font-size: 14px;
 }
 
-/* 文档主画布容器：撑满剩余可视高度到底部 */
-.docs-container {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
+/* ==================== 现代双栏知识库工作台 ==================== */
+.docs-workspace {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 20px;
+  height: calc(100vh - var(--header-height, 76px) - 56px);
+  min-height: 520px;
+}
+
+/* 左侧目录面板 */
+.docs-sidebar-panel {
   display: flex;
   flex-direction: column;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: 16px;
-  box-shadow:
-    0 1px 3px rgba(15, 23, 42, 0.04),
-    0 6px 18px rgba(15, 23, 42, 0.04);
+  border-radius: 20px;
   overflow: hidden;
+  box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.12);
 }
 
-/* 分类筛选：固定在文档画布顶部 */
-.category-filter {
-  flex-shrink: 0;
-  padding: 20px 28px;
-  border-bottom: 1px solid #f0f4f2;
+.sidebar-top {
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebar-heading {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
 }
 
-.category-btn {
-  padding: 7px 16px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #4b5563;
-  border-radius: 999px;
-  font-size: 13.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.category-btn:hover {
-  border-color: #298773;
-  color: #1f6b5b;
-  background: #f4faf8;
-}
-
-.category-btn.active {
-  background: linear-gradient(135deg, #298773 0%, #3aa18b 100%);
-  border-color: #298773;
-  color: #ffffff;
-  box-shadow: 0 3px 10px rgba(41, 135, 115, 0.22);
-}
-
-/* 文档网格：超出画布高度时在内部使用柔和滑块滚动 */
-.docs-grid {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 26px 28px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
-  align-content: start;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(41, 135, 115, 0.28) transparent;
-}
-
-.docs-grid::-webkit-scrollbar {
-  width: 6px;
-}
-
-.docs-grid::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.docs-grid::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.14);
-  border-radius: 999px;
-}
-
-.docs-grid::-webkit-scrollbar-thumb:hover {
-  background: rgba(41, 135, 115, 0.42);
-}
-
-/* 文档卡片 */
-.doc-card {
-  background: white;
-  border: 1px solid #f0f0f0;
-  border-radius: 12px;
-  padding: 24px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  overflow: hidden;
-}
-
-.doc-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-  border-color: #66c9b3;
-}
-
-.doc-card-header {
-  margin-bottom: 16px;
-}
-
-.doc-card-title {
-  margin: 0 0 12px 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #1d1d1f;
-  line-height: 1.4;
-}
-
-.doc-card-meta {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.doc-card-category {
-  background: linear-gradient(135deg, #66c9b3 0%, #84d2c1 100%);
-  color: white;
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.doc-card-date {
-  color: #666;
-  font-size: 14px;
-}
-
-.doc-card-preview {
-  color: #666;
-  font-size: 14px;
-  margin-bottom: 16px;
-  padding: 12px;
-  background: #f8f9fa;
-  border-radius: 8px;
-  text-align: center;
-}
-
-.doc-card-action {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  color: #ccc;
-  transition: all 0.2s;
-}
-
-.doc-card:hover .doc-card-action {
-  color: #66c9b3;
-  transform: translateX(4px);
-}
-
-
-
-.doc-title {
-  margin: 0 0 8px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #1d1d1f;
-  line-height: 1.4;
-}
-
-.doc-meta {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.doc-category {
-  background: #66c9b3;
-  color: white;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.doc-date {
-  font-size: 12px;
-  color: #8e8e93;
-}
-
-.doc-preview {
-  font-size: 14px;
-  color: #666;
-  line-height: 1.5;
-}
-
-/* 文档详情 */
-.document-detail {
-  flex: 1;
-  padding: 32px;
-  overflow-y: auto;
-}
-
-.detail-header {
-  margin-bottom: 32px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.detail-title {
-  margin: 0 0 12px 0;
-  font-size: 28px;
-  font-weight: 700;
-  color: #1d1d1f;
-}
-
-.detail-meta {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-}
-
-.detail-category {
-  background: #66c9b3;
-  color: white;
-  padding: 4px 12px;
-  border-radius: 16px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.detail-date {
-  font-size: 14px;
-  color: #8e8e93;
-}
-
-.detail-content {
-  font-size: 16px;
-  line-height: 1.8;
-  color: #333;
-}
-
-/* 文档内容样式 */
-.detail-content h1,
-.detail-content h2,
-.detail-content h3,
-.detail-content h4,
-.detail-content h5,
-.detail-content h6 {
-  margin: 32px 0 16px 0;
-  color: #1d1d1f;
-  font-weight: 600;
-}
-
-.detail-content h1 { font-size: 24px; }
-.detail-content h2 { font-size: 22px; }
-.detail-content h3 { font-size: 20px; }
-.detail-content h4 { font-size: 18px; }
-
-.detail-content p {
-  margin: 16px 0;
-}
-
-.detail-content ul,
-.detail-content ol {
-  margin: 16px 0;
-  padding-left: 24px;
-}
-
-.detail-content li {
-  margin: 8px 0;
-}
-
-.detail-content code {
-  background: #f5f5f5;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 14px;
-}
-
-.detail-content pre {
-  background: #f5f5f5;
-  padding: 16px;
-  border-radius: 8px;
-  overflow-x: auto;
-  margin: 16px 0;
-}
-
-.detail-content blockquote {
-  border-left: 4px solid #66c9b3;
-  padding-left: 16px;
-  margin: 16px 0;
-  color: #666;
-  font-style: italic;
-}
-
-.detail-content img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 8px;
-  margin: 16px 0;
-}
-
-.detail-content table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 16px 0;
-}
-
-.detail-content th,
-.detail-content td {
-  border: 1px solid #e0e0e0;
-  padding: 12px;
-  text-align: left;
-}
-
-.detail-content th {
-  background: #f8f9fa;
-  font-weight: 600;
-}
-
-/* 页面标题 */
-.page-header {
-  flex-shrink: 0;
-  background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: 16px;
-  padding: 22px 28px;
-  margin-bottom: 0;
-  box-shadow:
-    0 1px 3px rgba(15, 23, 42, 0.04),
-    0 6px 18px rgba(15, 23, 42, 0.04);
-}
-
-.header-content {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.header-icon {
-  width: 54px;
-  height: 54px;
-  background: linear-gradient(135deg, #298773 0%, #43b39c 100%);
-  border-radius: 14px;
-  display: flex;
+.heading-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(2, 132, 199, 0.10);
+  color: #0369a1;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: white;
   flex-shrink: 0;
-  box-shadow: 0 6px 16px rgba(41, 135, 115, 0.22);
 }
 
-.header-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.page-title {
-  margin: 0 0 4px 0;
-  font-size: 24px;
+.heading-title {
+  margin: 0;
+  font-size: 15.5px;
   font-weight: 700;
-  color: #111827;
+  color: #0f172a;
   line-height: 1.25;
 }
 
-.page-subtitle {
-  margin: 0;
-  font-size: 14px;
-  color: #6b7280;
-  font-weight: 400;
+.heading-count {
+  font-size: 11.5px;
+  color: #64748b;
 }
 
-
-
-/* 桌面通用模态框样式 */
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: 1050;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.modal-dialog {
-  position: relative;
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.modal-content {
+.docs-search-wrap {
   position: relative;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+}
+
+.docs-search-ico {
+  position: absolute;
+  left: 11px;
+  width: 14px;
+  height: 14px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.docs-search-input {
   width: 100%;
-  background-color: #fff;
-  background-clip: padding-box;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  border-radius: 0.5rem;
-  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-  max-height: 90vh;
-  overflow: hidden;
+  height: 36px;
+  padding: 0 28px 0 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: #f5f7fb;
+  color: #0f172a;
+  font-size: 13px;
+  outline: none;
+  transition: all 0.2s ease;
 }
 
-.modal-header {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid #dee2e6;
-  border-top-left-radius: calc(0.5rem - 1px);
-  border-top-right-radius: calc(0.5rem - 1px);
+.docs-search-input:focus {
+  background: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
 }
 
-.modal-title {
-  margin: 0;
-  line-height: 1.5;
-  font-size: 1.25rem;
-  font-weight: 500;
-  color: #212529;
+.docs-search-clear {
+  position: absolute;
+  right: 8px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 16px;
+  cursor: pointer;
 }
 
-
-
-.modal-meta {
-  padding: 0.75rem 1.5rem;
-  background-color: #f8f9fa;
-  border-bottom: 1px solid #dee2e6;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.35em 0.65em;
-  font-size: 0.75em;
-  font-weight: 700;
-  line-height: 1;
-  color: #fff;
-  text-align: center;
-  white-space: nowrap;
-  vertical-align: baseline;
-  border-radius: 0.375rem;
-}
-
-.bg-primary {
-  background-color: #66c9b3 !important;
-}
-
-.text-muted {
-  color: #6c757d !important;
-}
-
-.modal-body {
-  position: relative;
-  flex: 1 1 auto;
-  padding: 1.5rem;
-  overflow-y: auto;
-}
-
-.modal-footer {
+.category-chips {
   display: flex;
   flex-wrap: wrap;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 0.75rem 1.5rem;
-  border-top: 1px solid #dee2e6;
-  border-bottom-right-radius: calc(0.5rem - 1px);
-  border-bottom-left-radius: calc(0.5rem - 1px);
+  gap: 6px;
 }
 
-
-
-.spinner-border {
-  display: inline-block;
-  width: 2rem;
-  height: 2rem;
-  vertical-align: -0.125em;
-  border: 0.25em solid currentcolor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spinner-border 0.75s linear infinite;
+.category-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
 }
 
-.text-primary {
-  color: #66c9b3 !important;
+.category-chip:hover {
+  border-color: rgba(3, 105, 161, 0.28);
+  color: #0369a1;
 }
 
-.text-center {
-  text-align: center !important;
-}
-
-.py-4 {
-  padding-top: 1.5rem !important;
-  padding-bottom: 1.5rem !important;
-}
-
-.mt-2 {
-  margin-top: 0.5rem !important;
-}
-
-.visually-hidden {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0, 0, 0, 0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
-}
-
-@keyframes spinner-border {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* 文档内容样式 */
-.document-content {
-  line-height: 1.8;
-  color: #333;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-}
-
-.document-content h1,
-.document-content h2,
-.document-content h3,
-.document-content h4,
-.document-content h5,
-.document-content h6 {
-  margin-top: 1.5rem;
-  margin-bottom: 1rem;
-  font-weight: 600;
-  color: #212529;
-  line-height: 1.4;
-}
-
-.document-content h1 {
-  font-size: 2rem;
-}
-
-.document-content h2 {
-  font-size: 1.75rem;
-}
-
-.document-content h3 {
-  font-size: 1.5rem;
-}
-
-.document-content p {
-  margin-bottom: 1rem;
-  line-height: 1.8;
-}
-
-.document-content br {
-  line-height: 1.8;
-}
-
-.document-content div {
-  margin-bottom: 0.5rem;
-}
-
-/* 处理换行和空白 */
-.document-content {
-  white-space: pre-wrap;
-}
-
-.document-content img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 0.375rem;
-  margin: 1rem 0;
-}
-
-.document-content pre {
-  background-color: #f8f9fa;
-  border: 1px solid #e9ecef;
-  border-radius: 0.375rem;
-  padding: 1rem;
-  overflow-x: auto;
-  margin: 1rem 0;
-}
-
-.document-content code {
-  background-color: #f8f9fa;
-  color: #e83e8c;
-  padding: 0.2rem 0.4rem;
-  border-radius: 0.25rem;
-  font-size: 0.875em;
-}
-
-.document-content blockquote {
-  margin: 1rem 0;
-  padding: 0.5rem 1rem;
-  border-left: 0.25rem solid #66c9b3;
-  background-color: #f8f9fa;
-}
-
-.document-content ul,
-.document-content ol {
-  margin-bottom: 1rem;
-  padding-left: 2rem;
-}
-
-.document-content li {
-  margin-bottom: 0.25rem;
-}
-
-.document-content table {
-  width: 100%;
-  margin-bottom: 1rem;
-  border-collapse: collapse;
-}
-
-.document-content th,
-.document-content td {
-  padding: 0.75rem;
-  border: 1px solid #dee2e6;
-  text-align: left;
-}
-
-.document-content th {
-  background-color: #f8f9fa;
-  font-weight: 600;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .docs-page {
-    padding: 0;
-  }
-
-  .docs-layout {
-    height: auto;
-    min-height: auto;
-    gap: 14px;
-  }
-
-  .docs-grid {
-    overflow-y: visible;
-    padding: 18px;
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .category-filter {
-    padding: 14px 16px;
-  }
-
-  .page-header {
-    padding: 18px;
-  }
-
-  .header-content {
-    flex-direction: row;
-    text-align: left;
-    gap: 14px;
-  }
-
-  .page-title {
-    font-size: 20px;
-  }
-
-  .docs-section {
-    padding: 24px;
-  }
-
-  .section-header {
-    flex-direction: column;
-    text-align: center;
-    gap: 12px;
-  }
-
-  .step-item {
-    flex-direction: column;
-    text-align: center;
-    gap: 16px;
-  }
-
-  .client-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .support-grid {
-    grid-template-columns: 1fr;
-  }
-
-  /* 移动端模态框 */
-  .modal-backdrop {
-    padding: 0.5rem;
-  }
-
-  .modal-dialog {
-    max-width: 100%;
-    margin: 0;
-  }
-
-  .modal-content {
-    max-height: 95vh;
-  }
-
-  .modal-header {
-    padding: 1rem;
-  }
-
-  .modal-title {
-    font-size: 1.1rem;
-  }
-
-  .modal-meta {
-    padding: 0.75rem 1rem;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-  }
-
-  .modal-body {
-    padding: 1rem;
-  }
-
-  .modal-footer {
-    padding: 0.75rem 1rem;
-  }
-}
-
-/* 深色模式补充适配 */
-:global(html.dark) .docs-layout .page-header {
-  background: linear-gradient(145deg, rgba(19, 28, 38, 0.94) 0%, rgba(15, 23, 33, 0.92) 100%);
-  border-color: rgba(148, 163, 184, 0.14);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
-}
-
-:global(html.dark) .docs-layout .page-title {
-  color: #f1f5f9;
-}
-
-:global(html.dark) .docs-layout .page-subtitle {
-  color: #94a3b8;
-}
-
-:global(html.dark) .docs-layout .category-filter {
-  border-bottom-color: rgba(148, 163, 184, 0.12);
-}
-
-:global(html.dark) .docs-layout .category-btn {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(148, 163, 184, 0.18);
-  color: #cbd5e1;
-}
-
-:global(html.dark) .docs-layout .category-btn:hover {
-  border-color: rgba(102, 201, 179, 0.5);
-  color: #8be0cc;
-  background: rgba(41, 135, 115, 0.14);
-}
-
-:global(html.dark) .docs-layout .category-btn.active {
-  background: linear-gradient(135deg, #298773 0%, #3aa18b 100%);
-  border-color: #298773;
+.category-chip.is-active {
+  background: #0f172a;
+  border-color: #0f172a;
   color: #ffffff;
 }
 
-:global(html.dark) .docs-layout .docs-grid::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.24);
+.docs-nav-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-:global(html.dark) .docs-layout .docs-grid::-webkit-scrollbar-thumb:hover {
-  background: rgba(102, 201, 179, 0.48);
+.nav-empty {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.doc-nav-item {
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.doc-nav-item:hover {
+  background: #f4f7fb;
+}
+
+.doc-nav-item.is-active {
+  background: rgba(14, 165, 233, 0.08);
+  border-color: rgba(2, 132, 199, 0.20);
+}
+
+.doc-nav-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.doc-nav-cat {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.10);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.doc-nav-date {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.doc-nav-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+.doc-nav-item.is-active .doc-nav-title {
+  color: #0369a1;
+}
+
+/* 右侧阅读面板 */
+.docs-reader-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.12);
+}
+
+.mobile-reader-bar {
+  display: none;
+}
+
+.reader-loading,
+.reader-placeholder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  padding: 40px;
+}
+
+.placeholder-card {
+  text-align: center;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.placeholder-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: rgba(2, 132, 199, 0.08);
+  color: #0369a1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.placeholder-card h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.placeholder-card p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.reader-scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 40px 44px;
+}
+
+.reader-article {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.article-header {
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.article-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.article-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.10);
+  color: #0369a1;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.article-meta-item,
+.article-meta-sep {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.article-title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.3;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+/* 正文排版 */
+.article-body {
+  font-size: 15px;
+  line-height: 1.78;
+  color: #334155;
+  word-break: break-word;
+}
+
+.article-body :deep(h1),
+.article-body :deep(h2),
+.article-body :deep(h3),
+.article-body :deep(h4) {
+  color: #0f172a;
+  font-weight: 700;
+  margin: 1.4em 0 0.6em;
+  line-height: 1.35;
+}
+
+.article-body :deep(h2) {
+  font-size: 19px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.article-body :deep(h3) {
+  font-size: 16.5px;
+}
+
+.article-body :deep(p) {
+  margin: 0 0 1em;
+}
+
+.article-body :deep(ul),
+.article-body :deep(ol) {
+  margin: 0.5em 0 1em;
+  padding-left: 1.5em;
+}
+
+.article-body :deep(li) {
+  margin: 0.35em 0;
+}
+
+.article-body :deep(a) {
+  color: #0284c7;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.article-body :deep(img) {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  margin: 12px 0;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.article-body :deep(blockquote) {
+  margin: 1em 0;
+  padding: 12px 16px;
+  border-left: 3px solid #0284c7;
+  background: rgba(14, 165, 233, 0.06);
+  border-radius: 0 12px 12px 0;
+  color: #334155;
+}
+
+.article-body :deep(pre) {
+  position: relative;
+  margin: 1em 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #0f172a;
+  color: #e2e8f0;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.article-body :deep(.doc-copy-code-btn) {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.10);
+  color: #e2e8f0;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.article-body :deep(.doc-copy-code-btn:hover) {
+  background: rgba(255, 255, 255, 0.20);
+}
+
+.article-body :deep(code) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #0369a1;
+}
+
+.article-body :deep(pre code) {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.article-body :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.article-body :deep(th),
+.article-body :deep(td) {
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  text-align: left;
+  font-size: 13.5px;
+}
+
+.article-body :deep(th) {
+  background: #f8fafc;
+  font-weight: 650;
+}
+
+/* 底部翻页与客服入口 */
+.article-footer {
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(15, 23, 42, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.article-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pager-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.pager-btn.is-next {
+  text-align: right;
+}
+
+.pager-btn:hover {
+  background: #ffffff;
+  border-color: rgba(3, 105, 161, 0.28);
+}
+
+.pager-dir {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0369a1;
+}
+
+.pager-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.support-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(240, 249, 255, 0.9) 0%, rgba(240, 253, 250, 0.9) 100%);
+  border: 1px solid rgba(14, 165, 233, 0.18);
+}
+
+.callout-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.callout-copy strong {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.callout-copy span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* ==================== 平板与移动端单栏平滑切换 ==================== */
+@media (max-width: 960px) {
+  .docs-workspace {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 0;
+  }
+
+  .docs-reader-panel {
+    display: none;
+  }
+
+  .docs-workspace.is-mobile-reading .docs-sidebar-panel {
+    display: none;
+  }
+
+  .docs-workspace.is-mobile-reading .docs-reader-panel {
+    display: flex;
+  }
+
+  .mobile-reader-bar {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    background: #f8fafc;
+  }
+
+  .mobile-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: none;
+    background: transparent;
+    color: #0369a1;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+
+  .reader-scroll-area {
+    padding: 20px 18px 28px;
+  }
+
+  .article-title {
+    font-size: 21px;
+  }
+
+  .article-pager {
+    grid-template-columns: 1fr;
+  }
+
+  .support-callout {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ==================== 深色模式适配 ==================== */
+:global(html.dark) .docs-sidebar-panel,
+:global(html.dark) .docs-reader-panel {
+  background: rgba(17, 26, 39, 0.92);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .sidebar-top,
+:global(html.dark) .article-header,
+:global(html.dark) .article-footer,
+:global(html.dark) .mobile-reader-bar {
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+:global(html.dark) .mobile-reader-bar {
+  background: #0f172a;
+}
+
+:global(html.dark) .heading-title,
+:global(html.dark) .article-title,
+:global(html.dark) .doc-nav-title,
+:global(html.dark) .pager-title,
+:global(html.dark) .callout-copy strong,
+:global(html.dark) .article-body :deep(h1),
+:global(html.dark) .article-body :deep(h2),
+:global(html.dark) .article-body :deep(h3),
+:global(html.dark) .article-body :deep(h4) {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .docs-search-input,
+:global(html.dark) .category-chip,
+:global(html.dark) .pager-btn {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+:global(html.dark) .category-chip.is-active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+:global(html.dark) .doc-nav-item:hover {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+:global(html.dark) .doc-nav-item.is-active {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+:global(html.dark) .doc-nav-item.is-active .doc-nav-title,
+:global(html.dark) .pager-dir,
+:global(html.dark) .mobile-back-btn {
+  color: #38bdf8;
+}
+
+:global(html.dark) .article-body {
+  color: #cbd5e1;
+}
+
+:global(html.dark) .article-body :deep(code) {
+  background: rgba(148, 163, 184, 0.14);
+  color: #7dd3fc;
+}
+
+:global(html.dark) .support-callout {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.12) 0%, rgba(13, 148, 136, 0.10) 100%);
+  border-color: rgba(56, 189, 248, 0.20);
 }
 </style>

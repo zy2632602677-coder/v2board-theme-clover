@@ -47,16 +47,16 @@ const naiveThemeOverrides = computed<GlobalThemeOverrides>(() => {
   if (isDark.value) {
     return {
       common: {
-        primaryColor: '#66c9b3',
-        primaryColorHover: '#7ad3bf',
-        primaryColorPressed: '#43b39c',
-        primaryColorSuppl: '#66c9b3',
-        bodyColor: '#0b1117',
-        cardColor: '#131c26',
-        modalColor: '#131c26',
-        popoverColor: '#182432',
-        tableColor: '#131c26',
-        inputColor: '#0f1720',
+        primaryColor: '#38bdf8',
+        primaryColorHover: '#7dd3fc',
+        primaryColorPressed: '#0284c7',
+        primaryColorSuppl: '#0ea5e9',
+        bodyColor: '#0b111a',
+        cardColor: '#111a27',
+        modalColor: '#111a27',
+        popoverColor: '#162233',
+        tableColor: '#111a27',
+        inputColor: '#0f172a',
         borderColor: 'rgba(148, 163, 184, 0.18)',
         textColorBase: '#f1f5f9',
         textColor1: '#f1f5f9',
@@ -67,10 +67,10 @@ const naiveThemeOverrides = computed<GlobalThemeOverrides>(() => {
   }
   return {
     common: {
-      primaryColor: '#43b39c',
-      primaryColorHover: '#66c9b3',
-      primaryColorPressed: '#369a85',
-      primaryColorSuppl: '#66c9b3'
+      primaryColor: '#0369a1',
+      primaryColorHover: '#0284c7',
+      primaryColorPressed: '#075985',
+      primaryColorSuppl: '#0d9488'
     }
   }
 })

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="dashboard-page">
     <div class="dashboard-content">
       <!-- 全局加载状态：统一等待首屏数据就绪后再整体呈现，避免顶部提醒条先于主体跳出 -->
@@ -283,258 +283,131 @@
             </div>
           </div>
 
-        <!-- 左下部分 -->
+        <!-- 左下部分：一体化流量监控与使用趋势中心（合并原双流量模块，避免重复） -->
         <div class="left-bottom">
-          <!-- 客户端平台选择 -->
-          <div class="clients-section">
-            <div class="section-title">
-              <svg width="20" height="20" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" class="title-icon">
-                <path d="M443.733333 85.333333 102.4 85.333333C83.5584 85.333333 68.266667 100.625067 68.266667 119.466667l0 341.333333c0 18.8416 15.291733 34.133333 34.133333 34.133333l341.333333 0c18.8416 0 34.133333-15.291733 34.133333-34.133333L477.866667 119.466667C477.866667 100.625067 462.574933 85.333333 443.733333 85.333333zM443.733333 546.133333 102.4 546.133333c-18.8416 0-34.133333 15.291733-34.133333 34.133333l0 341.333333c0 18.8416 15.291733 34.133333 34.133333 34.133333l341.333333 0c18.8416 0 34.133333-15.291733 34.133333-34.133333L477.866667 580.266667C477.866667 561.425067 462.574933 546.133333 443.733333 546.133333zM980.974933 268.970667 771.6352 59.613867c-11.5712-11.5712-30.293333-11.5712-41.864533 0L520.413867 268.970667c-11.5712 11.5712-11.5712 30.293333 0 41.864533L729.770667 520.174933c11.5712 11.5712 30.293333 11.5712 41.864533 0l209.3568-209.3568C992.546133 299.264 992.546133 280.541867 980.974933 268.970667zM915.2512 304.913067l-149.538133 149.538133c-8.2432 8.260267-21.6576 8.260267-29.9008 0l-149.538133-149.538133c-8.260267-8.2432-8.260267-21.6576 0-29.9008l149.538133-149.538133c8.2432-8.260267 21.6576-8.260267 29.9008 0l149.538133 149.538133C923.511467 283.272533 923.511467 296.669867 915.2512 304.913067zM921.6 546.133333 580.266667 546.133333c-18.8416 0-34.133333 15.291733-34.133333 34.133333l0 341.333333c0 18.8416 15.291733 34.133333 34.133333 34.133333l341.333333 0c18.8416 0 34.133333-15.291733 34.133333-34.133333L955.733333 580.266667C955.733333 561.425067 940.4416 546.133333 921.6 546.133333z" fill="#91c767"/>
-              </svg>
-              {{ tString('app.dashboard.clientDownload') }}
-            </div>
-
-            <!-- 移动端专属：紧凑分段 Tabs 直接切换视图（桌面端隐藏） -->
-            <div class="mobile-clients-tabs-view">
-              <div class="mobile-platform-tabs" role="tablist">
-                <button
-                  v-for="tab in mobilePlatformTabs"
-                  :key="tab.key"
-                  type="button"
-                  role="tab"
-                  class="mobile-platform-tab"
-                  :class="{ 'is-active': selectedPlatform === tab.key }"
-                  :aria-selected="selectedPlatform === tab.key"
-                  @click="selectPlatform(tab.key)"
-                >
-                  <span class="mobile-platform-tab-icon" v-html="getPlatformIconSvg(tab.key)" aria-hidden="true"></span>
-                  <span>{{ tab.label }}</span>
-                </button>
-              </div>
-
-              <div
-                v-if="currentPlatformApps.length > 0"
-                class="mobile-client-grid"
-                :class="{ 'is-single': currentPlatformApps.length === 1 }"
-              >
-                <button
-                  v-for="app in currentPlatformApps"
-                  :key="`${selectedPlatform}-${app.key}`"
-                  type="button"
-                  class="mobile-client-card"
-                  @click="openClientAppHandler(app)"
-                >
-                  <div class="mobile-client-card__icon">
-                    <img
-                      v-if="app.img && !isClientIconBroken(selectedPlatform, app.key)"
-                      :src="app.img"
-                      :alt="app.name"
-                      @error="markClientIconBroken(selectedPlatform, app.key)"
-                    />
-                    <span v-else class="mobile-client-card__fallback" aria-hidden="true">
-                      {{ getClientInitial(app.name) }}
+          <div class="dashboard-trend-card" v-if="authStore.user">
+            <div class="trend-card-header">
+              <div class="trend-header-left">
+                <span class="trend-title-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3v18h18" />
+                    <path d="m19 9-5 5-4-4-3 3" />
+                  </svg>
+                </span>
+                <div>
+                  <div class="trend-title-row">
+                    <span class="trend-title-text">{{ trendCopy.title }}</span>
+                    <span class="traffic-status-chip" :class="trafficStatusClass">
+                      <span class="status-dot" aria-hidden="true"></span>
+                      <span>{{ trafficStatusText }}</span>
                     </span>
                   </div>
-                  <div class="mobile-client-card__info">
-                    <div class="mobile-client-card__name">{{ app.name }}</div>
-                    <div v-if="app.vs" class="mobile-client-card__version">{{ app.vs }}</div>
-                  </div>
-                  <span class="mobile-client-card__dl" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                      <polyline points="7 10 12 15 17 10"/>
-                      <line x1="12" y1="15" x2="12" y2="3"/>
-                    </svg>
-                  </span>
+                  <div class="trend-subtitle-text">{{ trendCopy.subtitle }}</div>
+                </div>
+              </div>
+
+              <div class="trend-header-actions">
+                <div class="trend-days-switch" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    class="trend-day-btn"
+                    :class="{ 'is-active': homeTrendDays === 7 }"
+                    @click="setHomeTrendDays(7)"
+                  >
+                    7{{ trendCopy.dayUnit }}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    class="trend-day-btn"
+                    :class="{ 'is-active': homeTrendDays === 14 }"
+                    @click="setHomeTrendDays(14)"
+                  >
+                    14{{ trendCopy.dayUnit }}
+                  </button>
+                </div>
+
+                <button type="button" class="trend-more-link" @click="router.push('/traffic-details')">
+                  <span>{{ trendCopy.more }}</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
                 </button>
               </div>
             </div>
 
-            <div class="platform-cards">
-              <!-- Windows 平台容器 -->
-              <div class="platform-container">
-                <div class="platform-card windows" :class="{ active: selectedPlatform === 'windows', 'mobile-expanded': isMobilePlatformExpanded('windows') }" @click="handlePlatformClick('windows')">
-                  <div class="platform-content">
-                    <div class="platform-icon">
-                      <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M3 12V6.75L9 5.43V11.91L3 12ZM20 3V11.75L10 11.9V5.21L20 3ZM3 13L9 13.09V19.9L3 18.75V13ZM20 13.25V22L10 20.09V13.1L20 13.25Z"/>
-                      </svg>
-                    </div>
-                    <div class="platform-info">
-                      <div class="platform-name">Windows</div>
-                      <div class="platform-desc">{{ tString('app.dashboard.desktop') }}</div>
-                    </div>
-                  </div>
-                  <!-- 移动端箭头指示器 -->
-                  <div class="mobile-platform-arrow" :class="{ rotated: isMobilePlatformExpanded('windows') }">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="6,9 12,15 18,9"></polyline>
-                    </svg>
-                  </div>
+            <!-- 合并展示：当前套餐流量配额精密进度条 -->
+            <div class="unified-quota-panel">
+              <div class="unified-quota-top">
+                <div class="unified-quota-reading">
+                  <span class="unified-used-val">{{ formatTrafficShort(usedTraffic) }}</span>
+                  <span class="unified-sep">/</span>
+                  <span class="unified-total-val">{{ formatTrafficShort(totalTraffic) }}</span>
                 </div>
-                <!-- Windows 客户端展开列表 -->
-                <div class="mobile-client-apps" v-if="isMobilePlatformExpanded('windows') && getPlatformApps('windows').filter(app => app.name && app.name.trim()).length > 0">
-                  <div class="app-grid">
-                    <div
-                      v-for="app in getPlatformApps('windows').filter(app => app.name && app.name.trim())"
-                      :key="app.key"
-                      @click="openClientAppHandler(app)"
-                      class="app-item"
-                    >
-                      <div class="app-icon-wrapper">
-                        <img
-                          :src="app.img"
-                          :alt="app.name"
-                          class="app-icon"
-                          @contextmenu.prevent
-                          @dragstart.prevent
-                          @selectstart.prevent
-                          style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
-                        />
-                      </div>
-                      <div class="app-name">{{ app.name }}</div>
-                      <div class="app-version">{{ app.vs }}</div>
-                    </div>
-                  </div>
+                <div class="unified-quota-meta">
+                  <span class="unified-remain-tag">{{ tString('app.dashboard.remainingTraffic') }} <strong>{{ formatTrafficShort(remainingTraffic) }}</strong></span>
+                  <span class="unified-percent-badge" :class="trafficStatusClass">{{ Math.round(trafficPercentage) }}%</span>
                 </div>
               </div>
-
-              <!-- Android 平台容器 -->
-              <div class="platform-container">
-                <div class="platform-card android" :class="{ active: selectedPlatform === 'android', 'mobile-expanded': isMobilePlatformExpanded('android') }" @click="handlePlatformClick('android')">
-                  <div class="platform-content">
-                    <div class="platform-icon">
-                      <svg width="48" height="48" viewBox="0 0 1024 1024" fill="currentColor">
-                        <path d="M811.696102 320.103594a62.908461 62.908461 0 0 0-62.204501 63.29244v246.386141c0 34.558056 27.646445 63.228443 62.204501 63.228443a62.844465 62.844465 0 0 0 62.204501-63.228443V383.396034c-0.575968-35.134024-28.222412-63.29244-62.204501-63.29244z m-749.461843 0a62.844465 62.844465 0 0 0-62.204501 63.356436v246.386141c0 34.558056 27.582448 63.228443 62.204501 63.228444a62.332494 62.332494 0 0 0 62.140505-63.228444v-246.386141c0-35.19802-27.582448-63.356436-62.140505-63.356436z m0 0M161.940651 321.895493v450.406665c0 26.878488 21.630783 48.701261 48.637264 48.701261h55.100901v137.208282c0 34.558056 27.582448 63.356436 62.204501 63.356436a62.908461 62.908461 0 0 0 62.204501-63.356436v-137.208282h96.69856v137.208282c0 34.558056 27.582448 63.356436 62.204501 63.356436a62.908461 62.908461 0 0 0 62.204501-63.356436v-137.208282h55.100901a48.637264 48.637264 0 0 0 48.70126-48.701261V321.895493H161.940651z m0 0M567.741825 88.436625L618.746956 14.58478c2.943834-4.671737 2.30387-9.983438-1.727903-12.927273-4.159766-2.943834-9.471467-1.151935-12.99127 2.943834l-52.733033 76.79568c-35.19802-13.439244-73.915842-21.69478-114.937535-21.694779s-79.739515 7.615572-114.937535 21.694779l-52.861026-76.79568a8.959496 8.959496 0 0 0-12.863277-2.943834c-4.09577 2.943834-4.671737 8.831503-1.727903 12.927273l51.645095 73.851845c-80.955446 38.141855-137.848246 109.753826-144.88785 193.525115h552.480923c-7.1036-83.771288-63.868407-155.38326-145.463817-193.525115zM320.267745 205.742027c-17.023042 0-30.462286-13.50324-30.462287-30.526283s13.439244-30.462286 30.462287-30.462286c16.959046 0 30.526283 13.439244 30.526283 30.462286a30.718272 30.718272 0 0 1-30.526283 30.526283z m236.914674 0c-17.087039 0-30.526283-13.50324-30.526283-30.526283s13.439244-30.462286 30.526283-30.462286 30.590279 13.439244 30.590279 30.462286a30.718272 30.718272 0 0 1-30.590279 30.526283z m0 0"/>
-                      </svg>
-                    </div>
-                    <div class="platform-info">
-                      <div class="platform-name">Android</div>
-                      <div class="platform-desc">{{ tString('app.dashboard.androidPhone') }}</div>
-                    </div>
-                  </div>
-                  <!-- 移动端箭头指示器 -->
-                  <div class="mobile-platform-arrow" :class="{ rotated: isMobilePlatformExpanded('android') }">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="6,9 12,15 18,9"></polyline>
-                    </svg>
-                  </div>
-                </div>
-                <!-- Android 客户端展开列表 -->
-                <div class="mobile-client-apps" v-if="isMobilePlatformExpanded('android') && getPlatformApps('android').filter(app => app.name && app.name.trim()).length > 0">
-                  <div class="app-grid">
-                    <div
-                      v-for="app in getPlatformApps('android').filter(app => app.name && app.name.trim())"
-                      :key="app.key"
-                      @click="openClientAppHandler(app)"
-                      class="app-item"
-                    >
-                      <div class="app-icon-wrapper">
-                        <img
-                          :src="app.img"
-                          :alt="app.name"
-                          class="app-icon"
-                          @contextmenu.prevent
-                          @dragstart.prevent
-                          @selectstart.prevent
-                          style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
-                        />
-                      </div>
-                      <div class="app-name">{{ app.name }}</div>
-                      <div class="app-version">{{ app.vs }}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- iOS 平台容器 -->
-              <div class="platform-container">
-                <div class="platform-card ios" :class="{ active: selectedPlatform === 'ios', 'mobile-expanded': isMobilePlatformExpanded('ios') }" @click="handlePlatformClick('ios')">
-                  <div class="platform-content">
-                    <div class="platform-icon">
-                      <svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M18.71 19.5C17.88 20.74 17 21.95 15.66 21.97C14.32 22 13.89 21.18 12.37 21.18C10.84 21.18 10.37 21.95 9.09997 22C7.78997 22.05 6.79997 20.68 5.95997 19.47C4.24997 17 2.93997 12.45 4.69997 9.39C5.56997 7.87 7.12997 6.91 8.81997 6.88C10.1 6.86 11.32 7.75 12.11 7.75C12.89 7.75 14.37 6.68 15.92 6.84C16.57 6.87 18.39 7.1 19.56 8.82C19.47 8.88 17.39 10.1 17.41 12.63C17.44 15.65 20.06 16.66 20.09 16.67C20.06 16.74 19.67 18.11 18.71 19.5ZM13 3.5C13.73 2.67 14.94 2.04 15.94 2C16.07 3.17 15.6 4.35 14.9 5.19C14.21 6.04 13.07 6.7 11.95 6.61C11.8 5.46 12.36 4.26 13 3.5Z"/>
-                      </svg>
-                    </div>
-                    <div class="platform-info">
-                      <div class="platform-name">iOS</div>
-                      <div class="platform-desc">{{ tString('app.dashboard.appleDevice') }}</div>
-                    </div>
-                  </div>
-                  <!-- 移动端箭头指示器 -->
-                  <div class="mobile-platform-arrow" :class="{ rotated: isMobilePlatformExpanded('ios') }">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="6,9 12,15 18,9"></polyline>
-                    </svg>
-                  </div>
-                </div>
-                <!-- iOS 客户端展开列表 -->
-                <div class="mobile-client-apps" v-if="isMobilePlatformExpanded('ios') && getPlatformApps('ios').filter(app => app.name && app.name.trim()).length > 0">
-                  <div class="app-grid">
-                    <div
-                      v-for="app in getPlatformApps('ios').filter(app => app.name && app.name.trim())"
-                      :key="app.key"
-                      @click="openClientAppHandler(app)"
-                      class="app-item"
-                    >
-                      <div class="app-icon-wrapper">
-                        <img
-                          :src="app.img"
-                          :alt="app.name"
-                          class="app-icon"
-                          @contextmenu.prevent
-                          @dragstart.prevent
-                          @selectstart.prevent
-                          style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
-                        />
-                      </div>
-                      <div class="app-name">{{ app.name }}</div>
-                      <div class="app-version">{{ app.vs }}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-
-
-            <!-- 对应平台的客户端 - 只有当有可用客户端时才显示 -->
-            <div class="client-apps" v-if="selectedPlatform && getPlatformApps(selectedPlatform).filter(app => app.name && app.name.trim()).length > 0" :style="{ background: currentTheme.background }">
-              <div class="apps-title">
-                <span v-html="getPlatformIconSvg(selectedPlatform)" class="title-icon"></span>
-                {{ getPlatformTitle(selectedPlatform) }}
-              </div>
-              <div class="app-grid">
+              <div class="traffic-progress-track" role="progressbar" :aria-valuenow="Math.round(trafficPercentage)" aria-valuemin="0" aria-valuemax="100">
                 <div
-                  v-for="app in getPlatformApps(selectedPlatform).filter(app => app.name && app.name.trim())"
-                  :key="app.key"
-                  @click="openClientAppHandler(app)"
-                  class="app-item"
-                >
-                  <div class="app-icon-wrapper">
-                    <img
-                      v-if="app.img && !isClientIconBroken(selectedPlatform, app.key)"
-                      :src="app.img"
-                      :alt="app.name"
-                      class="app-icon"
-                      @error="markClientIconBroken(selectedPlatform, app.key)"
-                      @contextmenu.prevent
-                      @dragstart.prevent
-                      @selectstart.prevent
-                      style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
-                    />
-                    <span v-else class="app-icon-fallback" aria-hidden="true">
-                      {{ getClientInitial(app.name) }}
-                    </span>
-                  </div>
-                  <div class="app-name">{{ app.name }}</div>
-                  <div class="app-version">{{ app.vs }}</div>
-                </div>
+                  class="traffic-progress-fill"
+                  :class="trafficStatusClass"
+                  :style="{ width: `${Math.min(100, Math.max(trafficPercentage, usedTraffic > 0 ? 1.5 : 0))}%` }"
+                ></div>
               </div>
             </div>
+
+            <!-- 周期趋势统计摘要条 -->
+            <div class="trend-summary-row">
+              <div class="trend-stat-chip">
+                <span class="chip-dot is-down"></span>
+                <span class="chip-label">{{ trendCopy.download }}</span>
+                <strong class="chip-val">{{ homeTrendSummary.downloadGb }} GB</strong>
+              </div>
+              <div class="trend-stat-chip">
+                <span class="chip-dot is-up"></span>
+                <span class="chip-label">{{ trendCopy.upload }}</span>
+                <strong class="chip-val">{{ homeTrendSummary.uploadGb }} GB</strong>
+              </div>
+              <div class="trend-stat-chip">
+                <span class="chip-dot is-total"></span>
+                <span class="chip-label">{{ trendCopy.periodTotal }}</span>
+                <strong class="chip-val is-accent">{{ homeTrendSummary.totalGb }} GB</strong>
+              </div>
+            </div>
+
+            <!-- ECharts 面积折线图（自适应伸展，保持与右侧底边齐平） -->
+            <div class="home-trend-chart-wrap">
+              <div ref="homeTrendChartRef" class="home-trend-canvas"></div>
+            </div>
+
+            <!-- 移动端专属：醒目订阅链接入口 -->
+            <button
+              v-if="subscribeInfo?.subscribe_url"
+              type="button"
+              class="mobile-traffic-sub-cta"
+              @click="openMobileSubLinksModal"
+            >
+              <span class="mobile-traffic-sub-cta__icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 11a9 9 0 0 1 9 9"/>
+                  <path d="M4 4a16 16 0 0 1 16 16"/>
+                  <circle cx="5" cy="19" r="1.5" fill="currentColor"/>
+                </svg>
+              </span>
+              <span class="mobile-traffic-sub-cta__text">
+                <span class="mobile-traffic-sub-cta__title">{{ tString('app.dashboard.subscriptionLinks') }}</span>
+                <span class="mobile-traffic-sub-cta__desc">{{ tString('app.subscription.oneClickImport') }}</span>
+              </span>
+              <span class="mobile-traffic-sub-cta__arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </span>
+            </button>
           </div>
-
-
         </div>
         </div>
 
@@ -605,126 +478,130 @@
             </div>
           </div>
 
-          <!-- 流量使用情况（极简精密用量面板） -->
-          <div class="traffic-dashboard" v-if="authStore.user">
-            <div class="traffic-panel-header">
-              <div class="section-title traffic-section-title">
-                <span class="traffic-title-badge" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 3v18h18"/>
-                    <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
-                  </svg>
+          <!-- 右下堆叠区：全新「全球专线态势与快捷服务」 + 「订阅链接」 -->
+          <div class="right-lower-stack">
+            <!-- 全新板块：全球专线态势与快捷服务中心（替代原重复流量卡片） -->
+            <div class="network-hub-card">
+              <div class="network-hub-header">
+                <div class="network-hub-title-wrap">
+                  <span class="network-hub-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M2 12h20" />
+                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                    </svg>
+                  </span>
+                  <div>
+                    <div class="network-hub-title">{{ hubCopy.title }}</div>
+                    <div class="network-hub-subtitle">{{ hubCopy.subtitle }}</div>
+                  </div>
+                </div>
+
+                <span class="network-live-pill" :class="{ 'is-idle': homeServerStats.total === 0 }">
+                  <span class="network-live-dot" aria-hidden="true"></span>
+                  <span>{{ homeServerStats.total > 0 ? `${hubCopy.onlineLabel} ${homeServerStats.online}/${homeServerStats.total}` : hubCopy.standbyLabel }}</span>
                 </span>
-                <span>{{ tString('app.dashboard.trafficUsage') }}</span>
               </div>
 
-              <span class="traffic-status-chip" :class="trafficStatusClass">
-                <span class="status-dot" aria-hidden="true"></span>
-                <span>{{ trafficStatusText }}</span>
-              </span>
+              <!-- 实时节点指标与覆盖区域胶囊 -->
+              <div class="network-telemetry-bar">
+                <div class="telemetry-item">
+                  <span class="telemetry-label">{{ hubCopy.totalNodes }}</span>
+                  <strong class="telemetry-value">{{ homeServerStats.total > 0 ? `${homeServerStats.total} ${hubCopy.nodeUnit}` : '--' }}</strong>
+                </div>
+                <div class="telemetry-divider" aria-hidden="true"></div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">{{ hubCopy.onlineRate }}</span>
+                  <strong class="telemetry-value is-accent">{{ homeServerStats.total > 0 ? `${homeServerStats.onlineRate}%` : '--' }}</strong>
+                </div>
+                <div class="telemetry-divider" aria-hidden="true"></div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">{{ hubCopy.baseRate }}</span>
+                  <strong class="telemetry-value">{{ homeServerStats.minRate }}x</strong>
+                </div>
+                <div class="telemetry-divider" aria-hidden="true"></div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">{{ tString('app.dashboard.expireTime') }}</span>
+                  <strong class="telemetry-value">{{ formatExpireDays(authStore.user?.expired_at) }}</strong>
+                </div>
+              </div>
+
+              <div class="network-regions-row">
+                <span class="regions-prefix">{{ homeServerStats.hasLiveRegions ? hubCopy.regionPrefix : hubCopy.featurePrefix }}</span>
+                <div class="regions-tags">
+                  <span v-for="tag in homeServerStats.tags" :key="tag" class="region-chip">{{ tag }}</span>
+                </div>
+              </div>
+
+              <!-- 2x2 快捷服务导航矩阵 -->
+              <div class="quick-hub-grid">
+                <button type="button" class="quick-hub-tile" @click="router.push('/servers')">
+                  <span class="quick-tile-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+                      <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+                      <line x1="6" y1="6" x2="6.01" y2="6" />
+                      <line x1="6" y1="18" x2="6.01" y2="18" />
+                    </svg>
+                  </span>
+                  <span class="quick-tile-body">
+                    <span class="quick-tile-title">{{ hubCopy.navServers }}</span>
+                    <span class="quick-tile-desc">{{ hubCopy.navServersDesc }}</span>
+                  </span>
+                  <svg class="quick-tile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+
+                <button type="button" class="quick-hub-tile" @click="router.push('/docs')">
+                  <span class="quick-tile-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                  </span>
+                  <span class="quick-tile-body">
+                    <span class="quick-tile-title">{{ hubCopy.navDocs }}</span>
+                    <span class="quick-tile-desc">{{ hubCopy.navDocsDesc }}</span>
+                  </span>
+                  <svg class="quick-tile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+
+                <button type="button" class="quick-hub-tile" @click="router.push('/plans')">
+                  <span class="quick-tile-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                      <polyline points="2 17 12 22 22 17" />
+                      <polyline points="2 12 12 17 22 12" />
+                    </svg>
+                  </span>
+                  <span class="quick-tile-body">
+                    <span class="quick-tile-title">{{ hubCopy.navPlans }}</span>
+                    <span class="quick-tile-desc">{{ hubCopy.navPlansDesc }}</span>
+                  </span>
+                  <svg class="quick-tile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+
+                <button type="button" class="quick-hub-tile" @click="router.push('/tickets')">
+                  <span class="quick-tile-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                  </span>
+                  <span class="quick-tile-body">
+                    <span class="quick-tile-title">{{ hubCopy.navTickets }}</span>
+                    <span class="quick-tile-desc">{{ hubCopy.navTicketsDesc }}</span>
+                  </span>
+                  <svg class="quick-tile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
             </div>
-
-            <!-- 核心用量读数 + 线性精密进度条 -->
-            <div class="traffic-meter-block">
-              <div class="traffic-meter-top">
-                <div class="traffic-primary-reading">
-                  <span class="traffic-used-num">{{ formatTrafficShort(usedTraffic) }}</span>
-                  <span class="traffic-divider">/</span>
-                  <span class="traffic-total-num">{{ formatTrafficShort(totalTraffic) }}</span>
-                </div>
-                <div class="traffic-percent-value" :class="trafficStatusClass">
-                  {{ Math.round(trafficPercentage) }}<span class="traffic-percent-unit">%</span>
-                </div>
-              </div>
-
-              <div class="traffic-progress-track" role="progressbar" :aria-valuenow="Math.round(trafficPercentage)" aria-valuemin="0" aria-valuemax="100">
-                <div
-                  class="traffic-progress-fill"
-                  :class="trafficStatusClass"
-                  :style="{ width: `${Math.min(100, Math.max(trafficPercentage, usedTraffic > 0 ? 1.5 : 0))}%` }"
-                ></div>
-              </div>
-
-              <div class="traffic-meter-caption">
-                <span>{{ tString('app.dashboard.usedTrafficLabel') }}</span>
-                <span>{{ tString('app.dashboard.remainingTraffic') }} {{ formatTrafficShort(remainingTraffic) }}</span>
-              </div>
-            </div>
-
-            <!-- 底部一体化 4 格浅纸感指标带 -->
-            <div class="traffic-metrics-strip">
-              <div class="traffic-metric-cell">
-                <div class="traffic-metric-label">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                    <polyline points="3.27,6.96 12,12.01 20.73,6.96"/>
-                    <line x1="12" y1="22.08" x2="12" y2="12"/>
-                  </svg>
-                  <span>{{ tString('app.dashboard.totalTraffic') }}</span>
-                </div>
-                <div class="traffic-metric-value">{{ formatTrafficShort(totalTraffic) }}</div>
-              </div>
-
-              <div class="traffic-metric-cell">
-                <div class="traffic-metric-label">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
-                    <polyline points="16 7 22 7 22 13"/>
-                  </svg>
-                  <span>{{ tString('app.dashboard.usedTraffic') }}</span>
-                </div>
-                <div class="traffic-metric-value">{{ formatTrafficShort(usedTraffic) }}</div>
-              </div>
-
-              <div class="traffic-metric-cell">
-                <div class="traffic-metric-label">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <polyline points="7 10 12 15 17 10"/>
-                    <line x1="12" y1="15" x2="12" y2="3"/>
-                  </svg>
-                  <span>{{ tString('app.dashboard.remainingTraffic') }}</span>
-                </div>
-                <div class="traffic-metric-value is-accent">{{ formatTrafficShort(remainingTraffic) }}</div>
-              </div>
-
-              <div class="traffic-metric-cell">
-                <div class="traffic-metric-label">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9"/>
-                    <polyline points="12 7 12 12 15 14"/>
-                  </svg>
-                  <span>{{ tString('app.dashboard.expireTime') }}</span>
-                </div>
-                <div class="traffic-metric-value">{{ formatExpireDays(authStore.user?.expired_at) }}</div>
-              </div>
-            </div>
-
-            <!-- 移动端专属：醒目订阅链接入口（合并独立订阅链接卡片，点击弹出订阅选择弹窗） -->
-            <button
-              v-if="subscribeInfo?.subscribe_url"
-              type="button"
-              class="mobile-traffic-sub-cta"
-              @click="openMobileSubLinksModal"
-            >
-              <span class="mobile-traffic-sub-cta__icon" aria-hidden="true">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 11a9 9 0 0 1 9 9"/>
-                  <path d="M4 4a16 16 0 0 1 16 16"/>
-                  <circle cx="5" cy="19" r="1.5" fill="currentColor"/>
-                </svg>
-              </span>
-              <span class="mobile-traffic-sub-cta__text">
-                <span class="mobile-traffic-sub-cta__title">{{ tString('app.dashboard.subscriptionLinks') }}</span>
-                <span class="mobile-traffic-sub-cta__desc">{{ tString('app.subscription.oneClickImport') }}</span>
-              </span>
-              <span class="mobile-traffic-sub-cta__arrow" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 18 15 12 9 6"/>
-                </svg>
-              </span>
-            </button>
-          </div>
 
           <!-- 订阅链接容器 -->
           <div class="subscription-container" v-if="subscribeInfo?.subscribe_url">
@@ -732,7 +609,7 @@
             <div class="subscription-header" @click="toggleSubscriptionExpanded">
               <div class="section-title">
                 <svg width="20" height="20" viewBox="0 0 1000 1000" fill="none" xmlns="http://www.w3.org/2000/svg" class="title-icon">
-                  <path d="M951.4799 920.1581l0.1989-19.8945c0-472.4627-383.0224-855.469-855.5049-855.469l-19.8953 0.1989v139.06271547890532c406.5584 0 736.1318 329.5656 736.1318 736.1009H951.479858809797zM632.9544 920.1581l0.3967-19.8945c0-296.6659-240.498-537.1548-537.1774-537.1548l-19.8953 0.3967v138.86484963194954c230.7492 0 417.8053 187.0472 417.8053 417.7877H632.9544409755396zM76.2795 800.7881c0 65.9293 53.443 119.3701 119.3721 119.3701 65.9321 0 119.3721-53.4408 119.3721-119.3701 0-65.9203-53.44-119.3641-119.3721-119.3641C129.7225 681.423 76.2795 734.8678 76.2795 800.7881z" fill="#88C152"/>
+                  <path d="M951.4799 920.1581l0.1989-19.8945c0-472.4627-383.0224-855.469-855.5049-855.469l-19.8953 0.1989v139.06271547890532c406.5584 0 736.1318 329.5656 736.1318 736.1009H951.479858809797zM632.9544 920.1581l0.3967-19.8945c0-296.6659-240.498-537.1548-537.1774-537.1548l-19.8953 0.3967v138.86484963194954c230.7492 0 417.8053 187.0472 417.8053 417.7877H632.9544409755396zM76.2795 800.7881c0 65.9293 53.443 119.3701 119.3721 119.3701 65.9321 0 119.3721-53.4408 119.3721-119.3701 0-65.9203-53.44-119.3641-119.3721-119.3641C129.7225 681.423 76.2795 734.8678 76.2795 800.7881z" fill="#0d9488"/>
                 </svg>
                 {{ tString('app.dashboard.subscriptionLinks') }}
               </div>
@@ -743,104 +620,86 @@
                 </svg>
               </div>
             </div>
-            <!-- 订阅链接卡片区域 - 全部显示 -->
+            <!-- 订阅链接卡片区域：纵向堆叠（大号主推通用订阅 + 折叠三列网格专属格式） -->
             <div class="subscription-cards-section" :class="{ 'mobile-expanded': isSubscriptionExpanded }">
-              <!-- 所有客户端直接显示 -->
-              <div class="subscription-list-all">
-                <div class="subscription-item-simple" @click="openSubscriptionModal('general')">
-                  <div class="subscription-icon-simple general">
-                    <svg width="24" height="24" viewBox="0 0 1024 1024" fill="currentColor">
-                      <path d="M512 0c282.760705 0 512 229.239295 512 512s-229.239295 512-512 512S0 794.760705 0 512 229.239295 0 512 0z m-178.297229 770.256927c44.171285 0 79.959698-35.788413 79.959698-79.959698s-35.788413-79.959698-79.959698-79.959698-79.959698 35.788413-79.959698 79.959698 35.788413 79.959698 79.959698 79.959698z m271.798488-31.919396c0-176.685139-143.153652-319.838791-319.83879-319.83879-17.732997 0-31.919395 14.186398-31.919396 31.919395s14.186398 31.919395 31.919396 31.919395c141.219144 0 256 114.458438 256 256 0 17.732997 14.186398 31.919395 31.919395 31.919396s31.919395-14.186398 31.919395-31.919396z m159.919396 0c0-265.027708-214.730479-479.758186-479.758186-479.758186-17.732997 0-31.919395 14.186398-31.919396 31.919396s14.186398 31.919395 31.919396 31.919395c229.561713 0 415.919395 186.035264 415.919395 415.919395 0 17.732997 14.186398 31.919395 31.919395 31.919396s31.919395-14.186398 31.919396-31.919396z" fill="#83CC52"/>
+              <!-- 放大高亮主推：通用订阅 -->
+              <div class="universal-sub-hero" @click="openSubscriptionModal('general')">
+                <div class="universal-sub-left">
+                  <div class="universal-sub-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 11a9 9 0 0 1 9 9" />
+                      <path d="M4 4a16 16 0 0 1 16 16" />
+                      <circle cx="5" cy="19" r="1.6" fill="currentColor" />
                     </svg>
                   </div>
-                  <span class="subscription-name-simple">{{ tString('app.dashboard.universalSubscribe') }}</span>
+                  <div class="universal-sub-copy">
+                    <div class="universal-sub-title-row">
+                      <span class="universal-sub-title">{{ tString('app.dashboard.universalSubscribe') }}</span>
+                      <span class="universal-rec-badge">{{ trendCopy.recommended }}</span>
+                    </div>
+                    <span class="universal-sub-desc">{{ trendCopy.universalDesc }}</span>
+                  </div>
                 </div>
 
-                <div class="subscription-item-simple" @click="openSubscriptionModal('clash-verge')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/clash-verge.png" alt="Clash Verge" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">Clash Verge</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('shadowrocket')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/shadowrocket.png" alt="Shadowrocket" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">Shadowrocket</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('v2ray')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/v2ray.png" alt="V2Ray" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">V2RayN</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('clash-meta')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/clash-meta.png" alt="ClashMeta" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">ClashMeta</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('flclash')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/flclash.png" alt="FlClash" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">FlClash</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('clash-nyanpasu')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/clash-nyanpasu.png" alt="Clash Nyanpasu" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">Clash Nyanpasu</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('stash')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/stash.png" alt="Stash" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">Stash</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('singbox')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/singbox.png" alt="SingBox" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">SingBox</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('hiddify')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/hiddify.png" alt="Hiddify" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">Hiddify</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('quantumult')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/quantumult.png" alt="Quantumult X" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">QuantumultX</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('surge')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/surge.png" alt="Surge" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">Surge</span>
-                </div>
-
-                <div class="subscription-item-simple" @click="openSubscriptionModal('loon')">
-                  <div class="subscription-icon-simple">
-                    <img src="/icons/clients/loon.png" alt="Loon" class="subscription-logo-simple" />
-                  </div>
-                  <span class="subscription-name-simple">Loon</span>
+                <div class="universal-sub-actions" @click.stop>
+                  <button type="button" class="universal-copy-btn" @click="copyUniversalDirect">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                    <span>{{ trendCopy.copyUrl }}</span>
+                  </button>
+                  <button type="button" class="universal-qr-btn" @click="openSubscriptionModal('general')" :title="tString('app.subscription.oneClickImport')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="7" height="7" rx="1" />
+                      <rect x="14" y="3" width="7" height="7" rx="1" />
+                      <rect x="3" y="14" width="7" height="7" rx="1" />
+                      <path d="M14 14h3v3h-3zM17 17h4M17 21h4M14 21h1" />
+                    </svg>
+                  </button>
                 </div>
               </div>
+
+              <!-- 其余客户端专属格式：默认收起，保持极简清爽 -->
+              <div class="other-clients-toggle-row">
+                <button
+                  type="button"
+                  class="other-clients-toggle-btn"
+                  :aria-expanded="showOtherSubClients"
+                  @click="showOtherSubClients = !showOtherSubClients"
+                >
+                  <span>{{ showOtherSubClients ? trendCopy.hideOtherClients : trendCopy.showOtherClients }}</span>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    :class="{ 'is-rotated': showOtherSubClients }"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- 折叠后的规整网格胶囊列表（4行x3列整齐排列，不挤压不溢出） -->
+              <div v-if="showOtherSubClients" class="subscription-list-compact">
+                <button
+                  v-for="client in mobileSubscriptionClients"
+                  :key="client.type"
+                  type="button"
+                  class="subscription-item-compact"
+                  @click="openSubscriptionModal(client.type)"
+                >
+                  <img :src="client.icon" :alt="client.name" class="compact-logo" />
+                  <span class="compact-name">{{ client.name }}</span>
+                </button>
+              </div>
             </div>
+          </div>
           </div>
         </div>
       </div>
@@ -1409,11 +1268,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
+import * as echarts from 'echarts'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { apiClient, type Notice } from '@/api/client'
+import { apiClient, type Notice, type TrafficLog, type Server } from '@/api/client'
 import { isXboardBackend, getNoticePopupConfig } from '@/utils/configLoader'
 import {
   type NoticeWithPopup,
@@ -1434,7 +1294,308 @@ import QRCode from 'qrcode'
 const router = useRouter()
 const message = useMessage()
 const authStore = useAuthStore()
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
+
+// 订阅卡片折叠态、首页流量趋势图与全球专线态势状态
+const showOtherSubClients = ref(false)
+const homeTrendDays = ref<7 | 14>(14)
+const homeTrafficLogs = ref<TrafficLog[]>([])
+const homeServers = ref<Server[]>([])
+const homeTrendChartRef = ref<HTMLElement | null>(null)
+let homeTrendChart: echarts.ECharts | null = null
+let homeThemeObserver: MutationObserver | null = null
+let homeTrendResizeObserver: ResizeObserver | null = null
+
+const trendCopy = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  return isEn
+    ? {
+        title: 'Traffic Quota & Usage Trend',
+        subtitle: `Real-time quota & ${homeTrendDays.value}-day consumption curve`,
+        dayUnit: 'D',
+        more: 'Details',
+        download: 'Download',
+        upload: 'Upload',
+        periodTotal: 'Period Total',
+        recommended: 'Recommended',
+        universalDesc: 'Auto-adapts to Clash, Shadowrocket, V2Ray, Sing-box & more',
+        copyUrl: 'Copy Link',
+        copied: 'Universal subscription link copied',
+        showOtherClients: 'Show 12 dedicated client formats',
+        hideOtherClients: 'Hide dedicated client formats'
+      }
+    : {
+        title: '流量监控与使用趋势',
+        subtitle: `套餐配额实时读数与最近 ${homeTrendDays.value} 天消耗曲线`,
+        dayUnit: '天',
+        more: '详情',
+        download: '下行',
+        upload: '上行',
+        periodTotal: '周期合计',
+        recommended: '首选推荐',
+        universalDesc: '自动识别主流客户端，支持一键导入与自动更新节点',
+        copyUrl: '复制链接',
+        copied: '已复制通用订阅链接',
+        showOtherClients: '展开其他 12 种专属客户端格式',
+        hideOtherClients: '收起专属客户端格式'
+      }
+})
+
+const hubCopy = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  return isEn
+    ? {
+        title: 'Global Network & Quick Hub',
+        subtitle: 'Live transit telemetry & one-click service access',
+        onlineLabel: 'Online',
+        standbyLabel: 'Ready to Connect',
+        totalNodes: 'Nodes',
+        nodeUnit: '',
+        onlineRate: 'Availability',
+        baseRate: 'Min Rate',
+        regionPrefix: 'Regions',
+        featurePrefix: 'Backbone',
+        navServers: 'Node List',
+        navServersDesc: 'Live status & regions',
+        navDocs: 'User Guides',
+        navDocsDesc: 'Setup tutorials',
+        navPlans: 'Store & Renew',
+        navPlansDesc: 'Upgrade or extend',
+        navTickets: 'Support',
+        navTicketsDesc: '1-on-1 assistance'
+      }
+    : {
+        title: '全球专线态势与快捷服务',
+        subtitle: '全球中转节点实时健康度与常用功能直达',
+        onlineLabel: '在线',
+        standbyLabel: '待接入专线',
+        totalNodes: '可用节点',
+        nodeUnit: '枚',
+        onlineRate: '在线健康度',
+        baseRate: '标准倍率',
+        regionPrefix: '覆盖地区',
+        featurePrefix: '核心特性',
+        navServers: '节点列表',
+        navServersDesc: '查看实时状态与倍率',
+        navDocs: '使用文档',
+        navDocsDesc: '各平台图文配置教程',
+        navPlans: '订阅套餐',
+        navPlansDesc: '续费扩容或升级方案',
+        navTickets: '工单支持',
+        navTicketsDesc: '联系技术工程师协助'
+      }
+})
+
+const REGION_MATCHERS: Array<{ zh: string; en: string; pattern: RegExp }> = [
+  { zh: '香港', en: 'Hong Kong', pattern: /香港|\bHK\b|Hong\s*Kong/i },
+  { zh: '日本', en: 'Japan', pattern: /日本|东京|大阪|\bJP\b|Japan|Tokyo|Osaka/i },
+  { zh: '新加坡', en: 'Singapore', pattern: /新加坡|狮城|\bSG\b|Singapore/i },
+  { zh: '美国', en: 'USA', pattern: /美国|洛杉矶|硅谷|西雅图|圣何塞|\bUS\b|USA|America|Los\s*Angeles|San\s*Jose/i },
+  { zh: '台湾', en: 'Taiwan', pattern: /台湾|台北|\bTW\b|Taiwan|Taipei/i },
+  { zh: '瑞士', en: 'Switzerland', pattern: /瑞士|苏黎世|\bCH\b|Switzerland|Zurich/i },
+  { zh: '菲律宾', en: 'Philippines', pattern: /菲律宾|马尼拉|\bPH\b|Philippines|Manila/i },
+  { zh: '韩国', en: 'Korea', pattern: /韩国|首尔|\bKR\b|Korea|Seoul/i },
+  { zh: '英国', en: 'UK', pattern: /英国|伦敦|\bUK\b|Britain|London/i },
+  { zh: '德国', en: 'Germany', pattern: /德国|法兰克福|\bDE\b|Germany|Frankfurt/i }
+]
+
+const isHomeServerOnline = (server: Server): boolean => {
+  if (server.is_online !== undefined) {
+    return Number(server.is_online) === 1
+  }
+  if (!server.last_check_at) return false
+  return (Date.now() - server.last_check_at * 1000) / 1000 <= 300
+}
+
+const homeServerStats = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  const list = homeServers.value || []
+  const total = list.length
+  const online = list.filter(isHomeServerOnline).length
+  const onlineRate = total > 0 ? Math.round((online / total) * 100) : 0
+
+  const rates = list
+    .map(s => Number(s.rate))
+    .filter(r => Number.isFinite(r) && r > 0)
+  const minRate = rates.length > 0 ? Math.min(...rates).toFixed(1).replace(/\.0$/, '.0') : '1.0'
+
+  const matchedRegions: string[] = []
+  for (const matcher of REGION_MATCHERS) {
+    if (list.some(s => matcher.pattern.test(s.name || ''))) {
+      matchedRegions.push(isEn ? matcher.en : matcher.zh)
+    }
+    if (matchedRegions.length >= 6) break
+  }
+
+  const fallbackTags = isEn
+    ? ['CN2 GIA / 9929', 'AI Unlocks', '4K Streaming', 'Global Anycast']
+    : ['CN2 GIA / 9929', 'AI 全解锁', '流媒体专线', '多地区负载均衡']
+
+  return {
+    total,
+    online,
+    onlineRate,
+    minRate,
+    hasLiveRegions: matchedRegions.length > 0,
+    tags: matchedRegions.length > 0 ? matchedRegions : fallbackTags
+  }
+})
+
+const loadHomeServers = async () => {
+  try {
+    const list = await apiClient.getServers()
+    homeServers.value = Array.isArray(list) ? list : []
+  } catch {
+    homeServers.value = []
+  }
+}
+
+const homeTrendSummary = computed(() => {
+  const cutoff = Date.now() / 1000 - homeTrendDays.value * 86400
+  let u = 0
+  let d = 0
+  let billed = 0
+  homeTrafficLogs.value.forEach(log => {
+    if (log.record_at >= cutoff) {
+      u += log.u || 0
+      d += log.d || 0
+      const rate = Number(log.server_rate)
+      const r = Number.isFinite(rate) ? rate : 1
+      billed += ((log.u || 0) + (log.d || 0)) * r
+    }
+  })
+  const fmt = (bytes: number) => (bytes / 1024 / 1024 / 1024).toFixed(2)
+  return {
+    downloadGb: fmt(d),
+    uploadGb: fmt(u),
+    totalGb: fmt(billed)
+  }
+})
+
+const renderHomeTrendChart = () => {
+  if (!homeTrendChartRef.value) return
+  const isDark = document.documentElement.classList.contains('dark')
+  const axisColor = isDark ? '#94a3b8' : '#64748b'
+  const gridLineColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)'
+  const tooltipBg = isDark ? 'rgba(15, 23, 33, 0.96)' : 'rgba(255, 255, 255, 0.98)'
+  const tooltipText = isDark ? '#f1f5f9' : '#0f172a'
+
+  if (!homeTrendChart || homeTrendChart.isDisposed()) {
+    homeTrendChart = echarts.init(homeTrendChartRef.value)
+  }
+
+  const dailyStats: Record<string, { upload: number; download: number }> = {}
+  homeTrafficLogs.value.forEach(log => {
+    const dt = new Date(log.record_at * 1000)
+    const key = `${dt.getFullYear()}-${dt.getMonth() + 1}-${dt.getDate()}`
+    if (!dailyStats[key]) dailyStats[key] = { upload: 0, download: 0 }
+    dailyStats[key].upload += (log.u || 0) / 1024 / 1024 / 1024
+    dailyStats[key].download += (log.d || 0) / 1024 / 1024 / 1024
+  })
+
+  const dates: string[] = []
+  const downloadData: number[] = []
+  const uploadData: number[] = []
+
+  for (let i = homeTrendDays.value - 1; i >= 0; i--) {
+    const dt = new Date()
+    dt.setDate(dt.getDate() - i)
+    const key = `${dt.getFullYear()}-${dt.getMonth() + 1}-${dt.getDate()}`
+    dates.push(`${String(dt.getMonth() + 1).padStart(2, '0')}/${String(dt.getDate()).padStart(2, '0')}`)
+    downloadData.push(Number((dailyStats[key]?.download || 0).toFixed(3)))
+    uploadData.push(Number((dailyStats[key]?.upload || 0).toFixed(3)))
+  }
+
+  homeTrendChart.setOption({
+    animationDuration: 420,
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: tooltipBg,
+      borderColor: gridLineColor,
+      borderWidth: 1,
+      padding: [8, 12],
+      textStyle: { color: tooltipText, fontSize: 12 },
+      formatter: (params: any[]) => {
+        if (!Array.isArray(params) || params.length === 0) return ''
+        const rows = params.map(p => `<div style="display:flex;justify-content:space-between;gap:14px;margin-top:3px;">
+          <span>${p.marker}${p.seriesName}</span>
+          <strong>${Number(p.value || 0).toFixed(2)} GB</strong>
+        </div>`)
+        return `<div style="font-weight:600;margin-bottom:2px;">${params[0].name}</div>${rows.join('')}`
+      }
+    },
+    grid: { left: 6, right: 10, top: 14, bottom: 4, containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: dates,
+      axisLine: { lineStyle: { color: gridLineColor } },
+      axisTick: { show: false },
+      axisLabel: { color: axisColor, fontSize: 11, interval: homeTrendDays.value === 7 ? 0 : 1 }
+    },
+    yAxis: {
+      type: 'value',
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: { lineStyle: { color: gridLineColor, type: 'dashed' } },
+      axisLabel: { color: axisColor, fontSize: 11, formatter: '{value} G' }
+    },
+    series: [
+      {
+        name: trendCopy.value.download,
+        type: 'line',
+        smooth: 0.38,
+        showSymbol: false,
+        lineStyle: { width: 2.3, color: '#0d9488' },
+        itemStyle: { color: '#0d9488' },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: isDark ? 'rgba(20, 184, 166, 0.30)' : 'rgba(13, 148, 136, 0.22)' },
+            { offset: 1, color: 'rgba(13, 148, 136, 0.01)' }
+          ])
+        },
+        data: downloadData
+      },
+      {
+        name: trendCopy.value.upload,
+        type: 'line',
+        smooth: 0.38,
+        showSymbol: false,
+        lineStyle: { width: 1.8, color: '#64748b', type: 'dashed' },
+        itemStyle: { color: '#64748b' },
+        data: uploadData
+      }
+    ]
+  }, true)
+
+  homeTrendChart.resize()
+}
+
+const setHomeTrendDays = (days: 7 | 14) => {
+  if (homeTrendDays.value === days) return
+  homeTrendDays.value = days
+  renderHomeTrendChart()
+}
+
+const loadHomeTrafficLogs = async () => {
+  try {
+    const logs = await apiClient.getTrafficLog()
+    homeTrafficLogs.value = Array.isArray(logs) ? logs : []
+  } catch {
+    homeTrafficLogs.value = []
+  }
+}
+
+const copyUniversalDirect = async () => {
+  const url = subscribeInfo.value?.subscribe_url
+  if (!url) return
+  try {
+    await navigator.clipboard.writeText(url)
+    message.success(trendCopy.value.copied)
+  } catch {
+    openSubscriptionModal('general')
+  }
+}
 
 // 状态
 const loading = ref(true)
@@ -2902,7 +3063,9 @@ onMounted(async () => {
       authStore.fetchUserInfo(),
       loadSubscribeInfo(),
       loadNotices(),
-      checkUnpaidOrders()
+      checkUnpaidOrders(),
+      loadHomeTrafficLogs(),
+      loadHomeServers()
     ])
 
     // 所有首屏数据返回后统一计算提醒与开关状态，确保顶部提醒与主体同帧渲染
@@ -2914,18 +3077,40 @@ onMounted(async () => {
     loading.value = false
   }
 
+  await nextTick()
+  renderHomeTrendChart()
+  window.addEventListener('resize', handleHomeTrendResize)
+  if (typeof ResizeObserver !== 'undefined' && homeTrendChartRef.value) {
+    homeTrendResizeObserver = new ResizeObserver(() => {
+      homeTrendChart?.resize()
+    })
+    homeTrendResizeObserver.observe(homeTrendChartRef.value)
+  }
+  homeThemeObserver = new MutationObserver(() => renderHomeTrendChart())
+  homeThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+
   // 首屏加载完成后按配置自动弹出最新公告
   if (!isDashboardUnmounted) {
     scheduleAutoPopupNotice()
   }
 })
 
+const handleHomeTrendResize = () => {
+  homeTrendChart?.resize()
+}
+
 // 清理事件监听器
 onUnmounted(() => {
   isDashboardUnmounted = true
   clearAutoPopupTimer()
   window.removeEventListener('resize', handleResize)
+  window.removeEventListener('resize', handleHomeTrendResize)
   window.removeEventListener('keydown', handleMobileAccountKeydown)
+  homeTrendResizeObserver?.disconnect()
+  homeTrendResizeObserver = null
+  homeThemeObserver?.disconnect()
+  homeTrendChart?.dispose()
+  homeTrendChart = null
 })
 </script>
 
@@ -3051,71 +3236,90 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-/* 专业CSS Grid布局 - 彻底解决空间分配问题 */
+/* 专业 2x2 对称 Bento Grid 布局 —— 左右等宽、上下双层边缘像素级齐平 */
 .main-layout {
   display: grid;
-  grid-template-columns: minmax(400px, 1fr) minmax(500px, 1fr);
-  gap: clamp(16px, 2vw, 24px);
-  align-items: stretch; /* 双列等高拉伸，确保左右上下边缘齐平 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: clamp(16px, 1.8vw, 22px);
+  align-items: stretch;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  /* 当空间不足时，自动切换到单列布局 */
-  grid-auto-flow: row;
 }
 
-.left-column {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(12px, 1.5vw, 20px);
-  min-width: 0;
-  width: 100%;
-}
-
+.left-column,
 .right-column {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(12px, 1.5vw, 20px);
-  /* 现代响应式：使用clamp()替代媒体查询 */
-  min-width: clamp(0px, 50vw, 500px); /* 自适应最小宽度：小屏幕0px，大屏幕500px */
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  /* 允许子卡片圆角阴影自然扩散，避免被直角边界裁切 */
-  overflow: visible;
+  display: contents;
 }
 
-/* 右侧内容区域专用优化 */
-.right-column .notice-section,
-.right-column .traffic-dashboard {
+.user-card-container {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.notice-section {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.left-bottom {
+  grid-column: 1;
+  grid-row: 2;
   min-width: 0;
   width: 100%;
-  overflow: visible;
+}
+
+.right-lower-stack {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 1.8vw, 22px);
+  min-width: 0;
+  width: 100%;
+  height: 100%;
   box-sizing: border-box;
 }
 
-/* 确保右侧卡片内容不被截断 */
-.right-column .notice-section .notice-content,
-.right-column .traffic-dashboard .traffic-content {
+/* 确保通知内容自动断词不溢出 */
+.notice-section .notice-content {
   word-wrap: break-word;
   overflow-wrap: break-word;
   hyphens: auto;
   min-width: 0;
 }
 
-
-
-/* 现代浏览器容器查询支持 */
+/* 现代浏览器容器查询支持：窄容器自动切换单列流式布局 */
 @supports (container-type: inline-size) {
-  .main-layout {
+  .dashboard-content {
     container-type: inline-size;
   }
 
-  @container (max-width: 900px) {
+  @container (max-width: 920px) {
     .main-layout {
       display: flex !important;
       flex-direction: column !important;
       grid-template-columns: none !important;
+      grid-template-rows: none !important;
+    }
+
+    .left-column,
+    .right-column {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 16px !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    .notice-section {
+      contain: none !important;
+      height: auto !important;
+      min-height: 200px !important;
+      max-height: 280px !important;
     }
   }
 }
@@ -3125,20 +3329,32 @@ onUnmounted(() => {
   display: flex !important;
   flex-direction: column !important;
   grid-template-columns: none !important;
-  gap: 20px !important;
+  grid-template-rows: none !important;
+  gap: 18px !important;
 }
 
 .main-layout.force-vertical .left-column,
 .main-layout.force-vertical .right-column {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
 }
 
+.main-layout.force-vertical .notice-section {
+  contain: none !important;
+  height: auto !important;
+  min-height: 200px !important;
+  max-height: 280px !important;
+}
+
 .main-layout.force-vertical .left-bottom,
-.main-layout.force-vertical .clients-section,
+.main-layout.force-vertical .right-lower-stack,
 .main-layout.force-vertical .subscription-container {
   flex: none !important;
+  height: auto !important;
 }
 
 /* 订阅链接容器 */
@@ -3159,7 +3375,7 @@ onUnmounted(() => {
 /* 用户信息大卡片 */
 .user-card {
   background: linear-gradient(180deg,
-    #66c9b3 0%,
+    #0d9488 0%,
     #84d2c1 33%,
     #aae0d5 66%,
     #c0e8df 100%);
@@ -3170,7 +3386,7 @@ onUnmounted(() => {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-/* 重要通知容器 - 与用户信息容器高度一致，内部可完整展示 3 条紧凑公告 */
+/* 重要通知容器 - 桌面端自动锁定与左侧用户信息大卡等高齐平 */
 .notice-section {
   background: linear-gradient(135deg,
     rgba(102, 201, 179, 0.12) 0%,
@@ -3178,8 +3394,8 @@ onUnmounted(() => {
     rgba(170, 224, 213, 0.18) 50%,
     rgba(192, 232, 223, 0.20) 75%,
     rgba(240, 253, 250, 0.25) 100%);
-  border-radius: 24px;
-  padding: 18px 20px;
+  border-radius: 22px;
+  padding: 20px 22px;
   box-shadow:
     0 8px 32px rgba(102, 201, 179, 0.08),
     0 4px 16px rgba(102, 201, 179, 0.06),
@@ -3188,12 +3404,12 @@ onUnmounted(() => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  /* 确保容器宽度正确 */
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  /* 固定高度与用户信息容器完全一致 */
-  height: 300px;
+  contain: size;
+  height: 100%;
+  min-height: 0;
 }
 
 /* 左下部分 */
@@ -3201,6 +3417,7 @@ onUnmounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
+  height: 100%;
   gap: 20px;
 }
 
@@ -3231,7 +3448,7 @@ onUnmounted(() => {
   gap: 20px;
   background:
     radial-gradient(circle at 92% 10%, rgba(255, 255, 255, 0.24) 0%, transparent 44%),
-    linear-gradient(135deg, #43b39c 0%, #5cc4ae 50%, #7fd4c2 100%);
+    linear-gradient(135deg, #10b981 0%, #14b8a6 50%, #14b8a6 100%);
   border-radius: 22px;
   padding: 24px 26px;
   color: #ffffff;
@@ -3635,7 +3852,11 @@ onUnmounted(() => {
 }
 
 .auto-renewal-switch :deep(.n-switch.n-switch--active) {
-  --n-rail-color-active: #0f766e;
+  --n-rail-color-active: #065f46;
+}
+
+.auto-renewal-switch :deep(.n-switch.n-switch--active .n-switch__rail) {
+  background-color: #065f46 !important;
 }
 
 .auto-renewal-switch :deep(.n-switch__button) {
@@ -4222,7 +4443,7 @@ onUnmounted(() => {
 .current-balance .amount {
   font-size: 20px;
   font-weight: 700;
-  color: #1f6b5b;
+  color: #0f766e;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4289,7 +4510,7 @@ onUnmounted(() => {
 .info-item .highlight {
   font-size: 16px;
   font-weight: 700;
-  color: #298773;
+  color: #0d9488;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4350,7 +4571,7 @@ onUnmounted(() => {
 .payment-info .amount {
   font-size: 18px;
   font-weight: 700;
-  color: #1f6b5b;
+  color: #0f766e;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4411,7 +4632,7 @@ onUnmounted(() => {
 
 .qrcode-placeholder.qrcode-loading {
   background: #f3f9f7;
-  color: #298773;
+  color: #0d9488;
   font-weight: 500;
 }
 
@@ -4463,7 +4684,7 @@ onUnmounted(() => {
 }
 
 .payment-method-item:hover {
-  border-color: #66c9b3;
+  border-color: #0d9488;
   background: #f5fbf9;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(41, 135, 115, 0.1);
@@ -4513,7 +4734,7 @@ onUnmounted(() => {
 }
 
 .payment-method-item:hover .method-arrow {
-  color: #298773;
+  color: #0d9488;
   transform: translateX(2px);
 }
 
@@ -4865,7 +5086,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   border-radius: 10px;
-  background: linear-gradient(135deg, #298773 0%, #43b39c 100%);
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
   color: #ffffff;
   font-size: 20px;
   font-weight: 700;
@@ -4898,12 +5119,17 @@ onUnmounted(() => {
   line-height: 1.1;
 }
 
-/* 订阅链接卡片区域 */
+/* 订阅链接卡片区域 —— 纵向伸缩排列，避免展开专属客户端时横向挤压错乱 */
 .subscription-cards-section {
   margin-top: 14px;
   flex: 1;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
 }
 
 /* 简洁的订阅链接列表 */
@@ -5448,7 +5674,7 @@ onUnmounted(() => {
   width: 24px;
   height: 24px;
   border: 2px solid rgba(67, 179, 156, 0.2);
-  border-top: 2px solid #43b39c;
+  border-top: 2px solid #10b981;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 10px;
@@ -5489,7 +5715,7 @@ onUnmounted(() => {
   height: 28px;
   border-radius: 8px;
   background: #edf7f4;
-  color: #298773;
+  color: #0d9488;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5517,12 +5743,12 @@ onUnmounted(() => {
 
 .traffic-status-chip.status-normal {
   background: #edf7f4;
-  color: #1f6b5b;
+  color: #0f766e;
   border: 1px solid rgba(41, 135, 115, 0.22);
 }
 
 .traffic-status-chip.status-normal .status-dot {
-  background: #298773;
+  background: #0d9488;
 }
 
 .traffic-status-chip.status-warning {
@@ -5597,7 +5823,7 @@ onUnmounted(() => {
 }
 
 .traffic-percent-value.status-normal {
-  color: #1f6b5b;
+  color: #0f766e;
 }
 
 .traffic-percent-value.status-warning {
@@ -5631,7 +5857,7 @@ onUnmounted(() => {
 }
 
 .traffic-progress-fill.status-normal {
-  background: linear-gradient(90deg, #298773 0%, #43b39c 100%);
+  background: linear-gradient(90deg, #0d9488 0%, #10b981 100%);
 }
 
 .traffic-progress-fill.status-warning {
@@ -5708,7 +5934,7 @@ onUnmounted(() => {
 }
 
 .traffic-metric-value.is-accent {
-  color: #1f6b5b;
+  color: #0f766e;
 }
 
 @media (max-width: 640px) {
@@ -5727,49 +5953,33 @@ onUnmounted(() => {
 
 /* 专业响应式设计系统 - 基于内容最小宽度 */
 
-/* 超大屏幕：理想布局 */
+/* 超大屏幕：严格左右 1:1 对称网格 */
 @media (min-width: 1400px) {
   .main-layout {
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 22px;
   }
 }
 
-/* 大屏幕：平衡布局 */
+/* 大屏幕：保持左右 1:1 等宽对齐 */
 @media (min-width: 1200px) and (max-width: 1399px) {
   .main-layout {
-    grid-template-columns: minmax(380px, 0.9fr) minmax(480px, 1.1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 20px;
-  }
-
-  /* 优化右侧内容显示 */
-  .right-column {
-    min-width: 480px;
-  }
-
-  .notice-section,
-  .traffic-dashboard {
-    padding: 16px;
   }
 }
 
-/* 中等屏幕：紧凑布局 */
+/* 中等屏幕：保持左右 1:1 等宽对齐 */
 @media (min-width: 1000px) and (max-width: 1199px) {
   .main-layout {
-    grid-template-columns: minmax(350px, 0.8fr) minmax(450px, 1.2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 16px;
   }
 
-  .right-column {
-    min-width: 450px;
-  }
-
-  /* 中等屏幕下的用户卡片优化 */
   .user-card-container {
     gap: 16px;
     padding: 22px;
-    min-height: 300px;
-    height: auto !important;
+    min-height: 292px;
   }
 
   .balance-cards-right {
@@ -5787,18 +5997,25 @@ onUnmounted(() => {
   }
 }
 
-/* 小屏幕：垂直布局 */
+/* 小屏幕：垂直单列流式布局 */
 @media (max-width: 999px) {
   .main-layout {
     display: flex !important;
     flex-direction: column !important;
-    gap: 20px !important;
+    gap: 18px !important;
     grid-template-columns: none !important;
+    grid-template-rows: none !important;
   }
 
-  /* left-column, right-column样式继承.main-layout.force-vertical的定义 */
+  .left-column,
+  .right-column {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 18px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
 
-  /* 垂直布局时优化右侧内容 */
   .right-column {
     order: 2;
   }
@@ -5807,10 +6024,19 @@ onUnmounted(() => {
     order: 1;
   }
 
+  .notice-section {
+    contain: none !important;
+    height: auto !important;
+    min-height: 180px !important;
+    max-height: 280px !important;
+  }
+
   .left-bottom,
+  .right-lower-stack,
   .clients-section,
   .subscription-container {
     flex: none !important;
+    height: auto !important;
   }
 
   /* 小屏幕下切换到垂直布局 */
@@ -6612,7 +6838,8 @@ onUnmounted(() => {
 
   .left-column,
   .left-bottom,
-  .right-column {
+  .right-column,
+  .right-lower-stack {
     display: contents !important;
   }
 
@@ -6620,11 +6847,11 @@ onUnmounted(() => {
     order: 1;
   }
 
-  .traffic-dashboard {
+  .dashboard-trend-card {
     order: 2;
   }
 
-  .clients-section {
+  .network-hub-card {
     order: 3;
   }
 
@@ -6649,7 +6876,7 @@ onUnmounted(() => {
     padding: 11px 13px;
     border-radius: 14px;
     border: none;
-    background: linear-gradient(135deg, #298773 0%, #37a38c 100%);
+    background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
     box-shadow:
       0 6px 18px rgba(41, 135, 115, 0.24),
       inset 0 1px 0 rgba(255, 255, 255, 0.22);
@@ -6720,7 +6947,7 @@ onUnmounted(() => {
   }
 
   :global(html.dark) .mobile-traffic-sub-cta {
-    background: linear-gradient(135deg, #1f6b5b 0%, #298773 100%);
+    background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
     box-shadow:
       0 8px 22px rgba(0, 0, 0, 0.34),
       inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -6785,7 +7012,7 @@ onUnmounted(() => {
 
   .mobile-platform-tab.is-active {
     background: #ffffff;
-    color: #1f6b5b;
+    color: #0f766e;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
   }
 
@@ -6849,7 +7076,7 @@ onUnmounted(() => {
     justify-content: center;
     font-size: 13px;
     font-weight: 700;
-    color: #1f6b5b;
+    color: #0f766e;
     background: rgba(41, 135, 115, 0.12);
   }
 
@@ -6890,7 +7117,7 @@ onUnmounted(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #298773;
+    color: #0d9488;
     background: rgba(41, 135, 115, 0.1);
   }
 
@@ -6968,7 +7195,7 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     background: linear-gradient(135deg, rgba(41, 135, 115, 0.14) 0%, rgba(67, 179, 156, 0.2) 100%);
-    color: #1f6b5b;
+    color: #0f766e;
     border: 1px solid rgba(41, 135, 115, 0.14);
   }
 
@@ -7006,7 +7233,7 @@ onUnmounted(() => {
     font-size: 10.5px;
     font-weight: 600;
     line-height: 1.2;
-    color: #1f6b5b;
+    color: #0f766e;
     background: rgba(41, 135, 115, 0.12);
   }
 
@@ -7045,7 +7272,7 @@ onUnmounted(() => {
     gap: 2px;
     font-size: 11.5px;
     font-weight: 600;
-    color: #298773;
+    color: #0d9488;
     padding-left: 4px;
   }
 
@@ -7180,7 +7407,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   background: rgba(41, 135, 115, 0.12);
-  color: #1f6b5b;
+  color: #0f766e;
 }
 
 .clover-mobile-account-close {
@@ -7226,7 +7453,7 @@ onUnmounted(() => {
 .clover-mobile-account-hero {
   padding: 14px 15px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #298773 0%, #37a38c 100%);
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -7316,7 +7543,7 @@ onUnmounted(() => {
   border-radius: 999px;
   border: none;
   background: #ffffff;
-  color: #1f6b5b;
+  color: #0f766e;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -7371,7 +7598,7 @@ onUnmounted(() => {
 }
 
 .clover-mobile-account-balance-value.is-highlight {
-  color: #1f6b5b;
+  color: #0f766e;
   font-size: 20px;
 }
 
@@ -7380,7 +7607,7 @@ onUnmounted(() => {
   padding: 7px 16px;
   border-radius: 999px;
   border: none;
-  background: linear-gradient(135deg, #298773 0%, #37a38c 100%);
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 600;
@@ -7575,7 +7802,7 @@ html.dark .clover-mobile-account-reset-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #298773 0%, #37a38c 100%);
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(41, 135, 115, 0.24);
 }
@@ -7591,7 +7818,7 @@ html.dark .clover-mobile-account-reset-btn {
 .clover-mobile-sub-universal__name {
   font-size: 14px;
   font-weight: 700;
-  color: #1f6b5b;
+  color: #0f766e;
   line-height: 1.25;
 }
 
@@ -7607,7 +7834,7 @@ html.dark .clover-mobile-account-reset-btn {
 
 .clover-mobile-sub-universal__arrow {
   flex-shrink: 0;
-  color: #298773;
+  color: #0d9488;
 }
 
 .clover-mobile-sub-grid {
@@ -7704,5 +7931,892 @@ html.dark .clover-mobile-sub-item__icon {
 
 html.dark .clover-mobile-sub-item__name {
   color: #f1f5f9;
+}
+
+/* ===== Unified Traffic Quota & Trend Card (Left Bottom) ===== */
+.dashboard-trend-card {
+  flex: 1;
+  height: 100%;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 22px;
+  padding: 22px 24px;
+  box-shadow:
+    0 2px 12px rgba(15, 23, 42, 0.04),
+    0 1px 3px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.trend-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.trend-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.trend-title-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.14), rgba(16, 185, 129, 0.14));
+  color: #0d9488;
+  flex-shrink: 0;
+}
+
+.trend-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trend-title-text {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.trend-subtitle-text {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.trend-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trend-days-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.trend-day-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.trend-day-btn.is-active {
+  background: #ffffff;
+  color: #0d9488;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.trend-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border: none;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0d9488;
+  background: rgba(13, 148, 136, 0.08);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.trend-more-link:hover {
+  background: rgba(13, 148, 136, 0.15);
+}
+
+/* 一体化配额读数条 */
+.unified-quota-panel {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(240, 253, 250, 0.78) 0%, rgba(248, 250, 252, 0.92) 100%);
+  border: 1px solid rgba(13, 148, 136, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.unified-quota-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.unified-quota-reading {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.unified-used-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.unified-sep {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.unified-total-val {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.unified-quota-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.unified-remain-tag strong {
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.unified-percent-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(13, 148, 136, 0.12);
+  color: #0f766e;
+}
+
+.unified-percent-badge.warning {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+}
+
+.unified-percent-badge.danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: #b91c1c;
+}
+
+.trend-summary-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.trend-stat-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  min-width: 0;
+}
+
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.chip-dot.is-down {
+  background: #0d9488;
+}
+
+.chip-dot.is-up {
+  background: #64748b;
+}
+
+.chip-dot.is-total {
+  background: #10b981;
+}
+
+.chip-label {
+  font-size: 12px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.chip-val {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chip-val.is-accent {
+  color: #0d9488;
+}
+
+.home-trend-chart-wrap {
+  position: relative;
+  width: 100%;
+  flex: 1 1 200px;
+  min-height: 200px;
+  border-radius: 14px;
+  background: rgba(248, 250, 252, 0.65);
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  padding: 8px 6px 4px;
+  box-sizing: border-box;
+}
+
+.home-trend-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 186px;
+}
+
+/* ===== New Module: Global Network Pulse & Quick Hub (Right Middle) ===== */
+.network-hub-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 22px;
+  padding: 20px 22px;
+  box-shadow:
+    0 2px 12px rgba(15, 23, 42, 0.04),
+    0 1px 3px rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.right-lower-stack > .network-hub-card:only-child {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.network-hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.network-hub-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.network-hub-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.14), rgba(20, 184, 166, 0.12));
+  color: #0d9488;
+  flex-shrink: 0;
+}
+
+.network-hub-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.network-hub-subtitle {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.network-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0f766e;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(13, 148, 136, 0.2);
+}
+
+.network-live-pill.is-idle {
+  color: #64748b;
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.network-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+
+.network-live-pill.is-idle .network-live-dot {
+  background: #94a3b8;
+  box-shadow: none;
+}
+
+.network-telemetry-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.telemetry-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.telemetry-label {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.telemetry-value {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.telemetry-value.is-accent {
+  color: #0d9488;
+}
+
+.telemetry-divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(15, 23, 42, 0.07);
+  flex-shrink: 0;
+}
+
+.network-regions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.regions-prefix {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.regions-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.region-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f766e;
+  background: rgba(13, 148, 136, 0.08);
+  border: 1px solid rgba(13, 148, 136, 0.16);
+}
+
+.quick-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.quick-hub-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: rgba(248, 250, 252, 0.72);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+  min-width: 0;
+}
+
+.quick-hub-tile:hover {
+  background: rgba(240, 253, 250, 0.9);
+  border-color: rgba(13, 148, 136, 0.32);
+  transform: translateY(-1px);
+}
+
+.quick-tile-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 148, 136, 0.1);
+  color: #0d9488;
+  flex-shrink: 0;
+}
+
+.quick-tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.quick-tile-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-tile-desc {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-tile-arrow {
+  color: #94a3b8;
+  flex-shrink: 0;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.quick-hub-tile:hover .quick-tile-arrow {
+  color: #0d9488;
+  transform: translateX(2px);
+}
+
+/* ===== Enlarged Universal Subscription Hero & 3-Col Dedicated Clients Grid ===== */
+.universal-sub-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.1) 0%, rgba(16, 185, 129, 0.08) 55%, rgba(255, 255, 255, 0.95) 100%);
+  border: 1.5px solid rgba(13, 148, 136, 0.28);
+  box-shadow: 0 8px 24px rgba(13, 148, 136, 0.08);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.universal-sub-hero:hover {
+  transform: translateY(-1px);
+  border-color: rgba(13, 148, 136, 0.45);
+  box-shadow: 0 12px 28px rgba(13, 148, 136, 0.12);
+}
+
+.universal-sub-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.universal-sub-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0d9488, #10b981);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(13, 148, 136, 0.26);
+  flex-shrink: 0;
+}
+
+.universal-sub-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.universal-sub-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.universal-sub-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.universal-rec-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f766e;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(13, 148, 136, 0.25);
+}
+
+.universal-sub-desc {
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.universal-sub-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.universal-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0d9488, #10b981);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(13, 148, 136, 0.22);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.universal-copy-btn:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.universal-qr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(13, 148, 136, 0.24);
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f766e;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.universal-qr-btn:hover {
+  background: rgba(13, 148, 136, 0.08);
+}
+
+.other-clients-toggle-row {
+  display: flex;
+  width: 100%;
+}
+
+.other-clients-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 13px;
+  border-radius: 11px;
+  border: 1px dashed rgba(15, 23, 42, 0.13);
+  background: rgba(248, 250, 252, 0.85);
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.other-clients-toggle-btn:hover {
+  color: #0d9488;
+  border-color: rgba(13, 148, 136, 0.35);
+  background: rgba(13, 148, 136, 0.05);
+}
+
+.other-clients-toggle-btn svg {
+  transition: transform 0.22s ease;
+  flex-shrink: 0;
+}
+
+.other-clients-toggle-btn svg.is-rotated {
+  transform: rotate(180deg);
+}
+
+/* 12 种专属客户端格式：规整 3 列等宽网格（4行x3列 = 12项，绝不错乱溢出） */
+.subscription-list-compact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.subscription-item-compact {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(248, 250, 252, 0.88);
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-sizing: border-box;
+}
+
+.subscription-item-compact:hover {
+  border-color: rgba(13, 148, 136, 0.35);
+  color: #0d9488;
+  background: rgba(240, 253, 250, 0.95);
+  transform: translateY(-1px);
+}
+
+.compact-logo {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.compact-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1220px) {
+  .universal-sub-hero {
+    flex-wrap: wrap;
+  }
+
+  .universal-sub-actions {
+    width: 100%;
+  }
+
+  .universal-copy-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-trend-card,
+  .network-hub-card {
+    padding: 16px;
+    border-radius: 18px;
+    height: auto;
+  }
+
+  .trend-summary-row {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .home-trend-chart-wrap {
+    flex: none;
+    height: 185px;
+    min-height: 185px;
+  }
+
+  .network-telemetry-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .telemetry-divider {
+    display: none;
+  }
+
+  .quick-hub-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .subscription-list-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+html.dark .dashboard-trend-card,
+html.dark .network-hub-card {
+  background: rgba(18, 25, 36, 0.88);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+html.dark .trend-title-text,
+html.dark .unified-used-val,
+html.dark .chip-val,
+html.dark .network-hub-title,
+html.dark .telemetry-value,
+html.dark .quick-tile-title,
+html.dark .universal-sub-title {
+  color: #f1f5f9;
+}
+
+html.dark .trend-subtitle-text,
+html.dark .unified-total-val,
+html.dark .unified-quota-meta,
+html.dark .chip-label,
+html.dark .network-hub-subtitle,
+html.dark .telemetry-label,
+html.dark .regions-prefix,
+html.dark .quick-tile-desc,
+html.dark .universal-sub-desc {
+  color: #94a3b8;
+}
+
+html.dark .unified-quota-panel {
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.14) 0%, rgba(15, 23, 35, 0.8) 100%);
+  border-color: rgba(45, 212, 191, 0.2);
+}
+
+html.dark .unified-remain-tag strong,
+html.dark .chip-val.is-accent,
+html.dark .telemetry-value.is-accent {
+  color: #5eead4;
+}
+
+html.dark .trend-days-switch {
+  background: rgba(30, 41, 59, 0.72);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+html.dark .trend-day-btn {
+  color: #94a3b8;
+}
+
+html.dark .trend-day-btn.is-active {
+  background: rgba(13, 148, 136, 0.24);
+  color: #5eead4;
+}
+
+html.dark .trend-more-link,
+html.dark .region-chip,
+html.dark .network-live-pill:not(.is-idle) {
+  background: rgba(13, 148, 136, 0.16);
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, 0.24);
+}
+
+html.dark .trend-stat-chip,
+html.dark .home-trend-chart-wrap,
+html.dark .network-telemetry-bar,
+html.dark .quick-hub-tile {
+  background: rgba(15, 23, 35, 0.72);
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+html.dark .quick-hub-tile:hover {
+  background: rgba(13, 148, 136, 0.14);
+  border-color: rgba(45, 212, 191, 0.34);
+}
+
+html.dark .universal-sub-hero {
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.22) 0%, rgba(16, 185, 129, 0.12) 55%, rgba(18, 25, 36, 0.92) 100%);
+  border-color: rgba(45, 212, 191, 0.34);
+}
+
+html.dark .universal-rec-badge {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, 0.28);
+}
+
+html.dark .universal-qr-btn,
+html.dark .other-clients-toggle-btn,
+html.dark .subscription-item-compact {
+  background: rgba(30, 41, 59, 0.72);
+  border-color: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+html.dark .universal-qr-btn:hover,
+html.dark .other-clients-toggle-btn:hover,
+html.dark .subscription-item-compact:hover {
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, 0.35);
 }
 </style>

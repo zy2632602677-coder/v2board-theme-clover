@@ -74,6 +74,10 @@
               </div>
               <span v-if="!collapsed" class="menu-label">{{ item.label }}</span>
             </div>
+            <!-- 侧边栏收起态悬停文字气泡 -->
+            <span v-if="collapsed" class="collapsed-menu-tooltip" role="tooltip">
+              {{ item.label }}
+            </span>
             <div v-if="item.children && !collapsed" class="menu-children">
               <div
                 v-for="child in item.children"
@@ -332,6 +336,9 @@
     v-model:show="showGiftcardModal"
     @success="handleGiftcardSuccess"
   />
+
+  <!-- 七号星球定制主题在线客服悬浮按钮（仅登录后面板展示） -->
+  <SupportLauncher />
 </template>
 
 <script setup lang="ts">
@@ -339,6 +346,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import GiftcardRedeemModal from '@/components/GiftcardRedeemModal.vue'
 import CheckinButton from '@/components/CheckinButton.vue'
+import SupportLauncher from '@/components/SupportLauncher.vue'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import { useGlobalI18n } from '@/i18n'
@@ -366,8 +374,14 @@ const { tString } = useGlobalI18n()
 const layoutMode = ref<LayoutMode>(getLayoutMode())
 const isTopNavMode = computed(() => layoutMode.value === 'top')
 
-// 侧边栏折叠状态
-const collapsed = ref(false)
+// 侧边栏折叠状态：默认收起以突显业务画布，会话内记住用户手动切换偏好
+const SIDEBAR_STORAGE_KEY = 'planet7_sidebar_collapsed'
+const readInitialCollapsed = (): boolean => {
+  if (typeof sessionStorage === 'undefined') return true
+  const saved = sessionStorage.getItem(SIDEBAR_STORAGE_KEY)
+  return saved === null ? true : saved === 'true'
+}
+const collapsed = ref(readInitialCollapsed())
 const showUserDropdown = ref(false)
 const showGiftcardModal = ref(false)
 const showGiftcardTooltip = ref(false)
@@ -503,6 +517,9 @@ const isTrafficDetailsEnabled = computed(() => {
 // 切换侧边栏
 const toggleSidebar = () => {
   collapsed.value = !collapsed.value
+  if (typeof sessionStorage !== 'undefined') {
+    sessionStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed.value))
+  }
 }
 
 // 用户头像（使用简洁的首字母头像）
@@ -771,14 +788,14 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 整体布局 - 淡雅背景 */
+/* 整体布局 - 淡银灰极简背景（与七号星球落地页一致） */
 .dashboard-app {
   display: flex;
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: #f8faf9;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(180deg, #f3f5f9 0%, #f5f7fb 62%, #f7f8fc 100%);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   box-sizing: border-box;
 }
 
@@ -841,6 +858,44 @@ onMounted(() => {
 .sidebar.collapsed .menu-item {
   margin: 0 8px 6px;
   justify-content: center;
+  overflow: visible;
+}
+
+.collapsed-menu-tooltip {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  z-index: 1200;
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.28);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+}
+
+.collapsed-menu-tooltip::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  background: rgba(15, 23, 42, 0.92);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.sidebar.collapsed .menu-item:hover .collapsed-menu-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(0);
 }
 
 .sidebar.collapsed .menu-item-content {
@@ -1394,22 +1449,22 @@ onMounted(() => {
 }
 
 .menu-item:hover {
-  background: rgba(102, 201, 179, 0.10);
+  background: rgba(3, 105, 161, 0.08);
   transform: translateX(2px);
 }
 
 .menu-item.active {
-  background: linear-gradient(135deg, #43b39c 0%, #66c9b3 100%);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 55%, #0369a1 100%);
+  border-color: rgba(255, 255, 255, 0.18);
   box-shadow:
-    0 8px 20px rgba(67, 179, 156, 0.28),
-    0 2px 6px rgba(67, 179, 156, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    0 8px 20px rgba(3, 105, 161, 0.24),
+    0 2px 6px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
   transform: none;
 }
 
 .menu-item.active:hover {
-  background: linear-gradient(135deg, #3ca892 0%, #5cc2ac 100%);
+  background: linear-gradient(135deg, #162238 0%, #1e3a5f 55%, #0284c7 100%);
   transform: none;
 }
 
@@ -1434,7 +1489,7 @@ onMounted(() => {
 }
 
 .menu-item:hover .menu-icon {
-  color: #2f9c85;
+  color: #0369a1;
 }
 
 .menu-item.active .menu-icon {
@@ -1450,7 +1505,7 @@ onMounted(() => {
 }
 
 .menu-item:hover .menu-label {
-  color: #2f9c85;
+  color: #0369a1;
 }
 
 .menu-item.active .menu-label {
@@ -1549,11 +1604,11 @@ onMounted(() => {
 }
 
 .top-nav-brand:hover {
-  background: rgba(41, 135, 115, 0.07);
+  background: rgba(3, 105, 161, 0.07);
 }
 
 .top-nav-brand:hover .text-logo-content {
-  color: #1f6b5b;
+  color: #0369a1;
 }
 
 .top-brand-img {
@@ -1606,15 +1661,15 @@ onMounted(() => {
 }
 
 .top-nav-item:hover {
-  color: #1f6b5b;
+  color: #0369a1;
   background: rgba(255, 255, 255, 0.72);
 }
 
 .top-nav-item.is-active {
   background: #ffffff;
-  color: #1f6b5b;
+  color: #0369a1;
   font-weight: 600;
-  border-color: rgba(41, 135, 115, 0.22);
+  border-color: rgba(3, 105, 161, 0.22);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
@@ -1636,7 +1691,7 @@ onMounted(() => {
 
 .top-nav-item:hover .top-nav-icon,
 .top-nav-item.is-active .top-nav-icon {
-  color: #298773;
+  color: #0369a1;
 }
 
 .top-nav-label {
@@ -1653,10 +1708,10 @@ onMounted(() => {
 }
 
 .user-icon-btn.is-active {
-  background: linear-gradient(135deg, rgba(41, 135, 115, 0.16) 0%, rgba(102, 201, 179, 0.24) 100%);
-  border-color: rgba(41, 135, 115, 0.45);
-  color: #1f6b5b;
-  box-shadow: 0 3px 10px rgba(41, 135, 115, 0.16);
+  background: linear-gradient(135deg, rgba(3, 105, 161, 0.14) 0%, rgba(14, 165, 233, 0.20) 100%);
+  border-color: rgba(3, 105, 161, 0.42);
+  color: #0369a1;
+  box-shadow: 0 3px 10px rgba(3, 105, 161, 0.16);
 }
 
 @media (max-width: 1280px) {
@@ -1776,7 +1831,7 @@ onMounted(() => {
 }
 
 .breadcrumb-home:hover {
-  color: #1f6b5b;
+  color: #0369a1;
 }
 
 .breadcrumb-home.is-current {
@@ -1797,7 +1852,7 @@ onMounted(() => {
 }
 
 .breadcrumb-current {
-  color: #1f6b5b;
+  color: #0369a1;
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1873,10 +1928,10 @@ onMounted(() => {
   min-width: 40px;
   padding: 0;
   background: linear-gradient(135deg,
-    rgba(102, 201, 179, 0.16) 0%,
-    rgba(102, 201, 179, 0.08) 50%,
-    rgba(240, 253, 250, 0.92) 100%);
-  border: 1px solid rgba(102, 201, 179, 0.34);
+    rgba(14, 165, 233, 0.14) 0%,
+    rgba(13, 148, 136, 0.08) 50%,
+    rgba(240, 249, 255, 0.94) 100%);
+  border: 1px solid rgba(3, 105, 161, 0.26);
   border-radius: 12px;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -1890,7 +1945,7 @@ onMounted(() => {
   height: 100%;
   background: linear-gradient(90deg,
     transparent,
-    rgba(102, 201, 179, 0.15),
+    rgba(14, 165, 233, 0.15),
     transparent);
   transition: left 0.6s ease;
   z-index: 1;
@@ -1909,7 +1964,7 @@ onMounted(() => {
 }
 
 .giftcard-icon {
-  color: #66c9b3;
+  color: #0284c7;
   transition: all 0.3s ease;
   flex-shrink: 0;
 }
@@ -1924,19 +1979,19 @@ onMounted(() => {
 
 .giftcard-btn:hover {
   background: linear-gradient(135deg,
-    rgba(102, 201, 179, 0.25) 0%,
-    rgba(102, 201, 179, 0.18) 50%,
-    rgba(240, 253, 250, 0.95) 100%);
-  border-color: rgba(102, 201, 179, 0.5);
+    rgba(14, 165, 233, 0.22) 0%,
+    rgba(13, 148, 136, 0.14) 50%,
+    rgba(240, 249, 255, 0.96) 100%);
+  border-color: rgba(3, 105, 161, 0.45);
   transform: translateY(-2px);
   box-shadow:
-    0 8px 24px rgba(102, 201, 179, 0.2),
-    0 4px 12px rgba(102, 201, 179, 0.15),
+    0 8px 24px rgba(3, 105, 161, 0.16),
+    0 4px 12px rgba(14, 165, 233, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .giftcard-btn:hover .giftcard-icon {
-  color: #4db6ac;
+  color: #0369a1;
   transform: scale(1.1);
 }
 
@@ -2014,26 +2069,26 @@ onMounted(() => {
   min-width: 40px;
   padding: 0;
   background: linear-gradient(135deg,
-    rgba(102, 201, 179, 0.16) 0%,
-    rgba(102, 201, 179, 0.08) 50%,
-    rgba(240, 253, 250, 0.92) 100%);
-  border: 1px solid rgba(102, 201, 179, 0.34);
+    rgba(14, 165, 233, 0.14) 0%,
+    rgba(13, 148, 136, 0.08) 50%,
+    rgba(240, 249, 255, 0.94) 100%);
+  border: 1px solid rgba(3, 105, 161, 0.26);
   border-radius: 12px;
-  color: #3fb99e;
+  color: #0284c7;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .user-icon-btn:hover {
   background: linear-gradient(135deg,
-    rgba(102, 201, 179, 0.26) 0%,
-    rgba(102, 201, 179, 0.16) 50%,
-    rgba(240, 253, 250, 0.96) 100%);
-  border-color: rgba(102, 201, 179, 0.55);
-  color: #2ea58c;
+    rgba(14, 165, 233, 0.22) 0%,
+    rgba(13, 148, 136, 0.14) 50%,
+    rgba(240, 249, 255, 0.96) 100%);
+  border-color: rgba(3, 105, 161, 0.45);
+  color: #0369a1;
   transform: translateY(-2px);
   box-shadow:
-    0 8px 20px rgba(102, 201, 179, 0.2),
-    0 3px 10px rgba(102, 201, 179, 0.14),
+    0 8px 20px rgba(3, 105, 161, 0.16),
+    0 3px 10px rgba(14, 165, 233, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
@@ -2062,9 +2117,9 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #43b39c 0%, #66c9b3 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%);
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(102, 201, 179, 0.32);
+  box-shadow: 0 6px 16px rgba(3, 105, 161, 0.28);
 }
 
 

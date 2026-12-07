@@ -200,13 +200,21 @@ mkdir -p "$NEW_RELEASE"
 log "==== 1. 复制构建产物到 $NEW_RELEASE ===="
 tar -C "$REPO_DIR" --exclude='.git' --exclude='scripts' -cf - . | tar -C "$NEW_RELEASE" -xf -
 
-# 强制使用 shared/ 中的现网 config.json 和 ecosystem.config.cjs（防止被覆盖）
-cp "$SHARED_DIR/config.json" "$NEW_RELEASE/config.json"
+# 保留新版本自身的 config.json（使本地改的标题/弹窗/联系方式随版本生效），仅强制注入线上内部回源网关与后端类型
+sed -i 's|"DEFAULT_API_URL": *"[^"]*"|"DEFAULT_API_URL": "http://127.0.0.1:18080/"|' "$NEW_RELEASE/config.json"
+sed -i 's|"BACKEND_TYPE": *"[^"]*"|"BACKEND_TYPE": "xboard"|' "$NEW_RELEASE/config.json"
+cp "$NEW_RELEASE/config.json" "$SHARED_DIR/config.json"
 cp "$SHARED_DIR/ecosystem.config.cjs" "$NEW_RELEASE/ecosystem.config.cjs"
 
 log "==== 2. 安装精简运行时依赖 (omit=dev) ===="
 cd "$NEW_RELEASE"
-npm install --omit=dev --no-audit --no-fund --silent
+if [[ -n "$PREV_TARGET" && -d "$PREV_TARGET/node_modules" && -f "$PREV_TARGET/package.json" ]] \
+  && [[ "$(sha256sum "$PREV_TARGET/package.json" | awk '{print $1}')" == "$(sha256sum "$NEW_RELEASE/package.json" | awk '{print $1}')" ]]; then
+  log "package.json 未变化，直接复用上一版本 node_modules（秒级加速）"
+  cp -a "$PREV_TARGET/node_modules" "$NEW_RELEASE/node_modules"
+else
+  npm install --omit=dev --no-audit --no-fund --silent
+fi
 
 chown -R "$PM2_USER:$PM2_USER" "$NEW_RELEASE" "$SHARED_DIR"
 

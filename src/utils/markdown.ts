@@ -14,8 +14,15 @@ const renderInline = (text: string): string => {
   let result = text
   // 行内代码
   result = result.replace(/`([^`]+)`/g, '<code>$1</code>')
+  // 图片 ![alt](url) —— 必须在链接语法之前处理，避免被误认为普通链接
+  result = result.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g, (_m, alt, url, title) => {
+    const safeUrl = escapeHtmlAttr(url)
+    const safeAlt = escapeHtmlAttr(alt || '')
+    const titleAttr = title ? ` title="${escapeHtmlAttr(title)}"` : ''
+    return `<img src="${safeUrl}" alt="${safeAlt}"${titleAttr} referrerpolicy="no-referrer" loading="lazy" />`
+  })
   // 链接 [text](url)
-  result = result.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label, url) => {
+  result = result.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g, (_m, label, url) => {
     return `<a href="${escapeHtmlAttr(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`
   })
   // 粗体 **text** 或 __text__
@@ -69,6 +76,8 @@ export function parseMarkdown(source: string, options: MarkdownParseOptions = {}
   const htmlParts: string[] = []
   let inUl = false
   let inOl = false
+  let inCodeBlock = false
+  let codeBlockLines: string[] = []
   let paragraphLines: string[] = []
   let quoteLines: string[] = []
 
@@ -98,7 +107,34 @@ export function parseMarkdown(source: string, options: MarkdownParseOptions = {}
   }
 
   for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i].trim()
+    const rawLine = lines[i]
+    const trimmed = rawLine.trim()
+
+    // 围栏代码块 ```lang ... ```
+    if (trimmed.startsWith('```')) {
+      flushParagraph()
+      closeLists()
+      flushQuote()
+      if (!inCodeBlock) {
+        inCodeBlock = true
+        codeBlockLines = []
+      } else {
+        const escapedCode = codeBlockLines
+          .join('\n')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+        htmlParts.push(`<pre><code>${escapedCode}</code></pre>`)
+        inCodeBlock = false
+        codeBlockLines = []
+      }
+      continue
+    }
+
+    if (inCodeBlock) {
+      codeBlockLines.push(rawLine)
+      continue
+    }
 
     if (!trimmed) {
       flushParagraph()
@@ -227,6 +263,14 @@ export function parseMarkdown(source: string, options: MarkdownParseOptions = {}
     paragraphLines.push(trimmed)
   }
 
+  if (inCodeBlock && codeBlockLines.length > 0) {
+    const escapedCode = codeBlockLines
+      .join('\n')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+    htmlParts.push(`<pre><code>${escapedCode}</code></pre>`)
+  }
   flushParagraph()
   closeLists()
   flushQuote()

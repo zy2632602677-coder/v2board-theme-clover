@@ -90,7 +90,7 @@ withDefaults(defineProps<Props>(), {
 }
 
 .app-btn:focus-visible {
-  box-shadow: 0 0 0 3px rgba(41, 135, 115, 0.22);
+  box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.22);
 }
 
 .app-btn--block {
@@ -146,43 +146,43 @@ withDefaults(defineProps<Props>(), {
   gap: 5px;
 }
 
-/* 1. 主操作按钮（确认/提交/购买）：沉稳松林翡翠纯色 */
+/* 1. 主操作按钮（确认/提交/购买）：沉稳深海钢蓝纯色（与七号星球落地页一致） */
 .app-btn--primary {
-  background-color: #298773;
-  border-color: #227362;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0f304d 100%);
+  border-color: #0f2942;
   color: #ffffff;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 1px 2px rgba(15, 23, 42, 0.10);
+    0 2px 6px rgba(15, 23, 42, 0.14);
 }
 
 .app-btn--primary:hover:not(:disabled) {
-  background-color: #237664;
-  border-color: #1d6455;
+  background: linear-gradient(135deg, #162238 0%, #1e3a5f 60%, #0369a1 100%);
+  border-color: #0369a1;
 }
 
 .app-btn--primary:active:not(:disabled) {
-  background-color: #1e6656;
+  background: #0f172a;
   transform: translateY(0.5px);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
 }
 
 /* 2. 次要按钮（取消/返回/刷新/快捷选项）：干净白底 + 中性细边 */
 .app-btn--secondary {
   background-color: #ffffff;
-  border-color: #d5dfdd;
-  color: #1f2937;
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #1e293b;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .app-btn--secondary:hover:not(:disabled) {
-  background-color: #f5f8f7;
-  border-color: #bccbc8;
-  color: #0f172a;
+  background-color: #f4f7fb;
+  border-color: rgba(3, 105, 161, 0.28);
+  color: #0369a1;
 }
 
 .app-btn--secondary:active:not(:disabled) {
-  background-color: #ebf1ef;
+  background-color: #e8eff7;
   transform: translateY(0.5px);
   box-shadow: none;
 }
@@ -190,28 +190,28 @@ withDefaults(defineProps<Props>(), {
 /* 选中态（快捷金额、筛选切换等） */
 .app-btn--secondary.app-btn--active,
 .app-btn--soft.app-btn--active {
-  background-color: #eaf5f2;
-  border-color: #298773;
-  color: #1b6556;
+  background-color: #e0f2fe;
+  border-color: #0284c7;
+  color: #0369a1;
   font-weight: 600;
-  box-shadow: 0 0 0 1px rgba(41, 135, 115, 0.16);
+  box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.16);
 }
 
-/* 3. 轻量主题按钮（预览/辅助操作）：低饱和薄荷雾底 */
+/* 3. 轻量主题按钮（预览/辅助操作）：冰川天青雾底 */
 .app-btn--soft {
-  background-color: #ebf5f2;
-  border-color: #d2e7e1;
-  color: #1f6b5b;
+  background-color: #eef6fc;
+  border-color: #cfe5f7;
+  color: #0369a1;
 }
 
 .app-btn--soft:hover:not(:disabled) {
-  background-color: #dfefe9;
-  border-color: #b8dbd0;
-  color: #18574a;
+  background-color: #e0effb;
+  border-color: #abd2f2;
+  color: #075985;
 }
 
 .app-btn--soft:active:not(:disabled) {
-  background-color: #d1e6df;
+  background-color: #d2e7f8;
   transform: translateY(0.5px);
 }
 
@@ -316,25 +316,25 @@ withDefaults(defineProps<Props>(), {
  * 深色模式全状态适配（同时兼容 Teleport 弹窗与普通页面）
  * ============================================================ */
 :global(html.dark) .app-btn:focus-visible {
-  box-shadow: 0 0 0 3px rgba(102, 201, 179, 0.28);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28);
 }
 
 :global(html.dark) .app-btn--primary {
-  background-color: #2f9680;
-  border-color: #3fae96;
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 100%);
+  border-color: #38bdf8;
   color: #ffffff;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 1px 2px rgba(0, 0, 0, 0.35);
+    0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 :global(html.dark) .app-btn--primary:hover:not(:disabled) {
-  background-color: #36a68e;
-  border-color: #4dc0a7;
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  border-color: #7dd3fc;
 }
 
 :global(html.dark) .app-btn--primary:active:not(:disabled) {
-  background-color: #27806d;
+  background: #075985;
 }
 
 :global(html.dark) .app-btn--secondary {
@@ -356,22 +356,22 @@ withDefaults(defineProps<Props>(), {
 
 :global(html.dark) .app-btn--secondary.app-btn--active,
 :global(html.dark) .app-btn--soft.app-btn--active {
-  background-color: rgba(67, 179, 156, 0.18);
-  border-color: #5bc2ac;
-  color: #8ce3cf;
-  box-shadow: 0 0 0 1px rgba(91, 194, 172, 0.22);
+  background-color: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #bae6fd;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.24);
 }
 
 :global(html.dark) .app-btn--soft {
-  background-color: rgba(67, 179, 156, 0.14);
-  border-color: rgba(102, 201, 179, 0.24);
-  color: #82dbc7;
+  background-color: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.24);
+  color: #7dd3fc;
 }
 
 :global(html.dark) .app-btn--soft:hover:not(:disabled) {
-  background-color: rgba(67, 179, 156, 0.22);
-  border-color: rgba(102, 201, 179, 0.36);
-  color: #a6eadb;
+  background-color: rgba(56, 189, 248, 0.20);
+  border-color: rgba(125, 211, 252, 0.36);
+  color: #bae6fd;
 }
 
 :global(html.dark) .app-btn--warning {

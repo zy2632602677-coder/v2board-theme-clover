@@ -50,12 +50,19 @@ try {
     New-Item -ItemType Directory -Path $StageScripts -Force | Out-Null
     Copy-Item -Path (Join-Path $PSScriptRoot 'prod-deploy.sh') -Destination (Join-Path $StageScripts 'prod-deploy.sh') -Force
 
-    # 移除不需要提交的大文件或本地敏感配置
+    # 若本地存在 config.local.json，优先将其作为发布用的 config.json（线上 prod-deploy.sh 会自动替换 DEFAULT_API_URL）
+    $LocalCfg = Join-Path $RepoRoot 'config.local.json'
+    if (Test-Path $LocalCfg) {
+        Copy-Item -Path $LocalCfg -Destination (Join-Path $StageDir 'config.json') -Force
+    }
+
+    # 移除不需要提交的大文件或多余副本
     Remove-Item -Path (Join-Path $StageDir 'node_modules') -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -Path (Join-Path $StageDir 'config.local.json') -Force -ErrorAction SilentlyContinue
 
     Set-Location $StageDir
     git init -q
+    git config core.autocrlf false
     git checkout -q -b $ProdBranch
     git remote add origin $OriginUrl
     git add -A

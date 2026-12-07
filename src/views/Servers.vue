@@ -30,62 +30,161 @@
       <!-- 全球节点分布地图卡片 -->
       <WorldMap :servers="servers" @refresh="fetchServers" />
 
+      <!-- 节点健康摘要 KPI 四联卡 -->
+      <div class="servers-summary-grid">
+        <div class="summary-kpi-card">
+          <div class="summary-kpi-head">
+            <span class="summary-kpi-label">{{ summaryLabels.total }}</span>
+            <span class="summary-kpi-dot is-blue" aria-hidden="true"></span>
+          </div>
+          <div class="summary-kpi-val">{{ servers.length }}</div>
+          <div class="summary-kpi-sub">{{ summaryLabels.online }} {{ onlineCount }} / {{ summaryLabels.offline }} {{ offlineCount }}</div>
+        </div>
+
+        <div class="summary-kpi-card">
+          <div class="summary-kpi-head">
+            <span class="summary-kpi-label">{{ summaryLabels.uptime }}</span>
+            <span class="summary-kpi-dot is-emerald" aria-hidden="true"></span>
+          </div>
+          <div class="summary-kpi-val is-emerald">{{ onlinePercent }}%</div>
+          <div class="summary-kpi-sub">{{ summaryLabels.liveStatus }}</div>
+        </div>
+
+        <div class="summary-kpi-card">
+          <div class="summary-kpi-head">
+            <span class="summary-kpi-label">{{ summaryLabels.regions }}</span>
+            <span class="summary-kpi-dot is-teal" aria-hidden="true"></span>
+          </div>
+          <div class="summary-kpi-val">{{ regionOptions.length }}</div>
+          <div class="summary-kpi-sub">{{ summaryLabels.globalCoverage }}</div>
+        </div>
+
+        <div class="summary-kpi-card">
+          <div class="summary-kpi-head">
+            <span class="summary-kpi-label">{{ summaryLabels.standardRate }}</span>
+            <span class="summary-kpi-dot is-amber" aria-hidden="true"></span>
+          </div>
+          <div class="summary-kpi-val">{{ standardRateCount }}</div>
+          <div class="summary-kpi-sub">{{ summaryLabels.protocols }}: {{ protocolOptions.length }}</div>
+        </div>
+      </div>
+
       <!-- 节点列表主卡片 -->
       <div class="servers-table-container">
-        <!-- 顶部筛选与刷新工具栏 -->
+        <!-- 顶部多维筛选与刷新工具栏 -->
         <div class="servers-toolbar">
-          <div class="server-filter-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="statusFilter === 'all'"
-              class="server-filter-btn"
-              :class="{ 'is-active': statusFilter === 'all' }"
-              @click="statusFilter = 'all'"
-            >
-              <span>{{ tString('app.common.all') }}</span>
-              <span class="server-filter-count">{{ servers.length }}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="statusFilter === 'online'"
-              class="server-filter-btn"
-              :class="{ 'is-active': statusFilter === 'online' }"
-              @click="statusFilter = 'online'"
-            >
-              <span>{{ tString('app.servers.online') }}</span>
-              <span class="server-filter-count">{{ onlineCount }}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="statusFilter === 'offline'"
-              class="server-filter-btn"
-              :class="{ 'is-active': statusFilter === 'offline' }"
-              @click="statusFilter = 'offline'"
-            >
-              <span>{{ tString('app.servers.offline') }}</span>
-              <span class="server-filter-count">{{ offlineCount }}</span>
-            </button>
+          <div class="toolbar-left">
+            <div class="server-filter-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="statusFilter === 'all'"
+                class="server-filter-btn"
+                :class="{ 'is-active': statusFilter === 'all' }"
+                @click="statusFilter = 'all'"
+              >
+                <span>{{ tString('app.common.all') }}</span>
+                <span class="server-filter-count">{{ servers.length }}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="statusFilter === 'online'"
+                class="server-filter-btn"
+                :class="{ 'is-active': statusFilter === 'online' }"
+                @click="statusFilter = 'online'"
+              >
+                <span>{{ tString('app.servers.online') }}</span>
+                <span class="server-filter-count">{{ onlineCount }}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="statusFilter === 'offline'"
+                class="server-filter-btn"
+                :class="{ 'is-active': statusFilter === 'offline' }"
+                @click="statusFilter = 'offline'"
+              >
+                <span>{{ tString('app.servers.offline') }}</span>
+                <span class="server-filter-count">{{ offlineCount }}</span>
+              </button>
+            </div>
+
+            <!-- 关键词搜索框 -->
+            <div class="server-search-box">
+              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                v-model.trim="searchKeyword"
+                type="text"
+                class="server-search-input"
+                :placeholder="summaryLabels.searchPlaceholder"
+              />
+              <button
+                v-if="searchKeyword"
+                type="button"
+                class="search-clear-btn"
+                @click="searchKeyword = ''"
+                aria-label="Clear search"
+              >
+                ×
+              </button>
+            </div>
           </div>
 
-          <AppButton
-            variant="secondary"
-            size="sm"
-            :loading="loading"
-            @click="fetchServers"
+          <div class="toolbar-right">
+            <!-- 协议快速下拉筛选 -->
+            <select v-if="protocolOptions.length > 1" v-model="protocolFilter" class="protocol-select" :aria-label="tString('app.servers.protocolType')">
+              <option value="">{{ summaryLabels.allProtocols }}</option>
+              <option v-for="proto in protocolOptions" :key="proto" :value="proto">
+                {{ getServerTypeLabel(proto) }}
+              </option>
+            </select>
+
+            <AppButton
+              variant="secondary"
+              size="sm"
+              :loading="loading"
+              @click="fetchServers"
+            >
+              <template #icon>
+                <svg class="toolbar-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
+              </template>
+              {{ tString('app.common.refresh') }}
+            </AppButton>
+          </div>
+        </div>
+
+        <!-- 地区快速筛选胶囊条 -->
+        <div v-if="regionOptions.length > 1" class="region-filter-bar">
+          <button
+            type="button"
+            class="region-chip"
+            :class="{ 'is-active': regionFilter === '' }"
+            @click="regionFilter = ''"
           >
-            <template #icon>
-              <svg class="toolbar-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                <path d="M16 16h5v5" />
-              </svg>
-            </template>
-            {{ tString('app.common.refresh') }}
-          </AppButton>
+            <span>{{ tString('app.common.all') }}</span>
+            <span class="region-chip-count">{{ servers.length }}</span>
+          </button>
+          <button
+            v-for="reg in regionOptions"
+            :key="reg.code"
+            type="button"
+            class="region-chip"
+            :class="{ 'is-active': regionFilter === reg.code }"
+            @click="regionFilter = regionFilter === reg.code ? '' : reg.code"
+          >
+            <img :src="`/flags/${reg.code.toLowerCase()}.svg`" :alt="reg.name" class="region-chip-flag" @error="(e: Event) => { const t = e.target as HTMLImageElement; if (t) t.src = '/flags/un.svg' }" />
+            <span>{{ reg.name }}</span>
+            <span class="region-chip-count">{{ reg.count }}</span>
+          </button>
         </div>
 
         <!-- 筛选为空时的轻提示 -->
@@ -286,7 +385,7 @@ import WorldMap from '../components/WorldMap.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
 
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
 
 // 获取配置
 const config = (window as any).V2BOARD_CONFIG || {}
@@ -297,15 +396,90 @@ const servers = ref<Server[]>([])
 const loading = ref(true)
 const error = ref('')
 const statusFilter = ref<'all' | 'online' | 'offline'>('all')
+const searchKeyword = ref('')
+const regionFilter = ref('')
+const protocolFilter = ref('')
 const message = useMessage()
 
-// 节点统计与筛选
+const summaryLabels = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  return isEn
+    ? {
+        total: 'Total Nodes',
+        online: 'Online',
+        offline: 'Offline',
+        uptime: 'Availability',
+        liveStatus: 'Live Health Check',
+        regions: 'Regions',
+        globalCoverage: 'Global Locations',
+        standardRate: '1x Rate Nodes',
+        protocols: 'Protocols',
+        searchPlaceholder: 'Search node or tag...',
+        allProtocols: 'All Protocols'
+      }
+    : {
+        total: '可用节点总数',
+        online: '在线',
+        offline: '离线',
+        uptime: '实时在线率',
+        liveStatus: '星轨节点实时巡检',
+        regions: '覆盖国家/地区',
+        globalCoverage: '多地区低延迟专线',
+        standardRate: '1x 标准倍率节点',
+        protocols: '支持协议数',
+        searchPlaceholder: '搜索节点名称、地区或解锁...',
+        allProtocols: '全部协议'
+      }
+})
+
+// 节点统计与多维筛选
 const onlineCount = computed(() => servers.value.filter(isServerOnline).length)
 const offlineCount = computed(() => servers.value.length - onlineCount.value)
+const onlinePercent = computed(() => {
+  if (servers.value.length === 0) return 0
+  return Math.round((onlineCount.value / servers.value.length) * 100)
+})
+const standardRateCount = computed(() =>
+  servers.value.filter(s => getNumericRate(s.rate) <= 1).length
+)
+
+const protocolOptions = computed(() => {
+  const set = new Set<string>()
+  servers.value.forEach(s => {
+    if (s.type) set.add(s.type)
+  })
+  return Array.from(set)
+})
+
+const regionOptions = computed(() => {
+  const map = new Map<string, { code: string; name: string; count: number }>()
+  servers.value.forEach(s => {
+    const info = getCountryInfo(s.name)
+    const prev = map.get(info.code)
+    if (prev) {
+      prev.count++
+    } else {
+      map.set(info.code, { code: info.code, name: info.name, count: 1 })
+    }
+  })
+  return Array.from(map.values()).sort((a, b) => b.count - a.count)
+})
+
 const filteredServers = computed(() => {
-  if (statusFilter.value === 'online') return servers.value.filter(isServerOnline)
-  if (statusFilter.value === 'offline') return servers.value.filter(server => !isServerOnline(server))
-  return servers.value
+  return servers.value.filter(server => {
+    if (statusFilter.value === 'online' && !isServerOnline(server)) return false
+    if (statusFilter.value === 'offline' && isServerOnline(server)) return false
+    if (protocolFilter.value && server.type !== protocolFilter.value) return false
+    if (regionFilter.value && getCountryInfo(server.name).code !== regionFilter.value) return false
+    if (searchKeyword.value) {
+      const q = searchKeyword.value.toLowerCase()
+      const nameMatch = server.name.toLowerCase().includes(q)
+      const tagMatch = Array.isArray(server.tags) && server.tags.some(t => String(t).toLowerCase().includes(q))
+      const countryMatch = getCountryInfo(server.name).name.toLowerCase().includes(q)
+      if (!nameMatch && !tagMatch && !countryMatch) return false
+    }
+    return true
+  })
 })
 
 // 节点倍率解析与格式化（兼容后端字符串如 "0.50" / "1.00" 及 0 倍率）
@@ -1360,6 +1534,64 @@ onMounted(() => {
   background: transparent;
 }
 
+/* 节点健康摘要 KPI 四联卡 */
+.servers-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.summary-kpi-card {
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 24px -18px rgba(15, 23, 42, 0.12);
+}
+
+.summary-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.summary-kpi-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.summary-kpi-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.summary-kpi-dot.is-blue { background: #0284c7; box-shadow: 0 0 8px rgba(2, 132, 199, 0.45); }
+.summary-kpi-dot.is-emerald { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.45); }
+.summary-kpi-dot.is-teal { background: #0d9488; box-shadow: 0 0 8px rgba(13, 148, 136, 0.45); }
+.summary-kpi-dot.is-amber { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.45); }
+
+.summary-kpi-val {
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1.15;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+
+.summary-kpi-val.is-emerald {
+  color: #059669;
+}
+
+.summary-kpi-sub {
+  font-size: 12px;
+  color: #64748b;
+}
+
 /* 节点列表主卡片 */
 .servers-table-container {
   background: #ffffff;
@@ -1383,12 +1615,134 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.server-search-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.search-ico {
+  position: absolute;
+  left: 11px;
+  width: 14px;
+  height: 14px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.server-search-input {
+  width: 220px;
+  height: 34px;
+  padding: 0 28px 0 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: #f5f7fb;
+  color: #0f172a;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.server-search-input:focus {
+  background: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 8px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.protocol-select {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: #f5f7fb;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+}
+
+.region-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: #f8fafc;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.region-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.region-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.region-chip:hover {
+  border-color: rgba(3, 105, 161, 0.30);
+  color: #0369a1;
+}
+
+.region-chip.is-active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.region-chip-flag {
+  width: 15px;
+  height: 11px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.region-chip-count {
+  font-size: 11px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
 .server-filter-tabs {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 3px;
-  background: #edf2f0;
+  background: #eef2f7;
   border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 10px;
 }
@@ -1402,7 +1756,7 @@ onMounted(() => {
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: #5b6d68;
+  color: #64748b;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
@@ -1413,15 +1767,15 @@ onMounted(() => {
 }
 
 .server-filter-btn:hover:not(.is-active) {
-  color: #1f2937;
+  color: #0f172a;
   background: rgba(255, 255, 255, 0.55);
 }
 
 .server-filter-btn.is-active {
-  color: #1f6b5b;
+  color: #0369a1;
   font-weight: 600;
   background: #ffffff;
-  border-color: rgba(41, 135, 115, 0.16);
+  border-color: rgba(3, 105, 161, 0.18);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.07);
 }
 
@@ -1441,8 +1795,41 @@ onMounted(() => {
 }
 
 .server-filter-btn.is-active .server-filter-count {
-  background: rgba(41, 135, 115, 0.12);
-  color: #1f6b5b;
+  background: rgba(14, 165, 233, 0.12);
+  color: #0369a1;
+}
+
+@media (max-width: 1024px) {
+  .servers-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .servers-summary-grid {
+    gap: 10px;
+  }
+
+  .server-search-input {
+    width: 100%;
+  }
+
+  .server-search-box,
+  .toolbar-left,
+  .toolbar-right {
+    width: 100%;
+  }
+
+  .toolbar-right {
+    justify-content: space-between;
+  }
+
+  .region-filter-bar {
+    padding: 8px 12px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+  }
 }
 
 .toolbar-refresh-icon {

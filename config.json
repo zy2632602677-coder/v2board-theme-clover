@@ -42,7 +42,7 @@
     "EMAIL": "",
 
     // Telegram 用户名或链接（支持 @username、username 或 https://t.me/username）
-    "TELEGRAM": "@support_bot"
+    "TELEGRAM": "@qhxq6"
   },
   // 落地页配置 - 控制首页显示方式（禁用时访问首页默认跳转登录页）
   "LANDING_PAGE": {
@@ -54,7 +54,7 @@
     // - "zhujike" : 主机壳风格落地页（别名 "zujike"）
     // - "cool"    : Cool 极简科技风落地页
     // - "wukong"  : 悟空风格落地页
-    "THEME": "malio"
+    "THEME": "zhujike"
   },
 
   // 桌面端导航布局配置（移动端固定使用底部横向滑动胶囊导航栏）
@@ -166,14 +166,14 @@
     // 是否启用邀请功能
     "INVITE_ENABLED": true,
 
-    // 是否启用工单功能
-    "TICKET_ENABLED": true,
+    // 是否启用工单功能（七号星球使用 Crisp 在线客服，禁用工单）
+    "TICKET_ENABLED": false,
 
     // 是否启用礼品卡功能
     "GIFTCARD_ENABLED": true,
 
-    // 是否启用充值功能（控制充值按钮和相关模态框的显示）
-    "RECHARGE_ENABLED": true,
+    // 是否启用充值功能（Xboard 后端不支持余额直充订单）
+    "RECHARGE_ENABLED": false,
 
     // 是否启用流量明细功能
     "TRAFFIC_DETAILS_ENABLED": true,
@@ -184,6 +184,6 @@
 
   // Crisp 在线客服配置（填入 Website ID 后自动加载）
   "CRISP": {
-    "WEBSITE_ID": ""
+    "WEBSITE_ID": "4e21d34d-047d-4392-8dbe-f703aecfc728"
   }
 }

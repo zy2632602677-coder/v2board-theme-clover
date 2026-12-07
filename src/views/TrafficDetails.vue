@@ -79,6 +79,37 @@
         </div>
       </div>
 
+      <!-- 周期消耗洞察横条（日均消耗 / 峰值日 / 上下行占比） -->
+      <div class="traffic-insights-strip">
+        <div class="insight-item">
+          <span class="insight-label">{{ insightLabels.dailyAvg }}</span>
+          <strong class="insight-val">{{ insightStats.dailyAvgGb }} GB / {{ insightLabels.day }}</strong>
+        </div>
+
+        <div class="insight-divider" aria-hidden="true"></div>
+
+        <div class="insight-item">
+          <span class="insight-label">{{ insightLabels.peakDay }}</span>
+          <strong class="insight-val is-blue">{{ insightStats.peakGb }} GB <small v-if="insightStats.peakDate">({{ insightStats.peakDate }})</small></strong>
+        </div>
+
+        <div class="insight-divider" aria-hidden="true"></div>
+
+        <div class="insight-item is-ratio">
+          <div class="ratio-head">
+            <span class="insight-label">{{ insightLabels.upDownRatio }}</span>
+            <span class="ratio-numbers">
+              <span class="ratio-down">{{ insightStats.downloadPct }}% ↓</span>
+              <span class="ratio-up">{{ insightStats.uploadPct }}% ↑</span>
+            </span>
+          </div>
+          <div class="ratio-bar-track">
+            <div class="ratio-bar-down" :style="{ width: `${insightStats.downloadPct}%` }"></div>
+            <div class="ratio-bar-up" :style="{ width: `${insightStats.uploadPct}%` }"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- 流量使用趋势主卡片 -->
       <section class="traffic-card">
         <div class="card-header">
@@ -91,19 +122,35 @@
             </span>
             <div class="card-title-meta">
               <h3 class="card-title">{{ tString('app.traffic.trendTitle') }}</h3>
-              <span class="card-subtitle">{{ tString('app.traffic.chartTitle30Days') }}</span>
+              <span class="card-subtitle">{{ chartSubtitle }}</span>
             </div>
           </div>
 
-          <div class="trend-legend">
-            <span class="legend-item">
-              <span class="legend-dot is-download"></span>
-              <span>{{ tString('app.traffic.downloadTraffic') }}</span>
-            </span>
-            <span class="legend-item">
-              <span class="legend-dot is-upload"></span>
-              <span>{{ tString('app.traffic.uploadTraffic') }}</span>
-            </span>
+          <div class="trend-controls">
+            <div class="chart-range-tabs" role="tablist">
+              <button
+                v-for="days in [7, 14, 30]"
+                :key="days"
+                type="button"
+                role="tab"
+                class="range-tab-btn"
+                :class="{ 'is-active': chartDays === days }"
+                @click="setChartDays(days as 7 | 14 | 30)"
+              >
+                {{ days }}{{ insightLabels.dayUnit }}
+              </button>
+            </div>
+
+            <div class="trend-legend">
+              <span class="legend-item">
+                <span class="legend-dot is-download"></span>
+                <span>{{ tString('app.traffic.downloadTraffic') }}</span>
+              </span>
+              <span class="legend-item">
+                <span class="legend-dot is-upload"></span>
+                <span>{{ tString('app.traffic.uploadTraffic') }}</span>
+              </span>
+            </div>
           </div>
         </div>
 
@@ -153,6 +200,9 @@
             <div class="card-title-inline">
               <h3 class="card-title">{{ tString('app.traffic.recordsTitle') }}</h3>
               <span class="records-count-pill">{{ trafficData.length }}</span>
+              <span v-if="trafficData.length > 0" class="records-billed-pill">
+                {{ insightLabels.billedSum }} {{ formatBytes(filteredBilledTotalBytes) }}
+              </span>
             </div>
           </div>
 
@@ -266,6 +316,43 @@ import { useGlobalI18n } from '@/i18n'
 const { tString, currentLocale } = useGlobalI18n()
 const message = useMessage()
 
+// 周期洞察与图表时间维度
+const chartDays = ref<7 | 14 | 30>(30)
+
+const insightLabels = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  return isEn
+    ? {
+        dailyAvg: 'Daily Average',
+        day: 'day',
+        dayUnit: 'D',
+        peakDay: 'Peak Usage Day',
+        upDownRatio: 'Download / Upload Mix',
+        billedSum: 'Billed Total'
+      }
+    : {
+        dailyAvg: '周期日均消耗',
+        day: '天',
+        dayUnit: '天',
+        peakDay: '单日最高峰值',
+        upDownRatio: '下行 / 上行流量比',
+        billedSum: '合计计费'
+      }
+})
+
+const chartSubtitle = computed(() => {
+  if (chartDays.value === 30) return tString('app.traffic.chartTitle30Days')
+  return currentLocale.value === 'en-US'
+    ? `Last ${chartDays.value} days traffic trend`
+    : `最近 ${chartDays.value} 天流量变化趋势`
+})
+
+const setChartDays = (days: 7 | 14 | 30) => {
+  if (chartDays.value === days) return
+  chartDays.value = days
+  renderChart()
+}
+
 // 页面状态
 const initialLoading = ref(true)
 const refreshing = ref(false)
@@ -309,6 +396,51 @@ const trafficData = computed(() => {
 const paginatedMobileData = computed(() => {
   const start = (mobilePage.value - 1) * mobilePageSize
   return trafficData.value.slice(start, start + mobilePageSize)
+})
+
+const filteredBilledTotalBytes = computed(() =>
+  trafficData.value.reduce((sum, row) => sum + (row.u + row.d) * getNumericRate(row.server_rate), 0)
+)
+
+const insightStats = computed(() => {
+  const daysWindow = chartDays.value
+  const cutoff = Date.now() / 1000 - daysWindow * 86400
+  const recentLogs = allLogs.value.filter(l => l.record_at >= cutoff)
+  let totalUpload = 0
+  let totalDownload = 0
+  const dailyMap: Record<string, number> = {}
+
+  recentLogs.forEach(log => {
+    totalUpload += log.u || 0
+    totalDownload += log.d || 0
+    const d = new Date(log.record_at * 1000)
+    const key = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
+    const billed = (log.u + log.d) * getNumericRate(log.server_rate)
+    dailyMap[key] = (dailyMap[key] || 0) + billed
+  })
+
+  let peakDate = ''
+  let peakBytes = 0
+  Object.entries(dailyMap).forEach(([dateKey, bytes]) => {
+    if (bytes > peakBytes) {
+      peakBytes = bytes
+      peakDate = dateKey
+    }
+  })
+
+  const totalBilledBytes = Object.values(dailyMap).reduce((a, b) => a + b, 0)
+  const activeDays = Math.max(1, Object.keys(dailyMap).length)
+  const totalBytes = totalUpload + totalDownload
+  const downloadPct = totalBytes > 0 ? Math.round((totalDownload / totalBytes) * 100) : 85
+  const uploadPct = totalBytes > 0 ? Math.max(0, 100 - downloadPct) : 15
+
+  return {
+    dailyAvgGb: formatGbValue(totalBilledBytes / activeDays / 1024 / 1024 / 1024),
+    peakGb: formatGbValue(peakBytes / 1024 / 1024 / 1024),
+    peakDate,
+    downloadPct,
+    uploadPct
+  }
 })
 
 // 分页配置
@@ -470,7 +602,7 @@ const processChartData = (logs: TrafficLog[]) => {
   const uploadData: number[] = []
   const downloadData: number[] = []
 
-  for (let i = 29; i >= 0; i--) {
+  for (let i = chartDays.value - 1; i >= 0; i--) {
     const date = new Date()
     date.setDate(date.getDate() - i)
     const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
@@ -512,14 +644,14 @@ const renderChart = () => {
         color: tooltipText,
         fontSize: 12.5
       },
-      axisPointer: {
-        type: 'line',
-        lineStyle: {
-          color: isDark ? 'rgba(102, 201, 179, 0.35)' : 'rgba(41, 135, 115, 0.28)',
-          width: 1,
-          type: 'dashed'
-        }
-      },
+        axisPointer: {
+          type: 'line',
+          lineStyle: {
+            color: isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(2, 132, 199, 0.28)',
+            width: 1,
+            type: 'dashed'
+          }
+        },
       formatter: (params: any[]) => {
         if (!Array.isArray(params) || params.length === 0) return ''
         const rows = params.map(item => {
@@ -548,11 +680,11 @@ const renderChart = () => {
       data: processed.dates,
       axisLine: { lineStyle: { color: splitLineColor } },
       axisTick: { show: false },
-      axisLabel: {
-        color: axisTextColor,
-        fontSize: 11.5,
-        interval: 4
-      }
+        axisLabel: {
+          color: axisTextColor,
+          fontSize: 11.5,
+          interval: chartDays.value === 7 ? 0 : chartDays.value === 14 ? 1 : 4
+        }
     },
     yAxis: {
       type: 'value',
@@ -578,16 +710,16 @@ const renderChart = () => {
         showSymbol: false,
         symbolSize: 6,
         lineStyle: {
-          width: 2.2,
-          color: '#298773'
+          width: 2.3,
+          color: '#0284c7'
         },
         itemStyle: {
-          color: '#298773'
+          color: '#0284c7'
         },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: isDark ? 'rgba(67, 179, 156, 0.28)' : 'rgba(41, 135, 115, 0.22)' },
-            { offset: 1, color: isDark ? 'rgba(67, 179, 156, 0.01)' : 'rgba(41, 135, 115, 0.01)' }
+            { offset: 0, color: isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(2, 132, 199, 0.22)' },
+            { offset: 1, color: isDark ? 'rgba(56, 189, 248, 0.01)' : 'rgba(2, 132, 199, 0.01)' }
           ])
         },
         data: processed.downloadData
@@ -600,15 +732,15 @@ const renderChart = () => {
         symbolSize: 6,
         lineStyle: {
           width: 2,
-          color: '#3b82f6'
+          color: '#0d9488'
         },
         itemStyle: {
-          color: '#3b82f6'
+          color: '#0d9488'
         },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: isDark ? 'rgba(59, 130, 246, 0.22)' : 'rgba(59, 130, 246, 0.14)' },
-            { offset: 1, color: 'rgba(59, 130, 246, 0.01)' }
+            { offset: 0, color: isDark ? 'rgba(20, 184, 166, 0.22)' : 'rgba(13, 148, 136, 0.14)' },
+            { offset: 1, color: 'rgba(13, 148, 136, 0.01)' }
           ])
         },
         data: processed.uploadData
@@ -791,13 +923,13 @@ onBeforeUnmount(() => {
 }
 
 .kpi-icon.is-emerald {
-  background: #f0f7f5;
-  color: #298773;
+  background: rgba(13, 148, 136, 0.10);
+  color: #0d9488;
 }
 
 .kpi-icon.is-blue {
-  background: rgba(59, 130, 246, 0.1);
-  color: #2563eb;
+  background: rgba(2, 132, 199, 0.10);
+  color: #0284c7;
 }
 
 .kpi-icon.is-amber {
@@ -826,7 +958,7 @@ onBeforeUnmount(() => {
 }
 
 .kpi-value.is-emerald {
-  color: #1f6b5b;
+  color: #0d9488;
 }
 
 .kpi-unit {
@@ -847,8 +979,170 @@ onBeforeUnmount(() => {
 .kpi-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: #298773;
+  background: linear-gradient(90deg, #0284c7 0%, #0d9488 100%);
   transition: width 0.35s ease;
+}
+
+/* 周期消耗洞察横条 */
+.traffic-insights-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 8px 22px -16px rgba(15, 23, 42, 0.10);
+}
+
+.insight-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.insight-item.is-ratio {
+  flex: 1;
+  max-width: 340px;
+}
+
+.insight-label {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.insight-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-val.is-blue {
+  color: #0369a1;
+}
+
+.insight-val small {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.insight-divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+}
+
+.ratio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ratio-numbers {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.ratio-down { color: #0284c7; }
+.ratio-up { color: #0d9488; }
+
+.ratio-bar-track {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.06);
+  gap: 2px;
+}
+
+.ratio-bar-down {
+  height: 100%;
+  background: #0284c7;
+  border-radius: 999px 0 0 999px;
+  transition: width 0.35s ease;
+}
+
+.ratio-bar-up {
+  height: 100%;
+  background: #0d9488;
+  border-radius: 0 999px 999px 0;
+  transition: width 0.35s ease;
+}
+
+.trend-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.chart-range-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #eef2f7;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.range-tab-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.range-tab-btn.is-active {
+  background: #ffffff;
+  color: #0369a1;
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.records-billed-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.10);
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 820px) {
+  .traffic-insights-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .insight-divider {
+    width: 100%;
+    height: 1px;
+  }
+
+  .insight-item.is-ratio {
+    max-width: none;
+  }
 }
 
 /* 通用主卡片（趋势图 & 明细表） */
