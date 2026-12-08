@@ -56,6 +56,7 @@
     <!-- 主内容通透滚动区域（监听滚动驱动顶栏胶囊形变） -->
     <main ref="contentRef" class="mobile-content" @scroll.passive="handleContentScroll">
       <router-view />
+      <div class="mobile-content-spacer" aria-hidden="true"></div>
     </main>
 
     <!-- 底部悬浮横向滑动磨砂胶囊 Dock（全量菜单一字排开，支持左右平滑滑动与边缘翻页提示） -->
@@ -723,7 +724,7 @@ const handleNavClick = (key: string) => {
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: calc(var(--mobile-header-offset) + 12px) 14px calc(104px + env(safe-area-inset-bottom, 0px));
+  padding: calc(var(--mobile-header-offset) + 12px) 14px 0;
   -webkit-overflow-scrolling: touch;
   background: transparent;
 }
@@ -743,9 +744,17 @@ const handleNavClick = (key: string) => {
   padding: 0 !important;
   min-width: 0 !important;
   max-width: 100% !important;
-  flex: 1;
+  flex: 0 0 auto !important;
+  height: auto !important;
   width: 100%;
   box-sizing: border-box;
+}
+
+.mobile-content-spacer {
+  flex: 0 0 calc(104px + env(safe-area-inset-bottom, 0px));
+  height: calc(104px + env(safe-area-inset-bottom, 0px));
+  width: 100%;
+  pointer-events: none;
 }
 
 /* ==================== 底部悬浮横向滑动磨砂胶囊 Dock ==================== */
@@ -783,6 +792,8 @@ const handleNavClick = (key: string) => {
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
   padding: 6px 10px;
   box-sizing: border-box;
 }

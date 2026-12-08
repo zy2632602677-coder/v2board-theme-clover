@@ -338,6 +338,11 @@ let initialPinchScale = 1
 let lastPinchCenterX = 0
 let lastPinchCenterY = 0
 let mapTouchStartTime = 0
+let mapTouchMode: 'undecided' | 'scroll' | 'drag' = 'undecided'
+let mapTouchOriginX = 0
+let mapTouchOriginY = 0
+
+const isNarrowMap = () => window.innerWidth <= 768
 
 // 微小面积地区坐标缓存（香港、新加坡等）
 const microMarkers = ref<MicroMarker[]>([])
@@ -1026,7 +1031,11 @@ const handleTouchStart = (event: TouchEvent) => {
     isDragging.value = true
     lastPointerX = event.touches[0].clientX
     lastPointerY = event.touches[0].clientY
+    mapTouchOriginX = lastPointerX
+    mapTouchOriginY = lastPointerY
+    mapTouchMode = isNarrowMap() ? 'undecided' : 'drag'
   } else if (event.touches.length === 2) {
+    mapTouchMode = 'drag'
     isDragging.value = false
     const t1 = event.touches[0]
     const t2 = event.touches[1]
@@ -1045,6 +1054,17 @@ const handleTouchMove = (event: TouchEvent) => {
     const t = event.touches[0]
     const dx = t.clientX - lastPointerX
     const dy = t.clientY - lastPointerY
+    if (mapTouchMode === 'undecided') {
+      const totalX = Math.abs(t.clientX - mapTouchOriginX)
+      const totalY = Math.abs(t.clientY - mapTouchOriginY)
+      if (totalX + totalY < 8) return
+      mapTouchMode = totalY > totalX ? 'scroll' : 'drag'
+      if (mapTouchMode === 'scroll') {
+        isDragging.value = false
+        return
+      }
+    }
+    if (mapTouchMode === 'scroll') return
     dragDistance += Math.abs(dx) + Math.abs(dy)
     if (dragDistance > 4) {
       hasUserInteracted = true
@@ -1090,6 +1110,7 @@ const handleTouchMove = (event: TouchEvent) => {
 const handleTouchEnd = (event: TouchEvent) => {
   if (event.touches.length === 0) {
     isDragging.value = false
+    mapTouchMode = 'undecided'
     initialPinchDistance = 0
     const touchDuration = Date.now() - mapTouchStartTime
     if (touchDuration < 260 && dragDistance < 10) {
@@ -1354,6 +1375,13 @@ watch(
   cursor: grab;
   user-select: none;
   touch-action: none;
+}
+
+@media (max-width: 768px) {
+  .world-map.map-stage,
+  .map-svg {
+    touch-action: pan-y;
+  }
 }
 
 .map-svg.is-dragging {
