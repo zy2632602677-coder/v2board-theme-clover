@@ -660,17 +660,111 @@ app.get('/api/guest/stats', async (req, res) => {
 
     console.log(`[Guest Stats] 缓存未命中，正在生成统计信息...`);
 
-    let totalNodes = 50;
-    let totalCountries = 10;
-    const onlineUsers = 50;
+    let totalNodes = 0;
+    let totalCountries = 0;
+    let regions = [];
+    let protocols = [];
+    let isLiveNodes = false;
+    const onlineUsers = 0;
 
     // 落地页用户数完全使用 config.json 中的自定义配置，不再调用管理员接口
     const configuredUserCount = Number(guestApiConfig.CUSTOM_USER_COUNT);
     const totalUsers = Number.isFinite(configuredUserCount) && configuredUserCount > 0
       ? Math.floor(configuredUserCount)
-      : 6500;
+      : 0;
 
-    // 若配置了普通游客账号，尝试拉取真实节点和国家/地区数
+    const COUNTRY_MATCHERS = [
+      { code: 'HK', name: '香港', keywords: ['香港', 'hong kong', 'hongkong', '🇭🇰'], codes: ['HK', 'HKG'] },
+      { code: 'TW', name: '台湾', keywords: ['台湾', '台北', '新北', '台中', '高雄', '彰化', 'taipei', 'taiwan', '🇹🇼'], codes: ['TW', 'TPE'] },
+      { code: 'JP', name: '日本', keywords: ['日本', '东京', '大阪', '京都', '名古屋', '福冈', '札幌', 'tokyo', 'osaka', 'japan', '🇯🇵'], codes: ['JP', 'NRT', 'TYO', 'KIX'] },
+      { code: 'SG', name: '新加坡', keywords: ['新加坡', '狮城', 'singapore', '🇸🇬'], codes: ['SG', 'SIN'] },
+      { code: 'US', name: '美国', keywords: ['美国', '圣何塞', '圣荷西', '洛杉矶', '硅谷', '西雅图', '纽约', '芝加哥', '达拉斯', '迈阿密', '亚特兰大', '凤凰城', '拉斯维加斯', '旧金山', '弗里蒙特', '阿什本', '俄勒冈', '波特兰', '美西', '美东', 'san jose', 'los angeles', 'silicon valley', 'seattle', 'new york', 'chicago', 'dallas', 'miami', 'united states', '🇺🇸'], codes: ['US', 'USA', 'SJC', 'LAX', 'SEA', 'NYC', 'SFO', 'DFW', 'ORD', 'MIA'] },
+      { code: 'KR', name: '韩国', keywords: ['韩国', '首尔', '釜山', '春川', 'seoul', 'korea', '🇰🇷'], codes: ['KR', 'ICN'] },
+      { code: 'GB', name: '英国', keywords: ['英国', '伦敦', '曼彻斯特', '爱丁堡', 'london', 'united kingdom', 'britain', '🇬🇧'], codes: ['UK', 'GB', 'LHR'] },
+      { code: 'DE', name: '德国', keywords: ['德国', '法兰克福', '柏林', '慕尼黑', '纽伦堡', 'frankfurt', 'berlin', 'munich', 'germany', '🇩🇪'], codes: ['DE', 'FRA'] },
+      { code: 'FR', name: '法国', keywords: ['法国', '巴黎', '马赛', 'paris', 'france', '🇫🇷'], codes: ['FR', 'CDG'] },
+      { code: 'NL', name: '荷兰', keywords: ['荷兰', '阿姆斯特丹', '鹿特丹', 'amsterdam', 'netherlands', '🇳🇱'], codes: ['NL', 'AMS'] },
+      { code: 'CA', name: '加拿大', keywords: ['加拿大', '多伦多', '温哥华', '蒙特利尔', 'toronto', 'vancouver', 'canada', '🇨🇦'], codes: ['CA', 'YYZ', 'YVR'] },
+      { code: 'AU', name: '澳大利亚', keywords: ['澳大利亚', '澳洲', '悉尼', '墨尔本', '布里斯班', 'sydney', 'melbourne', 'australia', '🇦🇺'], codes: ['AU', 'SYD'] },
+      { code: 'CH', name: '瑞士', keywords: ['瑞士', '苏黎世', '日内瓦', 'zurich', 'geneva', 'switzerland', '🇨🇭'], codes: ['CH'] },
+      { code: 'PH', name: '菲律宾', keywords: ['菲律宾', '马尼拉', 'manila', 'philippines', '🇵🇭'], codes: ['PH'] },
+      { code: 'TH', name: '泰国', keywords: ['泰国', '曼谷', 'bangkok', 'thailand', '🇹🇭'], codes: ['TH'] },
+      { code: 'MY', name: '马来西亚', keywords: ['马来西亚', '吉隆坡', 'kuala lumpur', 'malaysia', '🇲🇾'], codes: ['MY'] },
+      { code: 'VN', name: '越南', keywords: ['越南', '胡志明', '河内', 'vietnam', '🇻🇳'], codes: ['VN'] },
+      { code: 'ID', name: '印尼', keywords: ['印尼', '雅加达', '印度尼西亚', 'jakarta', 'indonesia', '🇮🇩'], codes: ['ID'] },
+      { code: 'IN', name: '印度', keywords: ['印度', '孟买', '班加罗尔', '新德里', 'mumbai', 'bangalore', 'india', '🇮🇳'], codes: ['IN'] },
+      { code: 'RU', name: '俄罗斯', keywords: ['俄罗斯', '莫斯科', '圣彼得堡', '伯力', '海参崴', 'moscow', 'russia', '🇷🇺'], codes: ['RU'] },
+      { code: 'TR', name: '土耳其', keywords: ['土耳其', '伊斯坦布尔', '安卡拉', 'istanbul', 'turkey', '🇹🇷'], codes: ['TR'] },
+      { code: 'IT', name: '意大利', keywords: ['意大利', '米兰', '罗马', 'milan', 'rome', 'italy', '🇮🇹'], codes: ['IT'] },
+      { code: 'ES', name: '西班牙', keywords: ['西班牙', '马德里', '巴塞罗那', 'madrid', 'barcelona', 'spain', '🇪🇸'], codes: ['ES'] },
+      { code: 'SE', name: '瑞典', keywords: ['瑞典', '斯德哥尔摩', 'stockholm', 'sweden', '🇸🇪'], codes: ['SE'] },
+      { code: 'FI', name: '芬兰', keywords: ['芬兰', '赫尔辛基', 'helsinki', 'finland', '🇫🇮'], codes: ['FI'] },
+      { code: 'PL', name: '波兰', keywords: ['波兰', '华沙', 'warsaw', 'poland', '🇵🇱'], codes: ['PL'] },
+      { code: 'IE', name: '爱尔兰', keywords: ['爱尔兰', '都柏林', 'dublin', 'ireland', '🇮🇪'], codes: ['IE'] },
+      { code: 'AE', name: '阿联酋', keywords: ['阿联酋', '迪拜', '阿布扎比', 'dubai', 'uae', '🇦🇪'], codes: ['AE'] },
+      { code: 'SA', name: '沙特', keywords: ['沙特', '利雅得', 'saudi', 'riyadh', '🇸🇦'], codes: ['SA'] },
+      { code: 'IL', name: '以色列', keywords: ['以色列', '特拉维夫', 'israel', 'tel aviv', '🇮🇱'], codes: ['IL'] },
+      { code: 'BR', name: '巴西', keywords: ['巴西', '圣保罗', '里约', 'sao paulo', 'brazil', '🇧🇷'], codes: ['BR'] },
+      { code: 'AR', name: '阿根廷', keywords: ['阿根廷', '布宜诺斯艾利斯', 'argentina', '🇦🇷'], codes: ['AR'] },
+      { code: 'MX', name: '墨西哥', keywords: ['墨西哥', 'mexico', '🇲🇽'], codes: ['MX'] },
+      { code: 'CL', name: '智利', keywords: ['智利', '圣地亚哥', 'chile', '🇨🇱'], codes: ['CL'] },
+      { code: 'CO', name: '哥伦比亚', keywords: ['哥伦比亚', '波哥大', 'colombia', '🇨🇴'], codes: ['CO'] },
+      { code: 'PE', name: '秘鲁', keywords: ['秘鲁', '利马', 'peru', '🇵🇪'], codes: ['PE'] },
+      { code: 'NZ', name: '新西兰', keywords: ['新西兰', '奥克兰', 'new zealand', 'auckland', '🇳🇿'], codes: ['NZ'] },
+      { code: 'NO', name: '挪威', keywords: ['挪威', '奥斯陆', 'norway', 'oslo', '🇳🇴'], codes: ['NO'] },
+      { code: 'DK', name: '丹麦', keywords: ['丹麦', '哥本哈根', 'denmark', 'copenhagen', '🇩🇰'], codes: ['DK'] },
+      { code: 'AT', name: '奥地利', keywords: ['奥地利', '维也纳', 'austria', 'vienna', '🇦🇹'], codes: ['AT'] },
+      { code: 'BE', name: '比利时', keywords: ['比利时', '布鲁塞尔', 'belgium', 'brussels', '🇧🇪'], codes: ['BE'] },
+      { code: 'PT', name: '葡萄牙', keywords: ['葡萄牙', '里斯本', 'portugal', 'lisbon', '🇵🇹'], codes: ['PT'] },
+      { code: 'GR', name: '希腊', keywords: ['希腊', '雅典', 'greece', 'athens', '🇬🇷'], codes: ['GR'] },
+      { code: 'CZ', name: '捷克', keywords: ['捷克', '布拉格', 'czech', 'prague', '🇨🇿'], codes: ['CZ'] },
+      { code: 'HU', name: '匈牙利', keywords: ['匈牙利', '布达佩斯', 'hungary', 'budapest', '🇭🇺'], codes: ['HU'] },
+      { code: 'RO', name: '罗马尼亚', keywords: ['罗马尼亚', '布加勒斯特', 'romania', 'bucharest', '🇷🇴'], codes: ['RO'] },
+      { code: 'BG', name: '保加利亚', keywords: ['保加利亚', '索非亚', 'bulgaria', 'sofia', '🇧🇬'], codes: ['BG'] },
+      { code: 'UA', name: '乌克兰', keywords: ['乌克兰', '基辅', 'ukraine', 'kyiv', '🇺🇦'], codes: ['UA'] },
+      { code: 'IS', name: '冰岛', keywords: ['冰岛', '雷克雅未克', 'iceland', '🇮🇸'], codes: ['IS'] },
+      { code: 'LU', name: '卢森堡', keywords: ['卢森堡', 'luxembourg', '🇱🇺'], codes: ['LU'] },
+      { code: 'ZA', name: '南非', keywords: ['南非', '约翰内斯堡', '开普敦', 'south africa', '🇿🇦'], codes: ['ZA'] },
+      { code: 'EG', name: '埃及', keywords: ['埃及', '开罗', 'egypt', 'cairo', '🇪🇬'], codes: ['EG'] },
+      { code: 'MO', name: '澳门', keywords: ['澳门', 'macau', 'macao', '🇲🇴'], codes: ['MO'] }
+    ];
+
+    const PROTOCOL_LABELS = {
+      shadowsocks: 'SS',
+      vmess: 'VMess',
+      trojan: 'Trojan',
+      hysteria: 'Hysteria',
+      vless: 'VLESS',
+      tuic: 'TUIC',
+      anytls: 'AnyTLS'
+    };
+
+    const parseServerCountry = (serverName) => {
+      const safeName = String(serverName || '');
+      const lowerName = safeName.toLowerCase();
+      for (const item of COUNTRY_MATCHERS) {
+        if (item.keywords.some(kw => lowerName.includes(kw.toLowerCase()))) {
+          return { code: item.code, name: item.name };
+        }
+      }
+      const tokens = safeName.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+      for (const item of COUNTRY_MATCHERS) {
+        if (!item.codes) continue;
+        const matched = item.codes.some(code =>
+          tokens.some(token =>
+            token === code ||
+            (token.startsWith(code) && /^\d+$/.test(token.slice(code.length))) ||
+            (token.endsWith(code) && /^\d+$/.test(token.slice(0, -code.length)))
+          )
+        );
+        if (matched) {
+          return { code: item.code, name: item.name };
+        }
+      }
+      return null;
+    };
+
+    // 若配置了普通游客账号，尝试拉取真实节点、国家/地区分布和协议类型
     if (AUTH_DATA) {
       try {
         console.log(`[Guest Stats] 尝试获取服务器列表...`);
@@ -688,46 +782,37 @@ app.get('/api/guest/stats', async (req, res) => {
         if (serverResponse.data && Array.isArray(serverResponse.data.data)) {
           const servers = serverResponse.data.data;
           totalNodes = servers.length;
+          isLiveNodes = totalNodes > 0;
           console.log(`[Guest Stats] 获取到 ${totalNodes} 个服务器节点`);
 
-          // 统计国家数量 - 分析服务器名称
-          const countries = new Set();
-          const countryKeywords = [
-            '香港', '新加坡', '美国', '韩国', '日本', '台湾', '英国', '德国', '法国', '荷兰',
-            '加拿大', '澳大利亚', '俄罗斯', '印度', '巴西', '南非', '土耳其', '意大利',
-            '西班牙', '瑞士', '瑞典', '挪威', '丹麦', '芬兰', '波兰', '捷克', '匈牙利',
-            'HK', 'SG', 'US', 'KR', 'JP', 'TW', 'UK', 'DE', 'FR', 'NL', 'CA', 'AU', 'RU'
-          ];
+          const regionMap = new Map();
+          const protocolSet = new Set();
 
           servers.forEach(server => {
-            const serverName = server.name || '';
-            countryKeywords.forEach(keyword => {
-              if (serverName.includes(keyword)) {
-                let countryName = keyword;
-                if (keyword === 'HK') countryName = '香港';
-                else if (keyword === 'SG') countryName = '新加坡';
-                else if (keyword === 'US') countryName = '美国';
-                else if (keyword === 'KR') countryName = '韩国';
-                else if (keyword === 'JP') countryName = '日本';
-                else if (keyword === 'TW') countryName = '台湾';
-                else if (keyword === 'UK') countryName = '英国';
-                else if (keyword === 'DE') countryName = '德国';
-                else if (keyword === 'FR') countryName = '法国';
-                else if (keyword === 'NL') countryName = '荷兰';
-                else if (keyword === 'CA') countryName = '加拿大';
-                else if (keyword === 'AU') countryName = '澳大利亚';
-                else if (keyword === 'RU') countryName = '俄罗斯';
+            if (server.type) {
+              const rawType = String(server.type).trim();
+              const label = PROTOCOL_LABELS[rawType.toLowerCase()] || rawType.toUpperCase();
+              if (label) protocolSet.add(label);
+            }
 
-                countries.add(countryName);
+            const country = parseServerCountry(server.name);
+            if (country) {
+              const prev = regionMap.get(country.code);
+              if (prev) {
+                prev.count += 1;
+              } else {
+                regionMap.set(country.code, { code: country.code, name: country.name, count: 1 });
               }
-            });
+            }
           });
 
-          totalCountries = countries.size || 10;
+          regions = Array.from(regionMap.values()).sort((a, b) => b.count - a.count);
+          protocols = Array.from(protocolSet);
+          totalCountries = regions.length;
           console.log(`[Guest Stats] 识别到 ${totalCountries} 个国家/地区`);
         }
       } catch (serverError) {
-        console.log(`[Guest Stats] 获取服务器信息失败，使用默认统计:`, serverError.message);
+        console.log(`[Guest Stats] 获取服务器信息失败，返回空节点统计:`, serverError.message);
       }
     }
 
@@ -737,7 +822,10 @@ app.get('/api/guest/stats', async (req, res) => {
       online_users: onlineUsers,
       total_nodes: totalNodes,
       total_countries: totalCountries,
-      month_register_total: 100
+      regions,
+      protocols,
+      is_live_nodes: isLiveNodes,
+      month_register_total: 0
     };
 
     console.log(`[Guest Stats] 最终统计数据:`, statsData);

@@ -26,9 +26,9 @@
             class="brand-logo-img"
           />
           <template v-else>
-            <img src="/brand/planet7-mark.png?v=4" alt="" class="brand-emblem" />
+            <img v-if="branding.emblemUrl" :src="branding.emblemUrl" alt="" class="brand-emblem" />
             <span class="brand-name">{{ appName }}</span>
-            <span class="brand-code">07</span>
+            <span v-if="branding.badgeCode" class="brand-code">{{ branding.badgeCode }}</span>
           </template>
         </a>
 
@@ -64,20 +64,22 @@
       <div class="hero-narrative">
         <div class="eyebrow-badge">
           <span class="eyebrow-dot"></span>
-          <span class="eyebrow-code">PLANET VII</span>
-          <span class="eyebrow-sep">·</span>
-          <span class="eyebrow-label">{{ localizedCopy.eyebrow }}</span>
+          <template v-if="branding.badgeCode">
+            <span class="eyebrow-code">{{ branding.badgeCode }}</span>
+            <span class="eyebrow-sep">·</span>
+          </template>
+          <span class="eyebrow-label">{{ branding.badgeLabel || localizedCopy.eyebrow }}</span>
         </div>
 
         <h2 class="hero-title">
           <span class="title-main">
-            {{ tString('zujike.hero.title.line1.prefix') }}<span class="title-accent">{{ tString('zujike.hero.title.line1.highlight') }}</span>{{ tString('zujike.hero.title.line1.suffix') }}
+            <span class="title-accent">{{ branding.heroTitle || appName }}</span>
           </span>
-          <span class="title-sub">{{ tString('zujike.hero.title.line2') }}</span>
+          <span class="title-sub">{{ branding.heroSubtitle || tString('zujike.hero.title.line2') }}</span>
         </h2>
 
         <p class="hero-description">
-          {{ localizedCopy.description }}
+          {{ branding.heroDescription || localizedCopy.description }}
         </p>
 
         <div class="hero-cta-group">
@@ -97,8 +99,8 @@
         <!-- 底部多彩点缀技术指标栏 -->
         <div class="hero-telemetry-metrics">
           <div
-            v-for="(metric, index) in localizedCopy.metrics"
-            :key="metric.value"
+            v-for="(metric, index) in heroMetrics"
+            :key="`${index}-${metric.value}`"
             class="metric-item"
           >
             <div class="metric-top">
@@ -123,7 +125,7 @@
         <!-- 轻盈毛玻璃经度遥测胶囊 -->
         <div class="orbital-telemetry-pill" aria-hidden="true">
           <span class="telemetry-live-dot"></span>
-          <span class="telemetry-coords">ORBIT 07 · {{ formattedLongitude }}</span>
+          <span class="telemetry-coords">{{ branding.orbitCode ? `${branding.orbitCode} · ` : '' }}{{ formattedLongitude }}</span>
           <span class="telemetry-divider"></span>
           <span class="telemetry-hint">{{ localizedCopy.rotateHint }}</span>
         </div>
@@ -138,7 +140,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
-import { getGlobalConfig, getLogoConfig, type AppConfig } from '@/utils/configLoader'
+import { getGlobalConfig, getLogoConfig, getLandingBrandingConfig, type AppConfig } from '@/utils/configLoader'
+import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
 import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
@@ -224,14 +227,41 @@ const { tString, currentLocale } = useGlobalI18n()
 const router = useRouter()
 const authStore = useAuthStore()
 const config = ref<AppConfig | null>(null)
+const guestStats = ref<GuestStatsData | null>(null)
 
 const logoInfo = computed(() => getLogoConfig(config.value))
+const branding = computed(() => getLandingBrandingConfig(config.value))
 const appName = computed(() => logoInfo.value.text)
 const isUserLoggedIn = computed(() => authStore.isAuthenticated)
 
 const localizedCopy = computed<HeroLocaleCopy>(
   () => HERO_COPY_I18N[currentLocale.value] || HERO_COPY_I18N['zh-CN']
 )
+
+const heroMetrics = computed(() => {
+  if (branding.value.heroMetrics.length > 0) {
+    return branding.value.heroMetrics
+  }
+  const stats = guestStats.value
+  const isEn = currentLocale.value === 'en-US'
+  if (stats && stats.is_live_nodes) {
+    return [
+      {
+        value: `${stats.total_nodes}+`,
+        label: isEn ? 'Active Transit Nodes' : '全球可用专线节点'
+      },
+      {
+        value: `${stats.total_countries}+`,
+        label: isEn ? 'Covered Regions' : '实时覆盖国家/地区'
+      },
+      {
+        value: stats.protocols.length > 0 ? stats.protocols.slice(0, 2).join(' / ') : 'TLS 1.3',
+        label: isEn ? 'Zero-Log Encryption' : '全链路零日志加密'
+      }
+    ]
+  }
+  return localizedCopy.value.metrics
+})
 
 const formattedLongitude = computed(() => {
   const absVal = Math.abs(currentLongitude.value).toString().padStart(3, '0')
@@ -294,7 +324,12 @@ const loadConfig = async () => {
 }
 
 onMounted(async () => {
-  await loadConfig()
+  await Promise.all([
+    loadConfig(),
+    fetchGuestStats().then(data => {
+      guestStats.value = data
+    })
+  ])
   if (typeof window !== 'undefined' && 'DeviceOrientationEvent' in window) {
     window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true })
   }

@@ -537,7 +537,7 @@
 
                 <span class="network-live-pill" :class="{ 'is-idle': homeServerStats.total === 0 }">
                   <span class="network-live-dot" aria-hidden="true"></span>
-                  <span>{{ homeServerStats.total > 0 ? `${hubCopy.onlineLabel} ${homeServerStats.online}/${homeServerStats.total}` : hubCopy.standbyLabel }}</span>
+                  <span>{{ homeServerStats.total > 0 ? `${hubCopy.onlineLabel} ${homeServerStats.online}/${homeServerStats.total}` : (homeServerStats.hasGuestOverview ? hubCopy.guestStandbyLabel : hubCopy.standbyLabel) }}</span>
                 </span>
               </div>
 
@@ -545,7 +545,7 @@
               <div class="network-telemetry-bar">
                 <div class="telemetry-item">
                   <span class="telemetry-label">{{ hubCopy.totalNodes }}</span>
-                  <strong class="telemetry-value">{{ homeServerStats.total > 0 ? `${homeServerStats.total} ${hubCopy.nodeUnit}` : '--' }}</strong>
+                  <strong class="telemetry-value">{{ homeServerStats.displayTotal > 0 ? `${homeServerStats.displayTotal} ${hubCopy.nodeUnit}` : '--' }}</strong>
                 </div>
                 <div class="telemetry-divider" aria-hidden="true"></div>
                 <div class="telemetry-item">
@@ -555,7 +555,7 @@
                 <div class="telemetry-divider" aria-hidden="true"></div>
                 <div class="telemetry-item">
                   <span class="telemetry-label">{{ hubCopy.baseRate }}</span>
-                  <strong class="telemetry-value">{{ homeServerStats.minRate }}x</strong>
+                  <strong class="telemetry-value">{{ homeServerStats.minRate !== null ? `${homeServerStats.minRate}x` : '--' }}</strong>
                 </div>
                 <div class="telemetry-divider" aria-hidden="true"></div>
                 <div class="telemetry-item">
@@ -565,74 +565,74 @@
               </div>
 
               <div class="network-regions-row">
-                <span class="regions-prefix">{{ homeServerStats.hasLiveRegions ? hubCopy.regionPrefix : hubCopy.featurePrefix }}</span>
-                <div class="regions-tags">
-                  <span v-for="tag in homeServerStats.tags" :key="tag" class="region-chip">{{ tag }}</span>
+                <div class="regions-head">
+                  <span class="regions-prefix">{{ homeServerStats.total > 0 ? hubCopy.regionPrefix : (homeServerStats.hasGuestOverview ? hubCopy.guestRegionPrefix : hubCopy.regionPrefix) }}</span>
+                  <span v-if="homeServerStats.regions.length > 0" class="regions-total-badge">
+                    {{ homeServerStats.regions.length }} {{ hubCopy.regionUnit }}
+                  </span>
+                </div>
+                <div v-if="homeServerStats.regions.length > 0" class="regions-tags">
+                  <button
+                    v-for="region in homeServerStats.regions"
+                    :key="region.code"
+                    type="button"
+                    class="region-chip is-clickable"
+                    @click="handleRegionChipClick(region.code)"
+                  >
+                    <img
+                      :src="`/flags/${region.code.toLowerCase()}.svg`"
+                      :alt="region.label"
+                      class="region-chip-flag"
+                      @error="(e: Event) => { const target = e.target as HTMLImageElement; if (target) target.src = '/flags/un.svg' }"
+                    />
+                    <span>{{ region.label }}</span>
+                    <span class="region-chip-count">{{ region.count }}</span>
+                  </button>
+                </div>
+                <div v-else class="regions-empty-wrap">
+                  <span class="regions-empty-text">{{ hubCopy.emptyNodesHint }}</span>
+                  <button type="button" class="regions-empty-link" @click="router.push('/plans')">{{ hubCopy.goSubscribe }}</button>
                 </div>
               </div>
 
-              <!-- 2x2 快捷服务导航矩阵 -->
+              <!-- 2x2 快捷服务导航矩阵（跟随 config.json 功能开关动态生成） -->
               <div class="quick-hub-grid">
-                <button type="button" class="quick-hub-tile" @click="router.push('/servers')">
+                <button
+                  v-for="tile in quickHubTiles"
+                  :key="tile.key"
+                  type="button"
+                  class="quick-hub-tile"
+                  @click="tile.onClick()"
+                >
                   <span class="quick-tile-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-if="tile.icon === 'servers'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
                       <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
                       <line x1="6" y1="6" x2="6.01" y2="6" />
                       <line x1="6" y1="18" x2="6.01" y2="18" />
                     </svg>
-                  </span>
-                  <span class="quick-tile-body">
-                    <span class="quick-tile-title">{{ hubCopy.navServers }}</span>
-                    <span class="quick-tile-desc">{{ hubCopy.navServersDesc }}</span>
-                  </span>
-                  <svg class="quick-tile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-
-                <button type="button" class="quick-hub-tile" @click="router.push('/docs')">
-                  <span class="quick-tile-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="tile.icon === 'docs'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
                       <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
                     </svg>
-                  </span>
-                  <span class="quick-tile-body">
-                    <span class="quick-tile-title">{{ hubCopy.navDocs }}</span>
-                    <span class="quick-tile-desc">{{ hubCopy.navDocsDesc }}</span>
-                  </span>
-                  <svg class="quick-tile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-
-                <button type="button" class="quick-hub-tile" @click="router.push('/plans')">
-                  <span class="quick-tile-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="tile.icon === 'plans'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <polygon points="12 2 2 7 12 12 22 7 12 2" />
                       <polyline points="2 17 12 22 22 17" />
                       <polyline points="2 12 12 17 22 12" />
                     </svg>
-                  </span>
-                  <span class="quick-tile-body">
-                    <span class="quick-tile-title">{{ hubCopy.navPlans }}</span>
-                    <span class="quick-tile-desc">{{ hubCopy.navPlansDesc }}</span>
-                  </span>
-                  <svg class="quick-tile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-
-                <button type="button" class="quick-hub-tile" @click="router.push('/tickets')">
-                  <span class="quick-tile-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg v-else-if="tile.icon === 'invite'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="8.5" cy="7" r="4" />
+                      <line x1="20" y1="8" x2="20" y2="14" />
+                      <line x1="23" y1="11" x2="17" y2="11" />
+                    </svg>
+                    <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                     </svg>
                   </span>
                   <span class="quick-tile-body">
-                    <span class="quick-tile-title">{{ hubCopy.navTickets }}</span>
-                    <span class="quick-tile-desc">{{ hubCopy.navTicketsDesc }}</span>
+                    <span class="quick-tile-title">{{ tile.title }}</span>
+                    <span class="quick-tile-desc">{{ tile.desc }}</span>
                   </span>
                   <svg class="quick-tile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="9 18 15 12 9 6" />
@@ -759,7 +759,7 @@
     :refreshing="subscriptionLoading"
     @copy="handleCopySubscription"
     @import="handleImportToClient"
-    @refresh="refreshCurrentSubscriptionUrl"
+    @refresh="() => refreshCurrentSubscriptionUrl(true)"
   />
 
   <!-- 通知详情模态框 -->
@@ -1312,7 +1312,16 @@ import echarts, { type ECharts } from '@/lib/echarts'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Notice, type TrafficLog, type Server } from '@/api/client'
-import { isXboardBackend, getNoticePopupConfig, getPermanentEntryConfig } from '@/utils/configLoader'
+import {
+  isXboardBackend,
+  getNoticePopupConfig,
+  getPermanentEntryConfig,
+  getFeatureFlags,
+  getContactConfig
+} from '@/utils/configLoader'
+import { aggregateServerStats, getRegionDisplayName } from '@/utils/serverRegion'
+import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
+import { isCrispEnabled, openCrispChat } from '@/utils/crisp'
 import {
   type NoticeWithPopup,
   normalizeNoticeData,
@@ -1350,6 +1359,7 @@ const showOtherSubClients = ref(false)
 const homeTrendDays = ref<7 | 14>(14)
 const homeTrafficLogs = ref<TrafficLog[]>([])
 const homeServers = ref<Server[]>([])
+const homeGuestStats = ref<GuestStatsData | null>(null)
 const homeTrendChartRef = ref<HTMLElement | null>(null)
 let homeTrendChart: ECharts | null = null
 let homeThemeObserver: MutationObserver | null = null
@@ -1397,13 +1407,17 @@ const hubCopy = computed(() => {
         title: 'Global Network & Quick Hub',
         subtitle: 'Live transit telemetry & one-click service access',
         onlineLabel: 'Online',
-        standbyLabel: 'Ready to Connect',
+        standbyLabel: 'No Active Nodes',
+        guestStandbyLabel: 'Unlock After Subscribe',
         totalNodes: 'Nodes',
         nodeUnit: '',
         onlineRate: 'Availability',
         baseRate: 'Min Rate',
-        regionPrefix: 'Regions',
-        featurePrefix: 'Backbone',
+        regionPrefix: 'Covered Regions',
+        guestRegionPrefix: 'Global Regions (Subscribe to Unlock)',
+        regionUnit: 'Regions',
+        emptyNodesHint: 'No active nodes yet. Subscribe to unlock global routes.',
+        goSubscribe: 'View Plans',
         navServers: 'Node List',
         navServersDesc: 'Live status & regions',
         navDocs: 'User Guides',
@@ -1411,19 +1425,31 @@ const hubCopy = computed(() => {
         navPlans: 'Store & Renew',
         navPlansDesc: 'Upgrade or extend',
         navTickets: 'Support',
-        navTicketsDesc: '1-on-1 assistance'
+        navTicketsDesc: '1-on-1 assistance',
+        navCrisp: 'Live Support',
+        navCrispDesc: 'Instant online chat',
+        navTelegram: 'Telegram Support',
+        navTelegramDesc: 'Reach support team',
+        navInvite: 'Invite & Earn',
+        navInviteDesc: 'Share & get rewards',
+        navProfile: 'Account',
+        navProfileDesc: 'Settings & security'
       }
     : {
         title: '全球专线态势与快捷服务',
         subtitle: '全球中转节点实时健康度与常用功能直达',
         onlineLabel: '在线',
         standbyLabel: '待接入专线',
+        guestStandbyLabel: '订阅后解锁',
         totalNodes: '可用节点',
         nodeUnit: '枚',
         onlineRate: '在线健康度',
         baseRate: '标准倍率',
         regionPrefix: '覆盖地区',
-        featurePrefix: '核心特性',
+        guestRegionPrefix: '全站覆盖地区（订阅后解锁）',
+        regionUnit: '个国家/地区',
+        emptyNodesHint: '暂无可用节点，订阅套餐后自动下发',
+        goSubscribe: '前往订阅',
         navServers: '节点列表',
         navServersDesc: '查看实时状态与倍率',
         navDocs: '使用文档',
@@ -1431,63 +1457,149 @@ const hubCopy = computed(() => {
         navPlans: '订阅套餐',
         navPlansDesc: '续费扩容或升级方案',
         navTickets: '工单支持',
-        navTicketsDesc: '联系技术工程师协助'
+        navTicketsDesc: '联系技术工程师协助',
+        navCrisp: '在线客服',
+        navCrispDesc: '实时对话快速协助',
+        navTelegram: 'Telegram 客服',
+        navTelegramDesc: '联系官方支持频道',
+        navInvite: '邀请返利',
+        navInviteDesc: '分享好友赚取佣金',
+        navProfile: '个人中心',
+        navProfileDesc: '账户设置与安全管理'
       }
 })
 
-const REGION_MATCHERS: Array<{ zh: string; en: string; pattern: RegExp }> = [
-  { zh: '香港', en: 'Hong Kong', pattern: /香港|\bHK\b|Hong\s*Kong/i },
-  { zh: '日本', en: 'Japan', pattern: /日本|东京|大阪|\bJP\b|Japan|Tokyo|Osaka/i },
-  { zh: '新加坡', en: 'Singapore', pattern: /新加坡|狮城|\bSG\b|Singapore/i },
-  { zh: '美国', en: 'USA', pattern: /美国|洛杉矶|硅谷|西雅图|圣何塞|\bUS\b|USA|America|Los\s*Angeles|San\s*Jose/i },
-  { zh: '台湾', en: 'Taiwan', pattern: /台湾|台北|\bTW\b|Taiwan|Taipei/i },
-  { zh: '瑞士', en: 'Switzerland', pattern: /瑞士|苏黎世|\bCH\b|Switzerland|Zurich/i },
-  { zh: '菲律宾', en: 'Philippines', pattern: /菲律宾|马尼拉|\bPH\b|Philippines|Manila/i },
-  { zh: '韩国', en: 'Korea', pattern: /韩国|首尔|\bKR\b|Korea|Seoul/i },
-  { zh: '英国', en: 'UK', pattern: /英国|伦敦|\bUK\b|Britain|London/i },
-  { zh: '德国', en: 'Germany', pattern: /德国|法兰克福|\bDE\b|Germany|Frankfurt/i }
-]
-
-const isHomeServerOnline = (server: Server): boolean => {
-  if (server.is_online !== undefined) {
-    return Number(server.is_online) === 1
-  }
-  if (!server.last_check_at) return false
-  return (Date.now() - server.last_check_at * 1000) / 1000 <= 300
-}
-
 const homeServerStats = computed(() => {
-  const isEn = currentLocale.value === 'en-US'
   const list = homeServers.value || []
-  const total = list.length
-  const online = list.filter(isHomeServerOnline).length
-  const onlineRate = total > 0 ? Math.round((online / total) * 100) : 0
+  const agg = aggregateServerStats(list)
 
-  const rates = list
-    .map(s => Number(s.rate))
-    .filter(r => Number.isFinite(r) && r > 0)
-  const minRate = rates.length > 0 ? Math.min(...rates).toFixed(1).replace(/\.0$/, '.0') : '1.0'
+  if (agg.total > 0) {
+    const regions = agg.regions
+      .filter(r => r.code !== 'UN')
+      .map(r => ({
+        code: r.code,
+        label: getRegionDisplayName(r, currentLocale.value),
+        count: r.count
+      }))
 
-  const matchedRegions: string[] = []
-  for (const matcher of REGION_MATCHERS) {
-    if (list.some(s => matcher.pattern.test(s.name || ''))) {
-      matchedRegions.push(isEn ? matcher.en : matcher.zh)
+    return {
+      total: agg.total,
+      online: agg.online,
+      onlineRate: agg.onlineRate,
+      minRate: agg.minRate,
+      displayTotal: agg.total,
+      hasGuestOverview: false,
+      regions
     }
-    if (matchedRegions.length >= 6) break
   }
 
-  const fallbackTags = isEn
-    ? ['CN2 GIA / 9929', 'AI Unlocks', '4K Streaming', 'Global Anycast']
-    : ['CN2 GIA / 9929', 'AI 全解锁', '流媒体专线', '多地区负载均衡']
+  const guest = homeGuestStats.value
+  const hasGuestOverview = Boolean(guest && guest.is_live_nodes && guest.regions.length > 0)
+  const guestRegions = hasGuestOverview && guest
+    ? guest.regions.map(r => ({
+        code: r.code,
+        label: getRegionDisplayName(r, currentLocale.value),
+        count: r.count
+      }))
+    : []
 
   return {
-    total,
-    online,
-    onlineRate,
-    minRate,
-    hasLiveRegions: matchedRegions.length > 0,
-    tags: matchedRegions.length > 0 ? matchedRegions : fallbackTags
+    total: 0,
+    online: 0,
+    onlineRate: 0,
+    minRate: null as string | null,
+    displayTotal: hasGuestOverview && guest ? guest.total_nodes : 0,
+    hasGuestOverview,
+    regions: guestRegions
   }
+})
+
+const handleRegionChipClick = (code: string) => {
+  if (homeServerStats.value.total > 0) {
+    router.push({ path: '/servers', query: { region: code } })
+  } else {
+    router.push('/plans')
+  }
+}
+
+const quickHubTiles = computed(() => {
+  const features = getFeatureFlags()
+  const contact = getContactConfig()
+  const copy = hubCopy.value
+
+  const tiles: Array<{
+    key: string
+    icon: 'servers' | 'docs' | 'plans' | 'support' | 'invite'
+    title: string
+    desc: string
+    onClick: () => void
+  }> = [
+    {
+      key: 'servers',
+      icon: 'servers',
+      title: copy.navServers,
+      desc: copy.navServersDesc,
+      onClick: () => router.push('/servers')
+    },
+    {
+      key: 'docs',
+      icon: 'docs',
+      title: copy.navDocs,
+      desc: copy.navDocsDesc,
+      onClick: () => router.push('/docs')
+    },
+    {
+      key: 'plans',
+      icon: 'plans',
+      title: copy.navPlans,
+      desc: copy.navPlansDesc,
+      onClick: () => router.push('/plans')
+    }
+  ]
+
+  if (features.ticketEnabled) {
+    tiles.push({
+      key: 'tickets',
+      icon: 'support',
+      title: copy.navTickets,
+      desc: copy.navTicketsDesc,
+      onClick: () => router.push('/tickets')
+    })
+  } else if (isCrispEnabled()) {
+    tiles.push({
+      key: 'crisp',
+      icon: 'support',
+      title: copy.navCrisp,
+      desc: copy.navCrispDesc,
+      onClick: () => openCrispChat()
+    })
+  } else if (contact.telegramUrl) {
+    tiles.push({
+      key: 'telegram',
+      icon: 'support',
+      title: copy.navTelegram,
+      desc: copy.navTelegramDesc,
+      onClick: () => window.open(contact.telegramUrl, '_blank', 'noopener,noreferrer')
+    })
+  } else if (features.inviteEnabled) {
+    tiles.push({
+      key: 'invite',
+      icon: 'invite',
+      title: copy.navInvite,
+      desc: copy.navInviteDesc,
+      onClick: () => router.push('/invite')
+    })
+  } else {
+    tiles.push({
+      key: 'profile',
+      icon: 'support',
+      title: copy.navProfile,
+      desc: copy.navProfileDesc,
+      onClick: () => router.push('/profile')
+    })
+  }
+
+  return tiles
 })
 
 const loadHomeServers = async () => {
@@ -1496,6 +1608,10 @@ const loadHomeServers = async () => {
     homeServers.value = Array.isArray(list) ? list : []
   } catch {
     homeServers.value = []
+  }
+
+  if (homeServers.value.length === 0) {
+    homeGuestStats.value = await fetchGuestStats()
   }
 }
 
@@ -2658,12 +2774,15 @@ const openClientAppHandler = (app: any) => {
 }
 
 // 刷新订阅链接并同步弹窗内展示的 URL（适配 Xboard SubscribeExpire 限时/单次 grant）
-const refreshCurrentSubscriptionUrl = async () => {
+const refreshCurrentSubscriptionUrl = async (force = false) => {
   try {
     subscriptionLoading.value = true
-    subscribeInfo.value = await apiClient.getSubscribe()
+    subscribeInfo.value = await apiClient.getSubscribe(force ? { refresh: true } : undefined)
     if (currentSubscriptionType.value) {
       currentSubscriptionUrl.value = getSubscriptionUrlByType(currentSubscriptionType.value)
+    }
+    if (force) {
+      message.success('已生成新的订阅链接')
     }
   } catch (error: any) {
     message.error(error?.response?.data?.message || '刷新订阅链接失败')
@@ -2687,9 +2806,9 @@ const openSubscriptionModal = async (type: string) => {
   manualInstructions.value = ''  // 清空手动指导
   showSubscriptionModal.value = true
 
-  // Xboard SubscribeExpire 模式下每次打开弹窗即时刷新 grant 令牌，确保链接处于最新有效期
+  // Xboard SubscribeExpire 模式下打开弹窗同步最新待用链接（未过期则复用，已过期自动签发）
   if (isXboard.value) {
-    refreshCurrentSubscriptionUrl()
+    refreshCurrentSubscriptionUrl(false)
   }
 }
 
@@ -8603,9 +8722,16 @@ html.dark .clover-mobile-sub-item__name {
 
 .network-regions-row {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
-  flex-wrap: wrap;
+}
+
+.regions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .regions-prefix {
@@ -8613,6 +8739,17 @@ html.dark .clover-mobile-sub-item__name {
   font-weight: 600;
   color: #64748b;
   flex-shrink: 0;
+}
+
+.regions-total-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f766e;
+  background: rgba(13, 148, 136, 0.1);
 }
 
 .regions-tags {
@@ -8625,13 +8762,67 @@ html.dark .clover-mobile-sub-item__name {
 .region-chip {
   display: inline-flex;
   align-items: center;
-  padding: 2.5px 9px;
+  gap: 5px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
   color: #0f766e;
   background: rgba(13, 148, 136, 0.08);
   border: 1px solid rgba(13, 148, 136, 0.16);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.region-chip-flag {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+.region-chip.is-clickable {
+  cursor: pointer;
+}
+
+.region-chip.is-clickable:hover {
+  background: rgba(13, 148, 136, 0.16);
+  border-color: rgba(13, 148, 136, 0.32);
+  transform: translateY(-1px);
+}
+
+.region-chip-count {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+.regions-empty-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.regions-empty-text {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.regions-empty-link {
+  border: none;
+  background: rgba(13, 148, 136, 0.1);
+  color: #0f766e;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.regions-empty-link:hover {
+  background: rgba(13, 148, 136, 0.18);
 }
 
 .quick-hub-grid {
@@ -9035,6 +9226,7 @@ html.dark .trend-day-btn.is-active {
 
 html.dark .trend-more-link,
 html.dark .region-chip,
+html.dark .regions-total-badge,
 html.dark .network-live-pill:not(.is-idle) {
   background: rgba(13, 148, 136, 0.16);
   color: #5eead4;

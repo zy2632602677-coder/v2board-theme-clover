@@ -11,8 +11,10 @@
         <div class="section-heading">
           <span class="section-eyebrow">
             <span class="eyebrow-dot"></span>
-            <span class="eyebrow-code">ORBIT 07</span>
-            <span class="eyebrow-sep">·</span>
+            <template v-if="orbitCode">
+              <span class="eyebrow-code">{{ orbitCode }}</span>
+              <span class="eyebrow-sep">·</span>
+            </template>
             <span>{{ tString('zujike.techFeatures.eyebrow') }}</span>
           </span>
           <h3 class="section-title">
@@ -33,8 +35,8 @@
           <div class="card-topline">
             <span class="card-index">{{ tString(`zujike.techFeatures.items.${item.key}.index`) }}</span>
             <span class="card-metric">
-              <strong>{{ tString(`zujike.techFeatures.items.${item.key}.metric`) }}</strong>
-              <em>{{ tString(`zujike.techFeatures.items.${item.key}.unit`) }}</em>
+              <strong>{{ getItemMetric(item.key) }}</strong>
+              <em>{{ getItemUnit(item.key) }}</em>
             </span>
           </div>
 
@@ -72,7 +74,7 @@
 
             <div class="card-copy">
               <h4>{{ tString(`zujike.techFeatures.items.${item.key}.title`) }}</h4>
-              <p>{{ tString(`zujike.techFeatures.items.${item.key}.description`) }}</p>
+              <p>{{ getItemDescription(item.key) }}</p>
             </div>
           </div>
         </article>
@@ -83,9 +85,17 @@
 </template>
 
 <script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
 import { useGlobalI18n } from '@/i18n'
+import { getGlobalConfig, getLandingBrandingConfig, type AppConfig } from '@/utils/configLoader'
+import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
+import { getRegionDisplayName } from '@/utils/serverRegion'
 
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
+const config = ref<AppConfig | null>(null)
+const guestStats = ref<GuestStatsData | null>(null)
+
+const orbitCode = computed(() => getLandingBrandingConfig(config.value).orbitCode)
 
 const featureItems = [
   { key: 'nodes', tone: 'steel', lead: true, span: 7 },
@@ -95,6 +105,42 @@ const featureItems = [
   { key: 'streaming', tone: 'cyan', lead: false, span: 3 },
   { key: 'devices', tone: 'sky', lead: false, span: 3 }
 ]
+
+const getItemMetric = (key: string) => {
+  if (key === 'nodes' && guestStats.value?.is_live_nodes && guestStats.value.total_countries > 0) {
+    return `${guestStats.value.total_countries}+`
+  }
+  return tString(`zujike.techFeatures.items.${key}.metric`)
+}
+
+const getItemUnit = (key: string) => {
+  if (key === 'nodes' && guestStats.value?.is_live_nodes && guestStats.value.total_countries > 0) {
+    return currentLocale.value === 'en-US' ? 'Regions' : '地区'
+  }
+  return tString(`zujike.techFeatures.items.${key}.unit`)
+}
+
+const getItemDescription = (key: string) => {
+  if (key === 'nodes' && guestStats.value?.is_live_nodes && guestStats.value.regions.length > 0) {
+    const names = guestStats.value.regions
+      .slice(0, 10)
+      .map(r => getRegionDisplayName(r, currentLocale.value))
+      .join(' · ')
+    return currentLocale.value === 'en-US'
+      ? `Covering ${guestStats.value.total_nodes}+ active nodes across ${guestStats.value.total_countries} regions including ${names} for low-latency direct access.`
+      : `已实时覆盖 ${names}${guestStats.value.regions.length > 10 ? ' 等' : ''}共计 ${guestStats.value.total_countries} 个国家与地区、${guestStats.value.total_nodes}+ 枚在线节点。`
+  }
+  return tString(`zujike.techFeatures.items.${key}.description`)
+}
+
+onMounted(async () => {
+  const [cfg, stats] = await Promise.all([
+    getGlobalConfig().catch(() => null),
+    fetchGuestStats()
+  ])
+  config.value = cfg
+  guestStats.value = stats
+})
 </script>
 
 <style scoped>

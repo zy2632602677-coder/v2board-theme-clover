@@ -198,6 +198,8 @@ import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGlobalI18n } from '@/i18n'
 import { getAllPlansTabLabel, sortPlansRegularFirst } from '@/utils/planFilterLabel'
+import { getGlobalConfig, getLogoConfig, type AppConfig } from '@/utils/configLoader'
+import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
 
 interface ApiPlan {
@@ -238,6 +240,9 @@ const { tString, currentLocale } = useGlobalI18n()
 
 const isLoadingPlans = ref(false)
 const apiPlans = ref<ApiPlan[]>([])
+const appConfig = ref<AppConfig | null>(null)
+const guestStats = ref<GuestStatsData | null>(null)
+const appName = computed(() => getLogoConfig(appConfig.value).text)
 
 type PlanFilterType = 'all' | 'regular' | 'onetime'
 const planType = ref<PlanFilterType>('all')
@@ -305,8 +310,26 @@ const specLabels = computed(() => {
   return map[currentLocale.value] || map['zh-CN']
 })
 
-// 七号星球高定轻奢模块化四小卡 HTML 模板（供默认预览与后台配置对齐）
-const DEFAULT_LUXURY_PLAN_HTML = `<style>
+// 默认示例套餐 HTML 模板（未连接后端时的中性展示，地区与品牌自动跟随真实配置）
+const buildFallbackPlanHtml = () => {
+  const brand = appName.value
+  const stats = guestStats.value
+  const regionChipsHtml =
+    stats?.is_live_nodes && stats.regions.length > 0
+      ? stats.regions
+          .map(r => `<span class="p7-reg"><b>${r.code}</b>${r.name}</span>`)
+          .join('')
+      : `<span class="p7-reg">全球多区域覆盖</span>`
+
+  const protocolChipsHtml =
+    stats?.is_live_nodes && stats.protocols.length > 0
+      ? stats.protocols
+          .slice(0, 3)
+          .map((p, i) => `<span class="p7-line-chip${i === 1 ? ' c2' : i === 2 ? ' c3' : ''}">${p}</span>`)
+          .join('')
+      : `<span class="p7-line-chip">TLS 1.3</span><span class="p7-line-chip c2">加密专线</span><span class="p7-line-chip c3">智能分流</span>`
+
+  return `<style>
 .p7-bento{display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:#334155;line-height:1.55}
 .p7-card{background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border:1px solid rgba(15,23,42,0.07);border-radius:14px;padding:12px 13px;box-shadow:0 4px 14px -10px rgba(15,23,42,0.08)}
 .p7-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
@@ -331,10 +354,6 @@ const DEFAULT_LUXURY_PLAN_HTML = `<style>
 .p7-regions{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
 .p7-reg{display:inline-flex;align-items:center;gap:4px;padding:2px 7.5px;border-radius:999px;background:#f1f5f9;border:1px solid rgba(15,23,42,0.06);font-size:11.5px;color:#334155;font-weight:500}
 .p7-reg b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;font-weight:700;color:#0284c7}
-.p7-unlock-list{display:flex;flex-direction:column;gap:5px;padding-top:8px;border-top:1px dashed rgba(15,23,42,0.08);font-size:12px}
-.p7-unlock-row{display:flex;align-items:baseline;gap:6px}
-.p7-unlock-k{flex-shrink:0;font-weight:650;color:#0f172a}
-.p7-unlock-v{color:#475569}
 .p7-promise{background:linear-gradient(135deg,rgba(240,249,255,0.92) 0%,rgba(240,253,250,0.92) 100%);border-color:rgba(14,165,233,0.16)}
 .p7-seal{margin-top:8px;padding-top:7px;border-top:1px solid rgba(14,165,233,0.14);display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:650;color:#0369a1;letter-spacing:0.03em}
 </style>
@@ -352,89 +371,78 @@ const DEFAULT_LUXURY_PLAN_HTML = `<style>
   </div>
   <div class="p7-card">
     <div class="p7-hd">
-      <span class="p7-hd-l"><span class="p7-ico teal"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>臻选专线架构</span>
-      <span class="p7-tag vip">VIP ROUTE</span>
+      <span class="p7-hd-l"><span class="p7-ico teal"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>加密传输架构</span>
+      <span class="p7-tag vip">LOW LATENCY</span>
     </div>
-    <div class="p7-lines">
-      <span class="p7-line-chip">CN2 GIA</span>
-      <span class="p7-line-chip c2">CMIN2</span>
-      <span class="p7-line-chip c3">CUII 9929</span>
-    </div>
-    <div class="p7-desc">严选三网精品直连与高速中转骨干线路，智能择优路由，晚高峰依然低延迟稳如磐石。</div>
+    <div class="p7-lines">${protocolChipsHtml}</div>
+    <div class="p7-desc">严选高可用中转线路，智能择优路由，保障稳定低延迟的网络连接体验。</div>
   </div>
   <div class="p7-card">
     <div class="p7-hd">
-      <span class="p7-hd-l"><span class="p7-ico emerald"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span>全球地区与全栈解锁</span>
-      <span class="p7-tag ok">NATIVE UNLOCK</span>
+      <span class="p7-hd-l"><span class="p7-ico emerald"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span>覆盖地区</span>
+      <span class="p7-tag ok">MULTI REGION</span>
     </div>
-    <div class="p7-regions">
-      <span class="p7-reg"><b>HK</b>香港</span>
-      <span class="p7-reg"><b>TW</b>台湾</span>
-      <span class="p7-reg"><b>JP</b>日本</span>
-      <span class="p7-reg"><b>SG</b>新加坡</span>
-      <span class="p7-reg"><b>US</b>美国</span>
-      <span class="p7-reg"><b>CH</b>瑞士</span>
-      <span class="p7-reg"><b>PH</b>菲律宾</span>
-    </div>
-    <div class="p7-unlock-list">
-      <div class="p7-unlock-row"><span class="p7-unlock-k">AI 全系：</span><span class="p7-unlock-v">解锁 ChatGPT / Claude / Gemini / Copilot 等</span></div>
-      <div class="p7-unlock-row"><span class="p7-unlock-k">流媒体：</span><span class="p7-unlock-v">畅享 Netflix / Disney+ / YouTube 4K / TikTok</span></div>
-    </div>
+    <div class="p7-regions">${regionChipsHtml}</div>
   </div>
   <div class="p7-card p7-promise">
     <div class="p7-hd" style="margin-bottom:5px">
-      <span class="p7-hd-l"><span class="p7-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>七号星球 · 服务承诺</span>
+      <span class="p7-hd-l"><span class="p7-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>${brand} · 服务承诺</span>
     </div>
-    <div class="p7-desc">感谢选择七号星球！我们致力于以优质中转专线与多地区高可用节点，守护您每一次高速顺畅的网络连接。</div>
+    <div class="p7-desc">感谢选择 ${brand}！我们致力于以高可用中转节点与加密传输协议，守护您每一次稳定顺畅的网络连接。</div>
     <div class="p7-seal"><span>品质线路</span><span>·</span><span>稳定连接</span><span>·</span><span>用心服务</span></div>
   </div>
 </div>`
+}
 
-// 未连接后端或未配置公开套餐时的展示示例
-const defaultPlans: DisplayPlan[] = [
-  {
-    id: 101,
-    name: '七号星球 · 小酌版',
-    mainPrice: '¥1',
-    mainPeriod: '月',
-    hasNumericPrice: true,
-    priceInteger: '1',
-    priceDecimal: '',
-    cycleTags: ['月'],
-    transfer_enable: 2,
-    device_limit: 1,
-    speed_limit: 0,
-    rawContent: DEFAULT_LUXURY_PLAN_HTML
-  },
-  {
-    id: 102,
-    name: '七号星球 · 轻享版',
-    mainPrice: '¥9.8',
-    mainPeriod: '月',
-    hasNumericPrice: true,
-    priceInteger: '9',
-    priceDecimal: '8',
-    cycleTags: ['月', '季', '年'],
-    transfer_enable: 100,
-    device_limit: 3,
-    speed_limit: 0,
-    rawContent: DEFAULT_LUXURY_PLAN_HTML
-  },
-  {
-    id: 103,
-    name: '七号星球 · 畅享版',
-    mainPrice: '¥16.8',
-    mainPeriod: '月',
-    hasNumericPrice: true,
-    priceInteger: '16',
-    priceDecimal: '8',
-    cycleTags: ['月', '季', '年'],
-    transfer_enable: 200,
-    device_limit: 3,
-    speed_limit: 0,
-    rawContent: DEFAULT_LUXURY_PLAN_HTML
-  }
-]
+// 未连接后端或未配置公开套餐时的中性展示示例
+const defaultPlans = computed<DisplayPlan[]>(() => {
+  const html = buildFallbackPlanHtml()
+  const brand = appName.value
+  return [
+    {
+      id: 101,
+      name: `${brand} · 基础版`,
+      mainPrice: '¥9.9',
+      mainPeriod: '月',
+      hasNumericPrice: true,
+      priceInteger: '9',
+      priceDecimal: '9',
+      cycleTags: ['月'],
+      transfer_enable: 100,
+      device_limit: 2,
+      speed_limit: 0,
+      rawContent: html
+    },
+    {
+      id: 102,
+      name: `${brand} · 标准版`,
+      mainPrice: '¥19.9',
+      mainPeriod: '月',
+      hasNumericPrice: true,
+      priceInteger: '19',
+      priceDecimal: '9',
+      cycleTags: ['月', '季', '年'],
+      transfer_enable: 200,
+      device_limit: 4,
+      speed_limit: 0,
+      rawContent: html
+    },
+    {
+      id: 103,
+      name: `${brand} · 旗舰版`,
+      mainPrice: '¥39.9',
+      mainPeriod: '月',
+      hasNumericPrice: true,
+      priceInteger: '39',
+      priceDecimal: '9',
+      cycleTags: ['月', '季', '年'],
+      transfer_enable: 500,
+      device_limit: 6,
+      speed_limit: 0,
+      rawContent: html
+    }
+  ]
+})
 
 const fetchGuestPlans = async () => {
   isLoadingPlans.value = true
@@ -608,7 +616,7 @@ const displayPlans = computed<DisplayPlan[]>(() => {
         : currentPlans.value.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0))
     return orderedRawPlans.map(convertApiPlanToDisplay)
   }
-  return defaultPlans
+  return defaultPlans.value
 })
 
 const isFeaturedPlan = (index: number, total: number) => {
@@ -634,8 +642,16 @@ watch(currentLocale, () => {
   })
 })
 
-onMounted(() => {
-  fetchGuestPlans()
+onMounted(async () => {
+  await Promise.all([
+    getGlobalConfig().then(cfg => {
+      appConfig.value = cfg
+    }).catch(() => {}),
+    fetchGuestStats().then(stats => {
+      guestStats.value = stats
+    }),
+    fetchGuestPlans()
+  ])
 })
 </script>
 

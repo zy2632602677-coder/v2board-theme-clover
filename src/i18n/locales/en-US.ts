@@ -1969,8 +1969,8 @@ const enUS = {
       title: {
         line1: {
           prefix: '',
-          highlight: 'Planet',
-          suffix: ' Seven'
+          highlight: '',
+          suffix: ''
         },
         line2: 'Steady, from here'
       },

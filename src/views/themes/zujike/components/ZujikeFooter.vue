@@ -7,6 +7,11 @@
       </div>
       <div class="r">
         <a
+          v-if="contactInfo.emailHref"
+          :href="contactInfo.emailHref"
+          class="footer-contact-item"
+        >{{ contactInfo.email }}</a>
+        <a
           v-if="contactInfo.telegramUrl"
           :href="contactInfo.telegramUrl"
           target="_blank"

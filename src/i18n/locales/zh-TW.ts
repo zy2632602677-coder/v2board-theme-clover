@@ -1919,8 +1919,8 @@ const zhTW = {
       title: {
         line1: {
           prefix: '',
-          highlight: '七號',
-          suffix: '星球'
+          highlight: '',
+          suffix: ''
         },
         line2: '穩定，從這裡開始'
       },

@@ -54,7 +54,23 @@
     // - "zhujike" : 主机壳风格落地页（别名 "zujike"）
     // - "cool"    : Cool 极简科技风落地页
     // - "wukong"  : 悟空风格落地页
-    "THEME": "zhujike"
+    "THEME": "zhujike",
+
+    // 以下为可选定制项（留空则自动跟随 LOGO.CONTENT 与真实节点数据）：
+    // "BADGE_CODE": "",
+    // "BADGE_LABEL": "",
+    // "EMBLEM_URL": "",
+    // "ORBIT_CODE": "",
+    // "HERO_TITLE": "",
+    // "HERO_SUBTITLE": "",
+    // "HERO_DESCRIPTION": "",
+    // "HERO_METRICS": []
+  },
+
+  // 订阅套餐页可选展示配置（留空则自动跟随真实节点与系统开关）
+  "PLANS": {
+    // 热销推荐横幅匹配关键词（留空则不自动标红热销）
+    "HOT_KEYWORDS": []
   },
 
   // 桌面端导航布局配置（移动端固定使用底部横向滑动胶囊导航栏）

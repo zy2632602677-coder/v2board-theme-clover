@@ -1971,8 +1971,8 @@ const zhCN = {
       title: {
         line1: {
           prefix: '',
-          highlight: '七号',
-          suffix: '星球'
+          highlight: '',
+          suffix: ''
         },
         line2: '稳定，从这里开始'
       },

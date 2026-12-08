@@ -14,7 +14,7 @@
         <h3 class="ui-h ui-h-3">{{ tString('zujike.defense.headline') }}</h3>
 
         <div class="note">
-          <p class="lead">{{ tString('zujike.defense.description.line1') }}</p>
+          <p class="lead">{{ defenseLine1 }}</p>
           <p class="sub">{{ tString('zujike.defense.description.line2') }}</p>
         </div>
 
@@ -47,46 +47,76 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
+import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const { tString, currentLocale } = useGlobalI18n()
+const guestStats = ref<GuestStatsData | null>(null)
+
+const liveProtocolsText = computed(() => {
+  const protos = guestStats.value?.is_live_nodes ? guestStats.value.protocols : []
+  return protos.length > 0 ? protos.join(' / ') : ''
+})
+
+const defenseLine1 = computed(() => {
+  if (!liveProtocolsText.value) {
+    return tString('zujike.defense.description.line1')
+  }
+  return currentLocale.value === 'en-US'
+    ? `Powered by TLS 1.3 and ${liveProtocolsText.value} encrypted transport protocols`
+    : `采用 TLS 1.3 与 ${liveProtocolsText.value} 等新一代传输协议`
+})
 
 const PILLARS_I18N: Record<string, Array<{ tag: string; title: string; desc: string }>> = {
   'zh-CN': [
-    { tag: 'PROTOCOL', title: '新一代加密协议', desc: '支持 VLESS / Trojan / Hysteria2，高速且抗干扰' },
+    { tag: 'PROTOCOL', title: '新一代加密协议', desc: '支持主流高速加密传输协议，低延迟且强抗干扰' },
     { tag: 'ZERO-LOG', title: '严格零日志策略', desc: '全程加密隧道传输，不记录任何浏览与连接日志' },
     { tag: 'MULTI-OS', title: '全平台一键订阅', desc: '兼容主流客户端与软路由，导入链接即可畅联' }
   ],
   'zh-TW': [
-    { tag: 'PROTOCOL', title: '新一代加密協定', desc: '支援 VLESS / Trojan / Hysteria2，高速且抗干擾' },
+    { tag: 'PROTOCOL', title: '新一代加密協定', desc: '支援主流高速加密傳輸協定，低延遲且強抗干擾' },
     { tag: 'ZERO-LOG', title: '嚴格零日誌策略', desc: '全程加密隧道傳輸，不記錄任何瀏覽與連線日誌' },
     { tag: 'MULTI-OS', title: '全平台一鍵訂閱', desc: '相容主流用戶端與軟路由，匯入連結即可暢聯' }
   ],
   'en-US': [
-    { tag: 'PROTOCOL', title: 'Next-Gen Protocols', desc: 'VLESS, Trojan & Hysteria2 built for speed and resilience' },
+    { tag: 'PROTOCOL', title: 'Next-Gen Protocols', desc: 'Modern encrypted protocols built for speed and resilience' },
     { tag: 'ZERO-LOG', title: 'Strict Zero-Log', desc: 'Encrypted end-to-end tunnels with zero activity tracking' },
     { tag: 'MULTI-OS', title: 'One-Click Sync', desc: 'Works seamlessly across desktop, mobile & router clients' }
   ],
   'ja-JP': [
-    { tag: 'PROTOCOL', title: '次世代暗号化プロトコル', desc: 'VLESS / Trojan / Hysteria2 で高速かつ安定した接続' },
+    { tag: 'PROTOCOL', title: '次世代暗号化プロトコル', desc: '高速かつ安定した次世代暗号化プロトコルに対応' },
     { tag: 'ZERO-LOG', title: '厳格なノーログ方針', desc: '全通信を暗号化し、閲覧・接続履歴を一切保存しません' },
     { tag: 'MULTI-OS', title: '全端末ワンクリック対応', desc: '主要クライアントやルーターへURL一つで簡単登録' }
   ],
   'ko-KR': [
-    { tag: 'PROTOCOL', title: '차세대 암호화 프로토콜', desc: 'VLESS / Trojan / Hysteria2로 빠르고 안정적인 연결' },
+    { tag: 'PROTOCOL', title: '차세대 암호화 프로토콜', desc: '빠르고 안정적인 차세대 암호화 전송 프로토콜 지원' },
     { tag: 'ZERO-LOG', title: '엄격한 노로그 정책', desc: '전 구간 암호화 터널로 어떠한 접속 기록도 남기지 않음' },
     { tag: 'MULTI-OS', title: '원클릭 멀티 플랫폼', desc: '주요 클라이언트 및 라우터에서 링크 하나로 간편 설정' }
   ]
 }
 
-const securityPillars = computed(
-  () => PILLARS_I18N[currentLocale.value] || PILLARS_I18N['zh-CN']
-)
+const securityPillars = computed(() => {
+  const base = PILLARS_I18N[currentLocale.value] || PILLARS_I18N['zh-CN']
+  if (!liveProtocolsText.value) return base
+  return base.map((item, idx) => {
+    if (idx !== 0) return item
+    return {
+      ...item,
+      desc: currentLocale.value === 'en-US'
+        ? `${liveProtocolsText.value} built for speed and resilience`
+        : `支持 ${liveProtocolsText.value}，高速且抗干扰`
+    }
+  })
+})
+
+onMounted(async () => {
+  guestStats.value = await fetchGuestStats()
+})
 
 const handleStartUsing = () => {
   if (authStore.isAuthenticated) {

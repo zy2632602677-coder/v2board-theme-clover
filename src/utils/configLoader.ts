@@ -325,6 +325,20 @@ export interface AppConfig {
   LANDING_PAGE?: {
     ENABLED?: boolean
     THEME?: string
+    BADGE_CODE?: string
+    BADGE_LABEL?: string
+    EMBLEM_URL?: string
+    ORBIT_CODE?: string
+    HERO_TITLE?: string
+    HERO_SUBTITLE?: string
+    HERO_DESCRIPTION?: string
+    HERO_METRICS?: Array<{ value: string; label: string }>
+    [key: string]: any
+  }
+  PLANS?: {
+    HOT_KEYWORDS?: string[]
+    HIGHLIGHTS?: Array<{ title: string; desc: string }>
+    ASSURANCES?: Array<{ title: string; desc: string }>
     [key: string]: any
   }
   GUEST_PLANS_API?: {
@@ -370,18 +384,103 @@ export interface NormalizedPermanentEntry {
 export function getPermanentEntryConfig(config?: AppConfig): NormalizedPermanentEntry {
   const cfg = config || (typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG : null) || {}
   const raw = cfg?.PERMANENT_ENTRY || {}
-  const domain = String(raw.DOMAIN || '7p-p.com').trim()
-  const url = String(raw.URL || `https://${domain}`).trim()
-  const enabled = raw.ENABLED !== false
+  const domain = String(raw.DOMAIN || '').trim()
+  const url = String(raw.URL || (domain ? `https://${domain}` : '')).trim()
+  const hasEntry = Boolean(domain || url)
+  const enabled = raw.ENABLED === true ? hasEntry : raw.ENABLED !== false && hasEntry
   const bannerEnabled = enabled && raw.BANNER_ENABLED !== false
   const bannerText = String(
-    raw.BANNER_TEXT || `永久防失联导航页：${domain}（建议按 Ctrl + D 收藏，自动测速分配最快可用线路）`
+    raw.BANNER_TEXT || (domain ? `永久防失联导航页：${domain}（建议按 Ctrl + D 收藏，自动测速分配最快可用线路）` : '')
   ).trim()
   const backupDomains = Array.isArray(raw.BACKUP_DOMAINS)
     ? raw.BACKUP_DOMAINS.map((d: unknown) => String(d || '').trim()).filter(Boolean)
-    : ['qhxq.win', 'qhxq.bid', 'q-yun.net']
+    : []
 
   return { enabled, domain, url, bannerEnabled, bannerText, backupDomains }
+}
+
+export interface NormalizedFeatureFlags {
+  inviteEnabled: boolean
+  ticketEnabled: boolean
+  giftcardEnabled: boolean
+  rechargeEnabled: boolean
+  trafficDetailsEnabled: boolean
+  serversShowAddressColumn: boolean
+}
+
+export function getFeatureFlags(config?: AppConfig | null): NormalizedFeatureFlags {
+  const source = config || (typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG : null)
+  const f = source?.FEATURES || {}
+  return {
+    inviteEnabled: f.INVITE_ENABLED !== false,
+    ticketEnabled: f.TICKET_ENABLED !== false,
+    giftcardEnabled: f.GIFTCARD_ENABLED !== false,
+    rechargeEnabled: f.RECHARGE_ENABLED !== false,
+    trafficDetailsEnabled: f.TRAFFIC_DETAILS_ENABLED !== false,
+    serversShowAddressColumn: f.SERVERS_SHOW_ADDRESS_COLUMN !== false
+  }
+}
+
+export interface NormalizedLandingBranding {
+  badgeCode: string
+  badgeLabel: string
+  emblemUrl: string
+  orbitCode: string
+  heroTitle: string
+  heroSubtitle: string
+  heroDescription: string
+  heroMetrics: Array<{ value: string; label: string }>
+}
+
+export function getLandingBrandingConfig(config?: AppConfig | null): NormalizedLandingBranding {
+  const source = config || (typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG : null)
+  const lp = source?.LANDING_PAGE || {}
+  const metrics = Array.isArray(lp.HERO_METRICS)
+    ? lp.HERO_METRICS
+        .filter((m: any) => m && typeof m.value === 'string' && typeof m.label === 'string')
+        .map((m: any) => ({ value: m.value.trim(), label: m.label.trim() }))
+        .filter((m: any) => m.value && m.label)
+    : []
+
+  return {
+    badgeCode: String(lp.BADGE_CODE || '').trim(),
+    badgeLabel: String(lp.BADGE_LABEL || '').trim(),
+    emblemUrl: String(lp.EMBLEM_URL || '').trim(),
+    orbitCode: String(lp.ORBIT_CODE || '').trim(),
+    heroTitle: String(lp.HERO_TITLE || '').trim(),
+    heroSubtitle: String(lp.HERO_SUBTITLE || '').trim(),
+    heroDescription: String(lp.HERO_DESCRIPTION || '').trim(),
+    heroMetrics: metrics
+  }
+}
+
+export interface NormalizedPlansConfig {
+  hotKeywords: string[]
+  highlights: Array<{ title: string; desc: string }>
+  assurances: Array<{ title: string; desc: string }>
+}
+
+export function getPlansDisplayConfig(config?: AppConfig | null): NormalizedPlansConfig {
+  const source = config || (typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG : null)
+  const plansCfg = source?.PLANS || {}
+
+  const hotKeywords = Array.isArray(plansCfg.HOT_KEYWORDS)
+    ? plansCfg.HOT_KEYWORDS.map((k: unknown) => String(k || '').trim()).filter(Boolean)
+    : []
+
+  const normalizeItems = (arr: unknown) =>
+    Array.isArray(arr)
+      ? arr
+          .filter((item: any) => item && typeof item.title === 'string')
+          .map((item: any) => ({ title: item.title.trim(), desc: String(item.desc || '').trim() }))
+          .filter((item: any) => item.title)
+      : []
+
+  return {
+    hotKeywords,
+    highlights: normalizeItems(plansCfg.HIGHLIGHTS),
+    assurances: normalizeItems(plansCfg.ASSURANCES)
+  }
 }
 
 export interface NormalizedNoticePopupConfig {

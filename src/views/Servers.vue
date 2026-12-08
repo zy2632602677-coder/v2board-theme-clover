@@ -368,7 +368,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, h, nextTick, computed } from 'vue'
+import { ref, onMounted, h, nextTick, computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   NSpin,
   NResult,
@@ -379,6 +380,7 @@ import { useMessage } from '@/composables/useToast'
 import type { DataTableColumns } from 'naive-ui'
 import { apiClient, type Server } from '../api/client'
 import { isXboardBackend } from '@/utils/configLoader'
+import { getCountryInfo, isServerOnline, getServerTypeLabel } from '@/utils/serverRegion'
 import QRCode from 'qrcode'
 import DesktopModal from '../components/DesktopModal.vue'
 import WorldMap from '../components/WorldMap.vue'
@@ -386,6 +388,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
 
 const { tString, currentLocale } = useGlobalI18n()
+const route = useRoute()
 
 // 获取配置
 const config = (window as any).V2BOARD_CONFIG || {}
@@ -793,335 +796,6 @@ const fetchServers = async () => {
   }
 }
 
-// 判断服务器是否在线
-const isServerOnline = (server: Server): boolean => {
-  // 优先使用后端计算的 is_online 字段
-  if (server.is_online !== undefined) {
-    return server.is_online === 1
-  }
-
-  // 备用逻辑：如果没有 is_online 字段，使用 last_check_at 判断
-  if (!server.last_check_at) return false
-  const lastCheck = new Date(server.last_check_at * 1000) // 后端返回的是时间戳（秒）
-  const now = new Date()
-  const diffSeconds = (now.getTime() - lastCheck.getTime()) / 1000
-  return diffSeconds <= 300 // 5分钟内检查过的认为在线，与后端逻辑一致
-}
-
-// 常见机房城市/地区别名映射到所属国家（同时支持大小写不敏感英文名与词边界代码）
-const cityAndAliasCountryMap: Array<{
-  info: { name: string; code: string }
-  keywords: string[]
-  codes?: string[]
-}> = [
-  {
-    info: { name: '美国', code: 'US' },
-    keywords: [
-      '圣何塞', '圣荷西', '洛杉矶', '硅谷', '西雅图', '纽约', '芝加哥', '达拉斯',
-      '迈阿密', '亚特兰大', '凤凰城', '拉斯维加斯', '旧金山', '弗里蒙特', '阿什本',
-      '俄勒冈', '波特兰', '美西', '美东', 'san jose', 'los angeles', 'silicon valley',
-      'seattle', 'new york', 'chicago', 'dallas', 'miami', 'atlanta', 'phoenix',
-      'las vegas', 'san francisco', 'fremont', 'ashburn', 'oregon', 'portland',
-      'united states', '🇺🇸'
-    ],
-    codes: ['US', 'USA', 'SJC', 'LAX', 'SEA', 'NYC', 'SFO', 'DFW', 'ORD', 'MIA']
-  },
-  {
-    info: { name: '日本', code: 'JP' },
-    keywords: ['东京', '大阪', '京都', '名古屋', '福冈', '札幌', 'tokyo', 'osaka', 'japan', '🇯🇵'],
-    codes: ['JP', 'NRT', 'TYO', 'KIX']
-  },
-  {
-    info: { name: '香港', code: 'HK' },
-    keywords: ['hong kong', 'hongkong', '🇭🇰'],
-    codes: ['HK', 'HKG']
-  },
-  {
-    info: { name: '新加坡', code: 'SG' },
-    keywords: ['狮城', 'singapore', '🇸🇬'],
-    codes: ['SG', 'SIN']
-  },
-  {
-    info: { name: '台湾', code: 'TW' },
-    keywords: ['台北', '新北', '台中', '高雄', '彰化', 'taipei', 'taiwan', '🇹🇼'],
-    codes: ['TW', 'TPE']
-  },
-  {
-    info: { name: '韩国', code: 'KR' },
-    keywords: ['首尔', '釜山', '春川', 'seoul', 'korea', '🇰🇷'],
-    codes: ['KR', 'ICN']
-  },
-  {
-    info: { name: '英国', code: 'GB' },
-    keywords: ['伦敦', '曼彻斯特', '爱丁堡', 'london', 'united kingdom', 'britain', '🇬🇧'],
-    codes: ['UK', 'GB', 'LHR']
-  },
-  {
-    info: { name: '德国', code: 'DE' },
-    keywords: ['法兰克福', '柏林', '慕尼黑', '纽伦堡', '杜塞尔多夫', 'frankfurt', 'berlin', 'munich', 'germany', '🇩🇪'],
-    codes: ['DE', 'FRA']
-  },
-  {
-    info: { name: '法国', code: 'FR' },
-    keywords: ['巴黎', '马赛', '斯特拉斯堡', 'paris', 'france', '🇫🇷'],
-    codes: ['FR', 'CDG']
-  },
-  {
-    info: { name: '荷兰', code: 'NL' },
-    keywords: ['阿姆斯特丹', '鹿特丹', 'amsterdam', 'netherlands', '🇳🇱'],
-    codes: ['NL', 'AMS']
-  },
-  {
-    info: { name: '加拿大', code: 'CA' },
-    keywords: ['多伦多', '温哥华', '蒙特利尔', 'toronto', 'vancouver', 'montreal', 'canada', '🇨🇦'],
-    codes: ['CA', 'YYZ', 'YVR']
-  },
-  {
-    info: { name: '澳大利亚', code: 'AU' },
-    keywords: ['悉尼', '墨尔本', '布里斯班', '珀斯', 'sydney', 'melbourne', 'australia', '🇦🇺'],
-    codes: ['AU', 'SYD']
-  },
-  {
-    info: { name: '瑞士', code: 'CH' },
-    keywords: ['苏黎世', '日内瓦', 'zurich', 'geneva', 'switzerland', '🇨🇭'],
-    codes: ['CH']
-  },
-  {
-    info: { name: '俄罗斯', code: 'RU' },
-    keywords: ['莫斯科', '圣彼得堡', '伯力', '海参崴', '新西伯利亚', 'moscow', 'russia', '🇷🇺'],
-    codes: ['RU']
-  },
-  {
-    info: { name: '印度', code: 'IN' },
-    keywords: ['孟买', '班加罗尔', '新德里', '钦奈', 'mumbai', 'bangalore', 'india', '🇮🇳'],
-    codes: ['IN']
-  },
-  {
-    info: { name: '阿联酋', code: 'AE' },
-    keywords: ['迪拜', '阿布扎比', 'dubai', 'uae', '🇦🇪'],
-    codes: ['AE']
-  },
-  {
-    info: { name: '巴西', code: 'BR' },
-    keywords: ['圣保罗', '里约', 'sao paulo', 'brazil', '🇧🇷'],
-    codes: ['BR']
-  },
-  {
-    info: { name: '泰国', code: 'TH' },
-    keywords: ['曼谷', 'bangkok', 'thailand', '🇹🇭'],
-    codes: ['TH']
-  },
-  {
-    info: { name: '马来西亚', code: 'MY' },
-    keywords: ['吉隆坡', 'kuala lumpur', 'malaysia', '🇲🇾'],
-    codes: ['MY']
-  },
-  {
-    info: { name: '越南', code: 'VN' },
-    keywords: ['胡志明', '河内', 'vietnam', '🇻🇳'],
-    codes: ['VN']
-  },
-  {
-    info: { name: '菲律宾', code: 'PH' },
-    keywords: ['马尼拉', 'manila', 'philippines', '🇵🇭'],
-    codes: ['PH']
-  },
-  {
-    info: { name: '印尼', code: 'ID' },
-    keywords: ['雅加达', '印度尼西亚', 'jakarta', 'indonesia', '🇮🇩'],
-    codes: ['ID']
-  },
-  {
-    info: { name: '土耳其', code: 'TR' },
-    keywords: ['伊斯坦布尔', '安卡拉', 'istanbul', 'turkey', '🇹🇷'],
-    codes: ['TR']
-  },
-  {
-    info: { name: '意大利', code: 'IT' },
-    keywords: ['米兰', '罗马', 'milan', 'rome', 'italy', '🇮🇹'],
-    codes: ['IT']
-  },
-  {
-    info: { name: '西班牙', code: 'ES' },
-    keywords: ['马德里', '巴塞罗那', 'madrid', 'barcelona', 'spain', '🇪🇸'],
-    codes: ['ES']
-  },
-  {
-    info: { name: '瑞典', code: 'SE' },
-    keywords: ['斯德哥尔摩', 'stockholm', 'sweden', '🇸🇪'],
-    codes: ['SE']
-  },
-  {
-    info: { name: '芬兰', code: 'FI' },
-    keywords: ['赫尔辛基', 'helsinki', 'finland', '🇫🇮'],
-    codes: ['FI']
-  },
-  {
-    info: { name: '波兰', code: 'PL' },
-    keywords: ['华沙', 'warsaw', 'poland', '🇵🇱'],
-    codes: ['PL']
-  },
-  {
-    info: { name: '爱尔兰', code: 'IE' },
-    keywords: ['都柏林', 'dublin', 'ireland', '🇮🇪'],
-    codes: ['IE']
-  },
-  {
-    info: { name: '澳门', code: 'MO' },
-    keywords: ['澳门', 'macau', 'macao', '🇲🇴'],
-    codes: ['MO']
-  }
-]
-
-// 获取国家信息
-const getCountryInfo = (serverName: string) => {
-  const countryMap: Record<string, { name: string; code: string }> = {
-    '香港': { name: '香港', code: 'HK' },
-    '新加坡': { name: '新加坡', code: 'SG' },
-    '美国': { name: '美国', code: 'US' },
-    '日本': { name: '日本', code: 'JP' },
-    '韩国': { name: '韩国', code: 'KR' },
-    '台湾': { name: '台湾', code: 'TW' },
-    '泰国': { name: '泰国', code: 'TH' },
-    '德国': { name: '德国', code: 'DE' },
-    '英国': { name: '英国', code: 'GB' },
-    '法国': { name: '法国', code: 'FR' },
-    '加拿大': { name: '加拿大', code: 'CA' },
-    '澳大利亚': { name: '澳大利亚', code: 'AU' },
-    '土耳其': { name: '土耳其', code: 'TR' },
-    '波兰': { name: '波兰', code: 'PL' },
-    '荷兰': { name: '荷兰', code: 'NL' },
-    '芬兰': { name: '芬兰', code: 'FI' },
-    '俄罗斯': { name: '俄罗斯', code: 'RU' },
-    '印度': { name: '印度', code: 'IN' },
-    '巴西': { name: '巴西', code: 'BR' },
-    '阿根廷': { name: '阿根廷', code: 'AR' },
-    '墨西哥': { name: '墨西哥', code: 'MX' },
-    '南非': { name: '南非', code: 'ZA' },
-    '埃及': { name: '埃及', code: 'EG' },
-    '以色列': { name: '以色列', code: 'IL' },
-    '阿联酋': { name: '阿联酋', code: 'AE' },
-    '沙特': { name: '沙特', code: 'SA' },
-    '马来西亚': { name: '马来西亚', code: 'MY' },
-    '印尼': { name: '印尼', code: 'ID' },
-    '菲律宾': { name: '菲律宾', code: 'PH' },
-    '越南': { name: '越南', code: 'VN' },
-    '意大利': { name: '意大利', code: 'IT' },
-    '西班牙': { name: '西班牙', code: 'ES' },
-    '瑞士': { name: '瑞士', code: 'CH' },
-    '瑞典': { name: '瑞典', code: 'SE' },
-    '挪威': { name: '挪威', code: 'NO' },
-    '丹麦': { name: '丹麦', code: 'DK' },
-    '奥地利': { name: '奥地利', code: 'AT' },
-    '比利时': { name: '比利时', code: 'BE' },
-    '爱尔兰': { name: '爱尔兰', code: 'IE' },
-    '葡萄牙': { name: '葡萄牙', code: 'PT' },
-    '希腊': { name: '希腊', code: 'GR' },
-    '捷克': { name: '捷克', code: 'CZ' },
-    '匈牙利': { name: '匈牙利', code: 'HU' },
-    '罗马尼亚': { name: '罗马尼亚', code: 'RO' },
-    '保加利亚': { name: '保加利亚', code: 'BG' },
-    '克罗地亚': { name: '克罗地亚', code: 'HR' },
-    '斯洛文尼亚': { name: '斯洛文尼亚', code: 'SI' },
-    '斯洛伐克': { name: '斯洛伐克', code: 'SK' },
-    '立陶宛': { name: '立陶宛', code: 'LT' },
-    '拉脱维亚': { name: '拉脱维亚', code: 'LV' },
-    '爱沙尼亚': { name: '爱沙尼亚', code: 'EE' },
-    '乌克兰': { name: '乌克兰', code: 'UA' },
-    '白俄罗斯': { name: '白俄罗斯', code: 'BY' },
-    '摩尔多瓦': { name: '摩尔多瓦', code: 'MD' },
-    '塞尔维亚': { name: '塞尔维亚', code: 'RS' },
-    '波黑': { name: '波黑', code: 'BA' },
-    '北马其顿': { name: '北马其顿', code: 'MK' },
-    '阿尔巴尼亚': { name: '阿尔巴尼亚', code: 'AL' },
-    '黑山': { name: '黑山', code: 'ME' },
-    '冰岛': { name: '冰岛', code: 'IS' },
-    '卢森堡': { name: '卢森堡', code: 'LU' },
-    '马耳他': { name: '马耳他', code: 'MT' },
-    '塞浦路斯': { name: '塞浦路斯', code: 'CY' },
-    '新西兰': { name: '新西兰', code: 'NZ' },
-    '智利': { name: '智利', code: 'CL' },
-    '秘鲁': { name: '秘鲁', code: 'PE' },
-    '哥伦比亚': { name: '哥伦比亚', code: 'CO' },
-    '委内瑞拉': { name: '委内瑞拉', code: 'VE' },
-    '厄瓜多尔': { name: '厄瓜多尔', code: 'EC' },
-    '乌拉圭': { name: '乌拉圭', code: 'UY' },
-    '巴拉圭': { name: '巴拉圭', code: 'PY' },
-    '玻利维亚': { name: '玻利维亚', code: 'BO' },
-    '哥斯达黎加': { name: '哥斯达黎加', code: 'CR' },
-    '巴拿马': { name: '巴拿马', code: 'PA' },
-    '尼加拉瓜': { name: '尼加拉瓜', code: 'NI' },
-    '洪都拉斯': { name: '洪都拉斯', code: 'HN' },
-    '萨尔瓦多': { name: '萨尔瓦多', code: 'SV' },
-    '危地马拉': { name: '危地马拉', code: 'GT' },
-    '伯利兹': { name: '伯利兹', code: 'BZ' },
-    '牙买加': { name: '牙买加', code: 'JM' },
-    '古巴': { name: '古巴', code: 'CU' },
-    '多米尼加': { name: '多米尼加', code: 'DO' },
-    '海地': { name: '海地', code: 'HT' },
-    '巴哈马': { name: '巴哈马', code: 'BS' },
-    '巴巴多斯': { name: '巴巴多斯', code: 'BB' },
-    '特立尼达': { name: '特立尼达', code: 'TT' },
-    // 新增缺失的国家
-    'Uzbekistan': { name: '乌兹别克斯坦', code: 'UZ' },
-    '乌兹别克斯坦': { name: '乌兹别克斯坦', code: 'UZ' },
-    'Turkmenistan': { name: '土库曼斯坦', code: 'TM' },
-    '土库曼斯坦': { name: '土库曼斯坦', code: 'TM' },
-    'Tajikistan': { name: '塔吉克斯坦', code: 'TJ' },
-    '塔吉克斯坦': { name: '塔吉克斯坦', code: 'TJ' },
-    'Bhutan': { name: '不丹', code: 'BT' },
-    '不丹': { name: '不丹', code: 'BT' }
-  }
-
-  for (const [key, value] of Object.entries(countryMap)) {
-    if (serverName.includes(key)) {
-      return value
-    }
-  }
-
-  // 匹配常见机房城市名、英文名与旗帜 Emoji
-  const lowerName = serverName.toLowerCase()
-  for (const entry of cityAndAliasCountryMap) {
-    if (entry.keywords.some(keyword => lowerName.includes(keyword.toLowerCase()))) {
-      return entry.info
-    }
-  }
-
-  // 匹配独立词边界的地区/机场缩写（如 US、US01、SJC、LAX，避免误匹配协议词内字母）
-  const tokens = serverName.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean)
-  for (const entry of cityAndAliasCountryMap) {
-    if (!entry.codes) continue
-    const matched = entry.codes.some(code =>
-      tokens.some(token =>
-        token === code ||
-        (token.startsWith(code) && /^\d+$/.test(token.slice(code.length))) ||
-        (token.endsWith(code) && /^\d+$/.test(token.slice(0, -code.length)))
-      )
-    )
-    if (matched) {
-      return entry.info
-    }
-  }
-
-  return { name: '未知', code: 'UN' }
-}
-
-
-
-// 获取服务器类型标签
-const getServerTypeLabel = (type: string): string => {
-  const typeMap: Record<string, string> = {
-    'shadowsocks': 'SS',
-    'vmess': 'VMess',
-    'trojan': 'Trojan',
-    'hysteria': 'Hysteria',
-    'vless': 'VLESS',
-    'tuic': 'TUIC',
-    'anytls': 'AnyTLS'
-  }
-  return typeMap[type] || type.toUpperCase()
-}
-
 // 获取协议类型颜色
 const getTypeColor = (type: string): string => {
   const typeColors: Record<string, string> = {
@@ -1497,6 +1171,23 @@ const copySubscriptionLink = () => {
 }
 
 
+
+// 同步 URL ?region=XX 筛选参数
+const syncRegionFromQuery = () => {
+  const rawRegion = String(route.query.region || '').trim().toUpperCase()
+  if (!rawRegion) return
+  if (regionOptions.value.some(r => r.code === rawRegion)) {
+    regionFilter.value = rawRegion
+  }
+}
+
+watch(
+  () => [route.query.region, regionOptions.value.length] as const,
+  () => {
+    syncRegionFromQuery()
+  },
+  { immediate: true }
+)
 
 // 页面挂载时获取数据
 onMounted(() => {

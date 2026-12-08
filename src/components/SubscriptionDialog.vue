@@ -16,17 +16,17 @@
 
       <!-- 对话框内容 -->
       <div class="dialog-content">
-        <!-- Xboard SubscribeExpire 限时/单次订阅提示 -->
+        <!-- Xboard SubscribeExpire 未导入倒计时 & 导入后更新策略提示 -->
         <div v-if="expireMeta" class="expire-notice">
           <div class="expire-notice-row">
-            <span class="expire-badge">{{ expireMeta.single_use ? '单次有效' : '限时链接' }}</span>
+            <span class="expire-badge">{{ expireMeta.single_use ? '仅限导入一次' : '导入后可自动更新' }}</span>
             <span class="expire-countdown">{{ expireStatusText }}</span>
             <button type="button" class="expire-refresh-btn" :disabled="refreshing" @click="emit('refresh')">
               {{ refreshing ? '刷新中…' : '换新链接' }}
             </button>
           </div>
           <p class="expire-desc">
-            {{ expireMeta.single_use ? '链接用过一次即失效，如需再次导入请点击「换新链接」。' : '请在有效期内完成客户端导入或复制。' }}
+            {{ expireDescText }}
           </p>
         </div>
 
@@ -159,20 +159,47 @@ const emit = defineEmits<{
 // SubscribeExpire 倒计时状态
 const nowSec = ref(Math.floor(Date.now() / 1000))
 let expireTimer: ReturnType<typeof setInterval> | null = null
+const lastAutoRefreshedExp = ref<number>(0)
 
 const expireMeta = computed(() => {
   const m = props.subscribeExpire
   return m && m.expires_at ? m : null
 })
 
+const unusedMinutes = computed(() => {
+  const m = expireMeta.value
+  return Number(m?.unused_minutes || m?.minutes || 5)
+})
+
+const idleHours = computed(() => {
+  const m = expireMeta.value
+  return m?.idle_hours != null ? Number(m.idle_hours) : 24
+})
+
 const expireStatusText = computed(() => {
   if (!expireMeta.value?.expires_at) return ''
   const rem = Math.max(0, Number(expireMeta.value.expires_at) - nowSec.value)
-  if (rem <= 0) return '链接已过期，请点击换新'
-  if (rem >= 3600) return `约 ${Math.round(rem / 3600)} 小时后失效`
+  if (rem <= 0) return '链接已过期，正在刷新…'
+  if (rem >= 3600) {
+    const h = Math.floor(rem / 3600)
+    const m = Math.floor((rem % 3600) / 60)
+    return `未导入剩余 ${h}小时${m > 0 ? m + '分' : ''}`
+  }
   const mm = String(Math.floor(rem / 60)).padStart(2, '0')
   const ss = String(rem % 60).padStart(2, '0')
-  return `剩余 ${mm}:${ss}`
+  return `未导入剩余 ${mm}:${ss}`
+})
+
+const expireDescText = computed(() => {
+  const m = expireMeta.value
+  if (!m) return ''
+  if (m.single_use) {
+    return `请在 ${unusedMinutes.value} 分钟内完成导入，用过一次即失效；如需再次导入请点击「换新链接」。`
+  }
+  if (idleHours.value > 0) {
+    return `请在 ${unusedMinutes.value} 分钟内完成导入，超时未导入自动作废；导入后客户端可自动更新，超过 ${idleHours.value} 小时未更新将失效。`
+  }
+  return `请在 ${unusedMinutes.value} 分钟内完成导入，超时未导入自动作废；导入后客户端可持续自动更新。`
 })
 
 // 响应式数据
@@ -231,7 +258,14 @@ watch(() => props.show, (newShow) => {
   if (expireTimer) { clearInterval(expireTimer); expireTimer = null }
   if (newShow) {
     nowSec.value = Math.floor(Date.now() / 1000)
-    expireTimer = setInterval(() => { nowSec.value = Math.floor(Date.now() / 1000) }, 1000)
+    expireTimer = setInterval(() => {
+      nowSec.value = Math.floor(Date.now() / 1000)
+      const exp = Number(expireMeta.value?.expires_at || 0)
+      if (exp > 0 && nowSec.value >= exp && !props.refreshing && lastAutoRefreshedExp.value !== exp) {
+        lastAutoRefreshedExp.value = exp
+        emit('refresh')
+      }
+    }, 1000)
     nextTick(() => {
       generateQRCode()
     })

@@ -211,8 +211,11 @@ export interface SubscribeInfo {
   subscribe_expire?: {
     mode?: 'first_use' | 'reusable' | string
     minutes?: number
+    unused_minutes?: number
+    idle_hours?: number
     expires_at?: number
     single_use?: boolean
+    updates_after_import?: boolean
     [key: string]: any
   }
   plan: Plan | null
@@ -641,8 +644,9 @@ class ApiClient {
   }
 
   // 获取订阅信息
-  async getSubscribe(): Promise<SubscribeInfo> {
-    const response = await this.instance.get<ApiResponse<SubscribeInfo>>('/api/v1/user/getSubscribe')
+  async getSubscribe(options?: { refresh?: boolean }): Promise<SubscribeInfo> {
+    const params = options?.refresh ? { refresh: 1, t: Date.now() } : undefined
+    const response = await this.instance.get<ApiResponse<SubscribeInfo>>('/api/v1/user/getSubscribe', { params })
     return response.data.data!
   }
 

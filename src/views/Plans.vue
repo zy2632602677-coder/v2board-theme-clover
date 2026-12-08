@@ -745,54 +745,127 @@ import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
 import { apiClient, type Plan } from '@/api/client'
 import QRCode from 'qrcode'
-import { isXboardBackend } from '@/utils/configLoader'
+import { isXboardBackend, getPlansDisplayConfig, getFeatureFlags, getContactConfig } from '@/utils/configLoader'
+import { aggregateServerStats, getRegionDisplayName } from '@/utils/serverRegion'
+import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
+import { isCrispEnabled } from '@/utils/crisp'
+import type { Server } from '@/api/client'
 
 const { tString, currentLocale } = useGlobalI18n()
 
-// 顶部核心权益条与底部保障条多语言文案
+const plansServers = ref<Server[]>([])
+const plansGuestStats = ref<GuestStatsData | null>(null)
+const plansDisplayCfg = computed(() => getPlansDisplayConfig())
+
+// 顶部核心权益条与底部保障条多语言文案（优先读取 config.PLANS.HIGHLIGHTS，否则联动真实节点与地区）
 const planHighlights = computed(() => {
-  const map: Record<string, Array<{ title: string; desc: string }>> = {
-    'zh-CN': [
-      { title: 'CN2 GIA / CMIN2 / 9929', desc: '三网精品骨干直连' },
-      { title: '全球 7 大核心地区', desc: '港台日新美瑞菲全覆盖' },
-      { title: 'AI 与流媒体原生解锁', desc: 'ChatGPT · Claude · Netflix' },
-      { title: '全链路零日志加密', desc: 'VLESS / Trojan / Hysteria2' }
-    ],
-    'zh-TW': [
-      { title: 'CN2 GIA / CMIN2 / 9929', desc: '三網精品骨幹直連' },
-      { title: '全球 7 大核心地區', desc: '港台日新美瑞菲全覆蓋' },
-      { title: 'AI 與串流原生解鎖', desc: 'ChatGPT · Claude · Netflix' },
-      { title: '全鏈路零日誌加密', desc: 'VLESS / Trojan / Hysteria2' }
-    ],
-    'en-US': [
-      { title: 'CN2 GIA / CMIN2 / 9929', desc: 'Premium Direct Backbone' },
-      { title: '7 Core Global Regions', desc: 'HK · TW · JP · SG · US · CH · PH' },
-      { title: 'AI & Streaming Unlock', desc: 'ChatGPT · Claude · Netflix' },
-      { title: 'Zero-Log Encryption', desc: 'VLESS / Trojan / Hysteria2' }
-    ]
+  if (plansDisplayCfg.value.highlights.length > 0) {
+    return plansDisplayCfg.value.highlights
   }
-  return map[currentLocale.value] || map['zh-CN']
+
+  const isEn = currentLocale.value === 'en-US'
+  const isTw = currentLocale.value === 'zh-TW'
+  const agg = aggregateServerStats(plansServers.value)
+  const liveRegions = agg.total > 0
+    ? agg.regions.filter(r => r.code !== 'UN')
+    : (plansGuestStats.value?.is_live_nodes ? plansGuestStats.value.regions : [])
+  const liveProtocols = agg.total > 0
+    ? agg.protocols
+    : (plansGuestStats.value?.is_live_nodes ? plansGuestStats.value.protocols : [])
+  const nodeTotal = agg.total > 0
+    ? agg.total
+    : (plansGuestStats.value?.is_live_nodes ? plansGuestStats.value.total_nodes : 0)
+
+  const regionNames = liveRegions
+    .slice(0, 8)
+    .map(r => getRegionDisplayName(r, currentLocale.value))
+    .join(' · ') + (liveRegions.length > 8 ? (isEn ? ' & more' : ' 等') : '')
+
+  const regionTitle = liveRegions.length > 0
+    ? (isEn ? `${liveRegions.length} Global Regions` : isTw ? `覆蓋 ${liveRegions.length} 個國家/地區` : `覆盖 ${liveRegions.length} 个国家/地区`)
+    : (isEn ? 'Global Multi-Region' : isTw ? '全球多地區節點' : '全球多地区节点')
+
+  const regionDesc = regionNames || (isEn ? 'Intelligent low-latency routing' : isTw ? '智能低延遲骨幹接入' : '智能低延迟骨干接入')
+
+  const nodeTitle = nodeTotal > 0
+    ? (isEn ? `${nodeTotal}+ Transit Nodes` : isTw ? `${nodeTotal}+ 枚高速節點` : `${nodeTotal}+ 枚高速节点`)
+    : (isEn ? 'High-Speed Backbone' : isTw ? '高可用骨幹專線' : '高可用骨干专线')
+
+  const protocolDesc = liveProtocols.length > 0
+    ? liveProtocols.join(' / ')
+    : (isEn ? 'End-to-end encrypted transport' : isTw ? '全鏈路加密傳輸協定' : '全链路加密传输协议')
+
+  return [
+    {
+      title: nodeTitle,
+      desc: isEn ? 'Smart routing & health monitoring' : isTw ? '智能優選與即時健康巡檢' : '智能优选与实时健康巡检'
+    },
+    {
+      title: regionTitle,
+      desc: regionDesc
+    },
+    {
+      title: isEn ? 'Multi-Platform Sync' : isTw ? '全平台一鍵訂閱' : '全平台一键订阅',
+      desc: 'iOS · Android · macOS · Windows'
+    },
+    {
+      title: isEn ? 'Zero-Log Encryption' : isTw ? '全鏈路零日誌加密' : '全链路零日志加密',
+      desc: protocolDesc
+    }
+  ]
 })
 
 const planAssurances = computed(() => {
+  if (plansDisplayCfg.value.assurances.length > 0) {
+    return plansDisplayCfg.value.assurances
+  }
+
+  const features = getFeatureFlags()
+  const contact = getContactConfig()
+  const hasCrisp = isCrispEnabled()
+
+  const supportAssurance = hasCrisp
+    ? {
+        'zh-CN': { title: '在线客服实时支持', desc: '右下角随时呼出专属客服协助配置' },
+        'zh-TW': { title: '線上客服即時支援', desc: '右下角隨時呼出專屬客服協助配置' },
+        'en-US': { title: 'Live Support', desc: 'Reach support anytime at bottom-right' }
+      }
+    : features.ticketEnabled
+      ? {
+          'zh-CN': { title: '工单技术支持', desc: '提交工单即可获得技术团队快速响应' },
+          'zh-TW': { title: '工單技術支援', desc: '提交工單即可獲得技術團隊快速響應' },
+          'en-US': { title: 'Ticket Support', desc: 'Submit tickets for fast technical assistance' }
+        }
+      : contact.telegramUrl
+        ? {
+            'zh-CN': { title: 'Telegram 客服支持', desc: `联系 ${contact.telegramDisplay} 获取快速协助` },
+            'zh-TW': { title: 'Telegram 客服支援', desc: `聯繫 ${contact.telegramDisplay} 獲取快速協助` },
+            'en-US': { title: 'Telegram Support', desc: `Reach ${contact.telegramDisplay} for assistance` }
+          }
+        : {
+            'zh-CN': { title: '稳定持续运维保障', desc: '节点状态持续巡检，保障连接体验' },
+            'zh-TW': { title: '穩定持續維運保障', desc: '節點狀態持續巡檢，保障連線體驗' },
+            'en-US': { title: 'Continuous Operations', desc: 'Automated health checks for reliable uptime' }
+          }
+
   const map: Record<string, Array<{ title: string; desc: string }>> = {
     'zh-CN': [
       { title: '支付即刻自动开通', desc: '无需人工等待，秒级下发订阅节点' },
       { title: '全平台一键导入', desc: '支持 iOS / Android / macOS / Windows' },
       { title: '随时升级或续费', desc: '灵活周期按需切换，账单透明清晰' },
-      { title: '在线客服实时支持', desc: '右下角随时呼出专属客服协助配置' }
+      supportAssurance['zh-CN']
     ],
     'zh-TW': [
       { title: '支付即刻自動開通', desc: '無需人工等待，秒級下發訂閱節點' },
       { title: '全平台一鍵匯入', desc: '支援 iOS / Android / macOS / Windows' },
       { title: '隨時升級或續費', desc: '靈活週期按需切換，帳單透明清晰' },
-      { title: '線上客服即時支援', desc: '右下角隨時呼出專屬客服協助配置' }
+      supportAssurance['zh-TW']
     ],
     'en-US': [
       { title: 'Instant Activation', desc: 'Automated node provisioning in seconds' },
       { title: 'One-Click Client Sync', desc: 'iOS / Android / macOS / Windows' },
       { title: 'Flexible Upgrades', desc: 'Switch billing cycles or plans anytime' },
-      { title: 'Live Support', desc: 'Reach support anytime at bottom-right' }
+      supportAssurance['en-US']
     ]
   }
   return map[currentLocale.value] || map['zh-CN']
@@ -1119,7 +1192,13 @@ onMounted(async () => {
     // 并行执行用户信息刷新和套餐加载，避免延迟
     await Promise.all([
       authStore.fetchUserInfo(),
-      loadPlans()
+      loadPlans(),
+      apiClient.getServers().then(list => {
+        plansServers.value = Array.isArray(list) ? list : []
+      }).catch(() => {}),
+      fetchGuestStats().then(stats => {
+        plansGuestStats.value = stats
+      })
     ])
   } catch (error) {
     message.error('页面加载失败，请刷新重试')
@@ -1171,10 +1250,12 @@ const isCurrentPlan = (plan: Plan) => {
   return userPlanId === plan.id
 }
 
-// 判断套餐是否为热销主推（绑定七号星球·畅享版）
+// 判断套餐是否为热销主推（由 config.json -> PLANS.HOT_KEYWORDS 控制）
 const isHotPlan = (plan: Plan) => {
-  const normalized = (plan?.name || '').replace(/\s+/g, '')
-  return normalized.includes('畅享版') || normalized.includes('畅享')
+  const keywords = plansDisplayCfg.value.hotKeywords
+  if (keywords.length === 0) return false
+  const normalized = (plan?.name || '').replace(/\s+/g, '').toLowerCase()
+  return keywords.some(kw => normalized.includes(kw.replace(/\s+/g, '').toLowerCase()))
 }
 
 const hotPlanCopy = computed(() => {
