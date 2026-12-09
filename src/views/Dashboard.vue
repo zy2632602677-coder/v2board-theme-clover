@@ -7735,7 +7735,7 @@ html.dark .permanent-entry-desc kbd {
 .clover-mobile-account-overlay {
   position: fixed;
   inset: 0;
-  z-index: 460;
+  z-index: 1050;
   display: flex;
   align-items: center;
   justify-content: center;

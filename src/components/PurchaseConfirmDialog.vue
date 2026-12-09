@@ -60,82 +60,81 @@
     </template>
   </IOSDialog>
 
-  <!-- 移动端使用Teleport -->
-  <Teleport to="body">
-    <div
-      v-if="shouldUseMobileLayout() && show"
-      style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;"
-      @click="handleCancel"
-    >
-      <div style="background: white; border-radius: 12px; padding: 20px; margin: 20px; max-width: 400px; width: 90%;" @click.stop>
-        <h3 style="margin: 0 0 16px 0; font-size: 18px; font-weight: 600;">{{ dialogTitle }}</h3>
-        <div class="mobile-confirm-content">
-        <!-- 套餐信息 -->
-        <div class="mobile-section">
-          <div class="mobile-specs">
-            <div class="mobile-spec-item">
-              <span class="mobile-spec-label">{{ tString('app.purchase.planName') }}</span>
-              <span class="mobile-spec-value">{{ plan?.name }}</span>
-            </div>
-            <div class="mobile-spec-item">
-              <span class="mobile-spec-label">{{ tString('app.purchase.subscriptionPeriod') }}</span>
-              <span class="mobile-spec-value">{{ periodText }}</span>
-            </div>
-            <div class="mobile-spec-item">
-              <span class="mobile-spec-label">{{ tString('app.purchase.trafficQuota') }}</span>
-              <span class="mobile-spec-value">{{ trafficText }}</span>
-            </div>
+  <!-- 移动端使用 MobileSheet 底部抽屉 -->
+  <MobileSheet
+    v-else-if="show"
+    :show="show"
+    :title="dialogTitle"
+    @update:show="$emit('update:show', $event)"
+    @close="handleCancel"
+  >
+    <div class="mobile-confirm-content">
+      <!-- 套餐信息 -->
+      <div class="mobile-section">
+        <div class="mobile-specs">
+          <div class="mobile-spec-item">
+            <span class="mobile-spec-label">{{ tString('app.purchase.planName') }}</span>
+            <span class="mobile-spec-value">{{ plan?.name }}</span>
           </div>
-        </div>
-
-        <!-- 价格信息 -->
-        <div class="mobile-price-display">
-          <div v-if="couponCode" class="mobile-price-row">
-            <span>{{ tString('app.purchase.originalPrice') }}</span>
-            <span>¥{{ formatPrice(originalPrice) }}</span>
+          <div class="mobile-spec-item">
+            <span class="mobile-spec-label">{{ tString('app.purchase.subscriptionPeriod') }}</span>
+            <span class="mobile-spec-value">{{ periodText }}</span>
           </div>
-          <div v-if="couponCode" class="mobile-price-row discount">
-            <span>{{ tString('app.purchase.couponLabel', { code: couponCode }) }}</span>
-            <span>-¥{{ formatPrice(couponDiscount) }}</span>
+          <div class="mobile-spec-item">
+            <span class="mobile-spec-label">{{ tString('app.purchase.trafficQuota') }}</span>
+            <span class="mobile-spec-value">{{ trafficText }}</span>
           </div>
-          <div class="mobile-price-row total" :class="{ 'free': finalPrice === 0 }">
-            <span>{{ couponCode ? tString('app.purchase.actualAmount') : tString('app.purchase.planPrice') }}</span>
-            <span>¥{{ formatPrice(finalPrice) }}</span>
-          </div>
-        </div>
-
-        <!-- 免费提示 -->
-        <div v-if="finalPrice === 0" class="mobile-status success">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <path d="M20 6L9 17L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>{{ tString('app.purchase.freeOrderMobileTip') }}</span>
-        </div>
-
-        <!-- 操作按钮 -->
-        <div class="mobile-button-group">
-          <AppButton variant="secondary" size="md" block @click="handleCancel" :disabled="loading">
-            {{ tString('app.common.cancel') }}
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="md"
-            block
-            @click="handleConfirm"
-            :loading="loading"
-          >
-            {{ loading ? tString('app.common.processing') : positiveText }}
-          </AppButton>
-        </div>
         </div>
       </div>
+
+      <!-- 价格信息 -->
+      <div class="mobile-price-display">
+        <div v-if="couponCode" class="mobile-price-row">
+          <span>{{ tString('app.purchase.originalPrice') }}</span>
+          <span>¥{{ formatPrice(originalPrice) }}</span>
+        </div>
+        <div v-if="couponCode" class="mobile-price-row discount">
+          <span>{{ tString('app.purchase.couponLabel', { code: couponCode }) }}</span>
+          <span>-¥{{ formatPrice(couponDiscount) }}</span>
+        </div>
+        <div class="mobile-price-row total" :class="{ 'free': finalPrice === 0 }">
+          <span>{{ couponCode ? tString('app.purchase.actualAmount') : tString('app.purchase.planPrice') }}</span>
+          <span>¥{{ formatPrice(finalPrice) }}</span>
+        </div>
+      </div>
+
+      <!-- 免费提示 -->
+      <div v-if="finalPrice === 0" class="mobile-status success">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M20 6L9 17L4 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>{{ tString('app.purchase.freeOrderMobileTip') }}</span>
+      </div>
     </div>
-  </Teleport>
+
+    <template #footer>
+      <div class="mobile-confirm-footer">
+        <AppButton variant="secondary" size="md" block @click="handleCancel" :disabled="loading">
+          {{ tString('app.common.cancel') }}
+        </AppButton>
+        <AppButton
+          variant="primary"
+          size="md"
+          block
+          @click="handleConfirm"
+          :loading="loading"
+        >
+          {{ loading ? tString('app.common.processing') : positiveText }}
+        </AppButton>
+      </div>
+    </template>
+  </MobileSheet>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import IOSDialog from './IOSDialog.vue'
+import MobileSheet from './MobileSheet.vue'
 import AppButton from './ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
 import { shouldUseMobileLayout } from '@/utils/deviceDetection'
@@ -331,7 +330,31 @@ const handleCancel = () => {
 
 /* 移动端样式 */
 .mobile-confirm-content {
-  padding: 0;
+  padding: 16px 18px 20px;
+}
+
+.mobile-confirm-footer {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+}
+
+:global(html.dark) .mobile-confirm-content .mobile-spec-item,
+:global(html.dark) .mobile-confirm-content .mobile-price-display {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+:global(html.dark) .mobile-confirm-content .mobile-spec-label {
+  color: #94a3b8;
+}
+
+:global(html.dark) .mobile-confirm-content .mobile-spec-value,
+:global(html.dark) .mobile-confirm-content .mobile-price-row {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .mobile-confirm-content .mobile-price-row.total {
+  border-top-color: rgba(148, 163, 184, 0.16);
 }
 
 .mobile-price-row.free {

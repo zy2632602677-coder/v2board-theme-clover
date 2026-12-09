@@ -313,7 +313,9 @@
           <span class="summary-total-value">¥{{ formatPrice(estimatedPayablePrice) }}</span>
         </div>
       </div>
+    </div>
 
+    <template #footer>
       <div class="mobile-footer-actions">
         <AppButton variant="secondary" size="lg" block :disabled="loading" @click="handleClose">
           {{ tString('app.common.cancel') }}
@@ -329,7 +331,7 @@
           {{ confirmButtonText }}
         </AppButton>
       </div>
-    </div>
+    </template>
   </MobileSheet>
 </template>
 
@@ -556,7 +558,8 @@ const handleConfirm = () => {
 }
 
 .purchase-modal-body.is-mobile {
-  padding: 0 20px 24px;
+  padding: 14px 18px 18px;
+  gap: 14px;
 }
 
 /* 三列紧凑规格条 */
@@ -925,7 +928,21 @@ const handleConfirm = () => {
   display: grid;
   grid-template-columns: 1fr 1.6fr;
   gap: 10px;
-  margin-top: 4px;
+}
+
+@media (max-width: 360px) {
+  .purchase-modal-body.is-mobile {
+    padding: 12px 14px 14px;
+    gap: 12px;
+  }
+
+  .purchase-modal-body.is-mobile .period-option {
+    padding: 10px 11px;
+  }
+
+  .purchase-modal-body.is-mobile .modal-spec-cell {
+    padding: 2px 4px;
+  }
 }
 
 /* 深色模式适配 */

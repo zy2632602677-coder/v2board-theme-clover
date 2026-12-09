@@ -59,57 +59,90 @@
       <div class="mobile-content-spacer" aria-hidden="true"></div>
     </main>
 
-    <!-- 底部悬浮横向滑动磨砂胶囊 Dock（全量菜单一字排开，支持左右平滑滑动与边缘翻页提示） -->
-    <nav class="mobile-bottom-nav" :aria-label="tString('navigation.home')">
-      <div class="bottom-capsule">
-        <button
-          v-if="showNavScrollLeft"
-          type="button"
-          class="capsule-scroll-hint is-left"
-          aria-label="向左滑动查看更多菜单"
-          @click="scrollNavBy('left')"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-
+    <!-- 左下角默认收起式悬浮菜单（Teleport 至 body 避免被内容滚动层叠上下文影响） -->
+    <Teleport to="body">
+      <!-- 点击页面任意处自动收起的透明拦截遮罩 -->
+      <Transition name="menu-backdrop-fade">
         <div
-          ref="navScrollRef"
-          class="bottom-capsule-scroll"
-          @scroll.passive="updateNavScrollHints"
+          v-if="isMenuOpen"
+          class="mobile-menu-backdrop"
+          aria-hidden="true"
+          @click="closeMenu"
+        ></div>
+      </Transition>
+
+      <!-- 向上弹出的磨砂网格菜单面板 -->
+      <Transition name="menu-popover-pop">
+        <nav
+          v-if="isMenuOpen"
+          id="mobile-corner-menu-popover"
+          class="mobile-menu-popover"
+          :aria-label="tString('navigation.home')"
+          @click.stop
         >
-          <div class="bottom-capsule-track">
+          <div class="mobile-menu-grid">
             <button
               v-for="item in allNavItems"
               :key="item.key"
               type="button"
-              class="nav-item"
-              :class="{ 'active': isNavActive(item.key) }"
+              class="mobile-menu-grid-item"
+              :class="{ 'is-active': isNavActive(item.key) }"
               :data-nav-key="item.key"
               @click="handleNavClick(item.key)"
             >
-              <span class="nav-icon-pill">
-                <n-icon :component="item.icon" :size="19" />
+              <span class="mobile-menu-item-icon">
+                <n-icon :component="item.icon" :size="20" />
               </span>
-              <span class="nav-label">{{ item.label }}</span>
+              <span class="mobile-menu-item-label">{{ item.label }}</span>
             </button>
           </div>
-        </div>
+        </nav>
+      </Transition>
 
-        <button
-          v-if="showNavScrollRight"
-          type="button"
-          class="capsule-scroll-hint is-right"
-          aria-label="向右滑动查看更多菜单"
-          @click="scrollNavBy('right')"
+      <!-- 左下角 46px 圆形菜单触发按钮（与右下角客服球视觉对称） -->
+      <button
+        type="button"
+        class="mobile-menu-fab"
+        :class="{ 'is-open': isMenuOpen }"
+        :aria-label="tString('navigation.home')"
+        :aria-expanded="isMenuOpen"
+        aria-controls="mobile-corner-menu-popover"
+        @click.stop="toggleMenu"
+      >
+        <svg
+          v-if="!isMenuOpen"
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.1"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
-      </div>
-    </nav>
+          <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+          <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+          <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+        </svg>
+        <svg
+          v-else
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </Teleport>
 
     <!-- 移动端公告列表弹窗（由顶栏工具胶囊铃铛图标触发） -->
     <Teleport to="body">
@@ -198,7 +231,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
   HomeOutline,
@@ -232,7 +265,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const { tString } = useGlobalI18n()
 
-// 公告弹窗、顶栏滚动胶囊态与底栏横向滚动状态
+// 公告弹窗、顶栏滚动胶囊态与左下角收起式菜单状态
 const showNoticeListModal = ref(false)
 const notices = ref<Notice[]>([])
 const noticesLoading = ref(false)
@@ -240,10 +273,16 @@ const noticesLoaded = ref(false)
 const logoImgBroken = ref(false)
 const isHeaderCompact = ref(false)
 const contentRef = ref<HTMLElement | null>(null)
-const navScrollRef = ref<HTMLElement | null>(null)
-const showNavScrollLeft = ref(false)
-const showNavScrollRight = ref(false)
+const isMenuOpen = ref(false)
 let scrollTicking = false
+
+const toggleMenu = () => {
+  isMenuOpen.value = !isMenuOpen.value
+}
+
+const closeMenu = () => {
+  isMenuOpen.value = false
+}
 
 // 全站统一 Logo 配置（与桌面端侧栏/顶栏保持一致）
 const logoInfo = computed(() => getLogoConfig((window as any).V2BOARD_CONFIG))
@@ -285,6 +324,7 @@ const loadMobileNotices = async () => {
 }
 
 const openNoticeListModal = () => {
+  closeMenu()
   showNoticeListModal.value = true
   if (!noticesLoaded.value && !noticesLoading.value) {
     loadMobileNotices()
@@ -322,74 +362,36 @@ const handleContentScroll = () => {
   })
 }
 
-// 更新底部胶囊左右滚动提示箭头状态
-const updateNavScrollHints = () => {
-  const el = navScrollRef.value
-  if (!el) return
-  const needsScroll = el.scrollWidth > el.clientWidth + 4
-  showNavScrollLeft.value = needsScroll && el.scrollLeft > 6
-  showNavScrollRight.value = needsScroll && el.scrollLeft + el.clientWidth < el.scrollWidth - 6
-}
-
-// 点击左右提示箭头时平滑横向翻页
-const scrollNavBy = (direction: 'left' | 'right') => {
-  const el = navScrollRef.value
-  if (!el) return
-  const step = Math.max(180, Math.floor(el.clientWidth * 0.72))
-  el.scrollBy({
-    left: direction === 'right' ? step : -step,
-    behavior: 'smooth'
-  })
-}
-
-// 自动将当前激活的底栏菜单项平滑居中到可视区内
-const centerActiveNavItem = (behavior: ScrollBehavior = 'smooth') => {
-  const el = navScrollRef.value
-  if (!el || !activeKey.value) return
-  const activeEl = el.querySelector(`[data-nav-key="${activeKey.value}"]`) as HTMLElement | null
-  if (!activeEl) return
-  const targetLeft = activeEl.offsetLeft - (el.clientWidth - activeEl.offsetWidth) / 2
-  el.scrollTo({
-    left: Math.max(0, targetLeft),
-    behavior
-  })
-}
-
 const handleKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && showNoticeListModal.value) {
-    showNoticeListModal.value = false
+  if (event.key === 'Escape') {
+    if (isMenuOpen.value) {
+      closeMenu()
+    } else if (showNoticeListModal.value) {
+      showNoticeListModal.value = false
+    }
   }
 }
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
-  window.addEventListener('resize', updateNavScrollHints)
   if (authStore.isAuthenticated) {
     loadMobileNotices()
   }
-  nextTick(() => {
-    centerActiveNavItem('auto')
-    updateNavScrollHints()
-  })
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
-  window.removeEventListener('resize', updateNavScrollHints)
 })
 
-// 切换路由时重置滚动位置、顶栏状态，并将当前激活菜单居中
+// 切换路由时重置滚动位置、顶栏状态，并自动收起左下角菜单
 watch(
   () => route.fullPath,
   () => {
+    closeMenu()
     isHeaderCompact.value = false
     if (contentRef.value) {
       contentRef.value.scrollTop = 0
     }
-    nextTick(() => {
-      centerActiveNavItem('smooth')
-      updateNavScrollHints()
-    })
   }
 )
 
@@ -419,13 +421,8 @@ const allNavItems = computed(() => [
   { key: 'Profile', label: tString('sidebar.menu.profile'), icon: PersonOutline }
 ])
 
-watch(allNavItems, () => {
-  nextTick(() => {
-    updateNavScrollHints()
-  })
-})
-
 const handleNavClick = (key: string) => {
+  closeMenu()
   if (route.name !== key) {
     router.push({ name: key })
   }
@@ -751,184 +748,10 @@ const handleNavClick = (key: string) => {
 }
 
 .mobile-content-spacer {
-  flex: 0 0 calc(104px + env(safe-area-inset-bottom, 0px));
-  height: calc(104px + env(safe-area-inset-bottom, 0px));
+  flex: 0 0 calc(76px + env(safe-area-inset-bottom, 0px));
+  height: calc(76px + env(safe-area-inset-bottom, 0px));
   width: 100%;
   pointer-events: none;
-}
-
-/* ==================== 底部悬浮横向滑动磨砂胶囊 Dock ==================== */
-.mobile-bottom-nav {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
-  z-index: 60;
-  pointer-events: none;
-  display: flex;
-  justify-content: center;
-}
-
-.bottom-capsule {
-  position: relative;
-  pointer-events: auto;
-  width: 100%;
-  max-width: 460px;
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow:
-    0 10px 30px rgba(15, 23, 42, 0.11),
-    0 1px 0 rgba(255, 255, 255, 0.85) inset;
-  overflow: hidden;
-}
-
-.bottom-capsule-scroll {
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-x;
-  overscroll-behavior-x: contain;
-  padding: 6px 10px;
-  box-sizing: border-box;
-}
-
-.bottom-capsule-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.bottom-capsule-track {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  width: max-content;
-  min-width: 100%;
-  justify-content: space-between;
-}
-
-.nav-item {
-  flex: 0 0 auto;
-  min-width: 66px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 4px 6px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: #64748b;
-  transition: color 0.18s ease, transform 0.15s ease;
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.nav-item:active {
-  transform: scale(0.93);
-}
-
-.nav-icon-pill {
-  width: 42px;
-  height: 27px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.nav-item.active .nav-icon-pill {
-  background: #e0f2fe;
-  color: #0369a1;
-}
-
-.nav-label {
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.nav-item.active {
-  color: #0369a1;
-}
-
-.nav-item.active .nav-label {
-  font-weight: 600;
-}
-
-/* 左右边缘微渐变与轻呼吸翻页提示箭头 */
-.capsule-scroll-hint {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 28px;
-  padding: 0;
-  margin: 0;
-  border: none;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  color: #298773;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.capsule-scroll-hint.is-left {
-  left: 0;
-  justify-content: flex-start;
-  padding-left: 5px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 35%, rgba(255, 255, 255, 0) 100%);
-}
-
-.capsule-scroll-hint.is-right {
-  right: 0;
-  justify-content: flex-end;
-  padding-right: 5px;
-  background: linear-gradient(270deg, rgba(255, 255, 255, 0.96) 35%, rgba(255, 255, 255, 0) 100%);
-}
-
-.capsule-scroll-hint svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  display: block;
-}
-
-.capsule-scroll-hint.is-left svg {
-  animation: capsule-hint-left 1.6s ease-in-out infinite;
-}
-
-.capsule-scroll-hint.is-right svg {
-  animation: capsule-hint-right 1.6s ease-in-out infinite;
-}
-
-@keyframes capsule-hint-right {
-  0%, 100% {
-    transform: translateX(0);
-    opacity: 0.72;
-  }
-  50% {
-    transform: translateX(2px);
-    opacity: 1;
-  }
-}
-
-@keyframes capsule-hint-left {
-  0%, 100% {
-    transform: translateX(0);
-    opacity: 0.72;
-  }
-  50% {
-    transform: translateX(-2px);
-    opacity: 1;
-  }
 }
 
 /* 淡入动画 */
@@ -1000,47 +823,221 @@ const handleNavClick = (key: string) => {
 :global(html.dark) .mobile-checkin-wrapper :deep(.checkin-btn.checked .checkin-icon) {
   color: #7cd4c0 !important;
 }
-
-:global(html.dark) .bottom-capsule {
-  background: rgba(17, 26, 37, 0.9);
-  border-color: rgba(148, 163, 184, 0.18);
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.45),
-    0 1px 0 rgba(255, 255, 255, 0.06) inset;
-}
-
-:global(html.dark) .nav-item {
-  color: #94a3b8;
-}
-
-:global(html.dark) .nav-item.active {
-  color: #7cd4c0;
-}
-
-:global(html.dark) .nav-item.active .nav-icon-pill {
-  background: rgba(41, 135, 115, 0.24);
-  color: #8be0cc;
-}
-
-:global(html.dark) .capsule-scroll-hint {
-  color: #5eead4;
-}
-
-:global(html.dark) .capsule-scroll-hint.is-left {
-  background: linear-gradient(90deg, rgba(17, 26, 37, 0.96) 35%, rgba(17, 26, 37, 0) 100%);
-}
-
-:global(html.dark) .capsule-scroll-hint.is-right {
-  background: linear-gradient(270deg, rgba(17, 26, 37, 0.96) 35%, rgba(17, 26, 37, 0) 100%);
-}
 </style>
 
 <style>
+/* ==================== 左下角收起式悬浮菜单（Teleport 至 body） ==================== */
+.mobile-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(15, 23, 42, 0.08);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-menu-fab {
+  position: fixed;
+  left: 16px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  z-index: 90;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, #1f6b5b 0%, #298773 58%, #349b85 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow:
+    0 12px 26px -8px rgba(31, 107, 91, 0.48),
+    0 4px 12px rgba(15, 23, 42, 0.16);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    background 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-menu-fab.is-open {
+  z-index: 165;
+  background: #0f172a;
+  box-shadow:
+    0 14px 28px -8px rgba(15, 23, 42, 0.45),
+    0 4px 12px rgba(15, 23, 42, 0.2);
+}
+
+.mobile-menu-fab:active {
+  transform: scale(0.92);
+}
+
+.mobile-menu-popover {
+  position: fixed;
+  left: 16px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
+  z-index: 160;
+  width: 296px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 20px 48px -12px rgba(15, 23, 42, 0.22),
+    0 6px 18px rgba(15, 23, 42, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  box-sizing: border-box;
+  transform-origin: left bottom;
+}
+
+.mobile-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mobile-menu-grid-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+  min-width: 0;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-menu-grid-item:active {
+  transform: scale(0.95);
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.mobile-menu-grid-item.is-active {
+  background: rgba(41, 135, 115, 0.11);
+  border-color: rgba(41, 135, 115, 0.2);
+  color: #1f6b5b;
+}
+
+.mobile-menu-item-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.045);
+  color: inherit;
+  transition: background-color 0.16s ease;
+}
+
+.mobile-menu-grid-item.is-active .mobile-menu-item-icon {
+  background: #298773;
+  color: #ffffff;
+}
+
+.mobile-menu-item-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.mobile-menu-grid-item.is-active .mobile-menu-item-label {
+  font-weight: 600;
+}
+
+/* 菜单弹出与遮罩动画 */
+.menu-backdrop-fade-enter-active,
+.menu-backdrop-fade-leave-active {
+  transition: opacity 0.18s ease;
+}
+
+.menu-backdrop-fade-enter-from,
+.menu-backdrop-fade-leave-to {
+  opacity: 0;
+}
+
+.menu-popover-pop-enter-active {
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-popover-pop-leave-active {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.menu-popover-pop-enter-from,
+.menu-popover-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.86) translateY(10px);
+}
+
+html.dark .mobile-menu-backdrop {
+  background: rgba(2, 6, 23, 0.36);
+}
+
+html.dark .mobile-menu-fab {
+  border-color: rgba(102, 201, 179, 0.3);
+  background: linear-gradient(135deg, #164e43 0%, #237866 60%, #2d957f 100%);
+  box-shadow: 0 12px 28px -8px rgba(41, 135, 115, 0.5);
+}
+
+html.dark .mobile-menu-fab.is-open {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+html.dark .mobile-menu-popover {
+  background: rgba(17, 26, 37, 0.94);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow:
+    0 24px 56px -12px rgba(0, 0, 0, 0.58),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+html.dark .mobile-menu-grid-item {
+  color: #cbd5e1;
+}
+
+html.dark .mobile-menu-grid-item:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+html.dark .mobile-menu-item-icon {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+html.dark .mobile-menu-grid-item.is-active {
+  background: rgba(41, 135, 115, 0.2);
+  border-color: rgba(102, 201, 179, 0.32);
+  color: #7cd4c0;
+}
+
+html.dark .mobile-menu-grid-item.is-active .mobile-menu-item-icon {
+  background: #298773;
+  color: #ffffff;
+}
+
 /* ==================== 移动端顶栏公告列表弹窗（Teleport 至 body） ==================== */
 .mobile-notice-overlay {
   position: fixed;
   inset: 0;
-  z-index: 460;
+  z-index: 1050;
   display: flex;
   align-items: center;
   justify-content: center;

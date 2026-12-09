@@ -26,10 +26,9 @@ body {
 
 /* 移动端断点 - 小屏手机 (< 480px) */
 @media (max-width: 479px) {
-  /* 页面容器（Dashboard 自身由 MobileDashboardLayout 统一控制边距，避免双重叠加） */
-  .plans-page,
-  .content {
-    padding: 12px !important;
+  /* 页面容器（由 MobileDashboardLayout 的 .mobile-content 统一控制左右边距，避免双层叠加） */
+  .plans-page {
+    padding: 0 !important;
   }
 
   /* 卡片间距 */
@@ -138,10 +137,9 @@ body {
 
 /* 移动端断点 - 大屏手机 (480px - 767px) */
 @media (min-width: 480px) and (max-width: 767px) {
-  /* 页面容器 */
-  .plans-page,
-  .content {
-    padding: 16px !important;
+  /* 页面容器（由 MobileDashboardLayout 的 .mobile-content 统一控制左右边距） */
+  .plans-page {
+    padding: 0 !important;
   }
 
   /* 卡片间距 */

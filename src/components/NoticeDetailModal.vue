@@ -165,23 +165,25 @@ const handleKeydown = (event: KeyboardEvent) => {
   }
 }
 
-// 禁用/启用背景滚动
+// 禁用/启用背景滚动（仅锁定 overflow，避免 position:fixed 破坏 .mobile-content 滚动位置）
+let isNoticeBodyLocked = false
+let origNoticeBodyOverflow = ''
+let origNoticeHtmlOverflow = ''
+
 const disableBodyScroll = () => {
+  if (isNoticeBodyLocked) return
+  isNoticeBodyLocked = true
+  origNoticeBodyOverflow = document.body.style.overflow
+  origNoticeHtmlOverflow = document.documentElement.style.overflow
+  document.documentElement.style.overflow = 'hidden'
   document.body.style.overflow = 'hidden'
-  document.body.style.position = 'fixed'
-  document.body.style.width = '100%'
-  document.body.style.top = `-${window.scrollY}px`
 }
 
 const enableBodyScroll = () => {
-  const scrollY = document.body.style.top
-  document.body.style.overflow = ''
-  document.body.style.position = ''
-  document.body.style.width = ''
-  document.body.style.top = ''
-  if (scrollY) {
-    window.scrollTo(0, parseInt(scrollY || '0') * -1)
-  }
+  if (!isNoticeBodyLocked) return
+  isNoticeBodyLocked = false
+  document.documentElement.style.overflow = origNoticeHtmlOverflow
+  document.body.style.overflow = origNoticeBodyOverflow
 }
 
 // 监听模态框显示状态
@@ -707,12 +709,15 @@ const formatNoticeContent = (content: string) => {
  * ============================================================ */
 @media (max-width: 768px) {
   .notice-modal-overlay {
-    padding: 12px;
+    height: 100vh;
+    height: 100dvh;
+    padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(12px, env(safe-area-inset-bottom, 12px));
   }
 
   .notice-detail-modal {
     max-width: 100%;
-    max-height: 90vh;
+    max-height: 88vh;
+    max-height: 88dvh;
     border-radius: 14px;
   }
 

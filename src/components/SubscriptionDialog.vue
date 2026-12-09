@@ -322,11 +322,12 @@ onMounted(() => {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3) !important;
   max-width: 480px !important;
   width: 100% !important;
+  max-height: 86vh !important;
+  max-height: 86dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
   overflow: hidden !important;
   position: relative !important;
-  /* 暂时禁用动画，确保没有移动 */
-  /* animation: v2bDialogSlideIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) !important; */
-  /* 确保内容不会移动 */
   transform-origin: center center !important;
   transform: none !important;
 }
@@ -429,8 +430,10 @@ onMounted(() => {
 
 .dialog-content {
   padding: 24px;
-  max-height: 60vh;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .expire-notice {
@@ -707,41 +710,39 @@ onMounted(() => {
 /* 响应式设计 */
 @media (max-width: 768px) {
   .v2b-subscription-overlay {
-    padding: 10px !important;
-    padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    padding: max(14px, env(safe-area-inset-top, 14px)) 12px max(14px, env(safe-area-inset-bottom, 14px)) !important;
     align-items: center !important;
     justify-content: center !important;
-    padding-top: max(20px, env(safe-area-inset-top)) !important;
-    /* 强制使用视口定位，忽略任何父级影响 */
     position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
+    inset: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
+    height: 100dvh !important;
     z-index: 99999 !important;
     display: flex !important;
-    /* 强制覆盖任何可能的父级样式 */
     transform: none !important;
     margin: 0 !important;
-    inset: 0 !important;
     contain: layout style paint !important;
+    isolation: isolate !important;
   }
 
   .v2b-subscription-modal {
-    max-width: 90vw !important;
-    max-height: calc(100vh - max(40px, env(safe-area-inset-top)) - max(20px, env(safe-area-inset-bottom))) !important;
+    max-width: 94vw !important;
+    max-height: 86vh !important;
+    max-height: 86dvh !important;
     margin: 0 !important;
-    /* 确保模态框本身不受任何定位影响 */
     position: relative !important;
     transform: none !important;
-    /* 防止内容移动 */
     transform-origin: center center !important;
   }
 
+  .dialog-header {
+    padding: 20px 18px 16px;
+    flex-shrink: 0;
+  }
+
   .dialog-content {
-    max-height: calc(50vh - 60px);
+    padding: 18px;
   }
 
   .url-input-group {
@@ -753,8 +754,42 @@ onMounted(() => {
   }
 
   .dialog-actions {
-    padding: 16px 24px;
-    padding-bottom: max(16px, calc(16px + env(safe-area-inset-bottom)));
+    padding: 14px 18px;
+    flex-shrink: 0;
   }
+}
+
+/* 深色模式适配 */
+:global(html.dark) .v2b-subscription-modal {
+  background: #131c26 !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: #e2e8f0;
+}
+
+:global(html.dark) .dialog-header,
+:global(html.dark) .dialog-actions {
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .dialog-title,
+:global(html.dark) .qrcode-label,
+:global(html.dark) .import-label,
+:global(html.dark) .instructions-label,
+:global(html.dark) .url-label {
+  color: #f8fafc;
+}
+
+:global(html.dark) .dialog-subtitle,
+:global(html.dark) .qrcode-tip,
+:global(html.dark) .import-tip,
+:global(html.dark) .expire-desc {
+  color: #94a3b8;
+}
+
+:global(html.dark) .instructions-text,
+:global(html.dark) .url-text {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
 }
 </style>

@@ -598,8 +598,17 @@
 .transfer-footer.mobile,
 .confirm-footer.mobile,
 .withdraw-footer.mobile {
-  flex-direction: column;
-  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 10px;
+  margin-top: 0;
+}
+
+.qr-content.mobile,
+.transfer-content.mobile,
+.confirm-content.mobile,
+.withdraw-content.mobile {
+  padding: 16px 18px 20px;
 }
 
 /* 划转表单 */

@@ -100,7 +100,7 @@ onUnmounted(() => {
   position: fixed;
   right: 26px;
   bottom: 26px;
-  z-index: 950;
+  z-index: 85;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -109,7 +109,7 @@ onUnmounted(() => {
 
 .planet7-support-launcher.is-mobile {
   right: 16px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
 
 .support-tooltip {

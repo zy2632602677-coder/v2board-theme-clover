@@ -246,6 +246,10 @@ const handleNegative = () => {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   max-width: 400px;
   width: 100%;
+  max-height: 85vh;
+  max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   position: relative;
   animation: dialogSlideIn 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
@@ -327,6 +331,10 @@ const handleNegative = () => {
 
 .dialog-content {
   padding: 20px 24px 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .dialog-text {
@@ -381,6 +389,7 @@ const handleNegative = () => {
   padding: 20px 24px 24px;
   display: flex;
   gap: 16px;
+  flex-shrink: 0;
   border-top: 1px solid rgba(142, 142, 147, 0.15);
   background: rgba(248, 249, 250, 0.5);
 }
@@ -398,11 +407,15 @@ const handleNegative = () => {
 /* 响应式设计 */
 @media (max-width: 768px) {
   .ios-dialog-overlay {
-    padding: 16px;
+    height: 100vh;
+    height: 100dvh;
+    padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
   }
 
   .ios-dialog {
     max-width: 95vw;
+    max-height: 85vh;
+    max-height: 85dvh;
     border-radius: 16px;
   }
 

@@ -278,12 +278,15 @@ const handleClose = () => {
 /* 响应式 */
 @media (max-width: 768px) {
   .desktop-modal-overlay {
-    padding: 14px;
+    height: 100vh;
+    height: 100dvh;
+    padding: max(14px, env(safe-area-inset-top, 14px)) 14px max(14px, env(safe-area-inset-bottom, 14px));
   }
 
   .desktop-modal {
     max-width: 100% !important;
-    max-height: 88vh !important;
+    max-height: 86vh !important;
+    max-height: 86dvh !important;
     width: 100% !important;
     border-radius: 14px;
   }
@@ -302,6 +305,7 @@ const handleClose = () => {
 
   .modal-footer {
     padding: 12px 18px 14px;
+    flex-wrap: wrap;
   }
 }
 </style>

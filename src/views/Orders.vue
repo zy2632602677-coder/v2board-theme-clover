@@ -737,6 +737,9 @@
           </AppButton>
         </div>
       </div>
+    </div>
+
+    <template #footer>
       <div class="mobile-qrcode-actions">
         <AppButton variant="secondary" size="md" block @click="showQRCodeModal = false">
           {{ tString('app.payment.closePay') }}
@@ -745,7 +748,7 @@
           {{ tString('app.payment.checkStatus') }}
         </AppButton>
       </div>
-    </div>
+    </template>
   </MobileSheet>
 </template>
 
@@ -1937,13 +1940,16 @@ onMounted(async () => {
 .modal-overlay {
   position: fixed;
   inset: 0;
+  height: 100vh;
+  height: 100dvh;
   background: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1200;
-  padding: 20px;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
+  box-sizing: border-box;
 }
 
 .modal-content {
@@ -1952,7 +1958,8 @@ onMounted(async () => {
   border: 1px solid rgba(15, 23, 42, 0.08);
   max-width: 560px;
   width: 100%;
-  max-height: 88vh;
+  max-height: 86vh;
+  max-height: 86dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2495,14 +2502,13 @@ onMounted(async () => {
 }
 
 .mobile-qrcode-content {
-  padding: 8px 4px 12px;
+  padding: 16px 18px 20px;
 }
 
 .mobile-qrcode-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 10px;
 }
 
 /* 响应式断点 */

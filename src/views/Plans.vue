@@ -346,6 +346,13 @@
       @close="showPaymentMethodModal = false"
     >
       <div class="mobile-payment-methods">
+        <div v-if="paymentAmount > 0" class="payment-amount-banner mobile-payment-banner">
+          <span class="payment-amount-label">{{ tString('app.purchase.actualAmount') }}</span>
+          <span class="payment-amount-value">¥{{ formatMoney(paymentAmount) }}</span>
+        </div>
+        <div v-if="paymentMethods.length === 0" class="no-payment-methods">
+          <p>{{ tString('app.payment.noMethods') }}</p>
+        </div>
         <div
           v-for="method in paymentMethods"
           :key="method.id"
@@ -391,6 +398,12 @@
           </div>
         </div>
       </div>
+
+      <template #footer>
+        <AppButton variant="secondary" size="md" block @click="showPaymentMethodModal = false">
+          {{ tString('app.payment.cancelPay') }}
+        </AppButton>
+      </template>
     </MobileSheet>
 
     <!-- 购买提醒模态框 -->
@@ -506,17 +519,14 @@
     </DesktopModal>
 
     <!-- 购买提醒模态框 - 移动端 -->
-    <div
+    <MobileSheet
       v-if="showPurchaseWarningModal && shouldUseMobileLayout()"
-      style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px;"
-      @click="showPurchaseWarningModal = false"
+      :show="true"
+      :title="tString('app.plans.warningModalTitle')"
+      @update:show="cancelPurchaseWarning"
+      @close="cancelPurchaseWarning"
     >
-      <div style="background: white; border-radius: 16px; max-width: 400px; width: 90%; max-height: 80vh; overflow-y: auto;" @click.stop>
-        <div style="padding: 20px 24px 16px; border-bottom: 1px solid #f0f0f0;">
-          <h3 style="margin: 0; font-size: 18px; font-weight: 600;">{{ tString('app.plans.warningModalTitle') }}</h3>
-        </div>
-        <div style="padding: 24px;">
-          <div class="mobile-warning-content">
+      <div class="mobile-warning-content">
         <PlanNotice
           type="warning"
           :title="tString('app.plans.warningNoticeTitle')"
@@ -585,8 +595,10 @@
             </div>
           </div>
         </div>
+      </div>
 
-        <div class="mobile-actions">
+      <template #footer>
+        <div class="mobile-sheet-footer-actions">
           <AppButton variant="secondary" size="md" block @click="cancelPurchaseWarning">
             {{ tString('app.plans.cancelPurchase') }}
           </AppButton>
@@ -594,10 +606,8 @@
             {{ tString('app.plans.confirmPurchase') }}
           </AppButton>
         </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      </template>
+    </MobileSheet>
 
     <!-- 支付二维码模态框 - 桌面端 -->
     <DesktopModal
@@ -718,7 +728,10 @@
             </AppButton>
           </div>
         </div>
-        <div class="mobile-actions">
+      </div>
+
+      <template #footer>
+        <div class="mobile-sheet-footer-actions">
           <AppButton variant="secondary" size="md" block @click="showPaymentModal = false">
             {{ tString('app.payment.cancelPay') }}
           </AppButton>
@@ -726,13 +739,13 @@
             {{ tString('app.payment.checkStatus') }}
           </AppButton>
         </div>
-      </div>
+      </template>
     </MobileSheet>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
@@ -1808,10 +1821,20 @@ const setPlanType = (type: 'all' | 'regular' | 'onetime') => {
   planType.value = type
 }
 
-// 检测是否为移动端布局
-const shouldUseMobileLayout = () => {
-  return window.innerWidth <= 768
+// 响应式移动端布局检测
+const isMobileLayout = ref(typeof window !== 'undefined' ? window.innerWidth <= 768 : false)
+const handleViewportResize = () => {
+  isMobileLayout.value = window.innerWidth <= 768
 }
+const shouldUseMobileLayout = () => isMobileLayout.value
+
+onMounted(() => {
+  window.addEventListener('resize', handleViewportResize)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleViewportResize)
+})
 
 
 
@@ -2492,7 +2515,30 @@ const formatMoney = (amount?: number) => {
 
 /* 移动端购买提醒样式 */
 .mobile-warning-content {
-  padding: 0 0 20px 0;
+  padding: 16px 18px 20px;
+}
+
+.mobile-sheet-footer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 10px;
+}
+
+.mobile-payment-banner {
+  margin-bottom: 14px;
+}
+
+:global(html.dark) .mobile-payment-method {
+  background: rgba(30, 41, 59, 0.72);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .mobile-method-name {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .mobile-method-desc {
+  color: #94a3b8;
 }
 
 .mobile-warning-content .purchase-summary {

@@ -325,7 +325,9 @@
           <div class="qr-info">
             <p class="qr-description">{{ tString('app.invite.qrDescMobile') }}</p>
           </div>
+        </div>
 
+        <template #footer>
           <div class="qr-footer mobile">
             <AppButton variant="secondary" size="md" block @click="copyToClipboard(qrCodeData)">
               {{ tString('app.common.copyLink') }}
@@ -334,7 +336,7 @@
               {{ tString('app.invite.saveQr') }}
             </AppButton>
           </div>
-        </div>
+        </template>
       </MobileSheet>
 
       <!-- 划转模态框 - 桌面端 -->
@@ -467,7 +469,9 @@
               </div>
             </div>
           </div>
+        </div>
 
+        <template #footer>
           <div class="transfer-footer mobile">
             <AppButton variant="secondary" size="md" block :disabled="transferring" @click="showTransferModal = false">
               {{ tString('app.common.cancel') }}
@@ -483,7 +487,7 @@
               {{ tString('app.invite.confirmTransfer') }}
             </AppButton>
           </div>
-        </div>
+        </template>
       </MobileSheet>
 
       <!-- 划转确认模态框 - 桌面端 -->
@@ -550,7 +554,9 @@
               <div class="warning-item"><span>• {{ tString('app.invite.confirmWarn3') }}</span></div>
             </div>
           </div>
+        </div>
 
+        <template #footer>
           <div class="confirm-footer mobile">
             <AppButton variant="secondary" size="md" block :disabled="transferring" @click="showConfirmModal = false">
               {{ tString('app.common.cancel') }}
@@ -559,7 +565,7 @@
               {{ tString('app.invite.confirmTransfer') }}
             </AppButton>
           </div>
-        </div>
+        </template>
       </MobileSheet>
 
       <!-- 佣金提现模态框 - 桌面端 -->
@@ -662,7 +668,9 @@
               <p class="form-hint">{{ tString('app.invite.withdrawHint') }}</p>
             </div>
           </div>
+        </div>
 
+        <template #footer>
           <div class="withdraw-footer mobile">
             <AppButton variant="secondary" size="md" block :disabled="withdrawing" @click="showWithdrawModal = false">
               {{ tString('app.common.cancel') }}
@@ -678,7 +686,7 @@
               {{ tString('app.invite.submitWithdraw') }}
             </AppButton>
           </div>
-        </div>
+        </template>
       </MobileSheet>
     </div>
   </div>

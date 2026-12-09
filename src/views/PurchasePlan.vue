@@ -414,6 +414,9 @@
             </AppButton>
           </div>
         </div>
+      </div>
+
+      <template #footer>
         <div class="mobile-qrcode-actions">
           <AppButton variant="secondary" size="md" block @click="showPaymentModal = false">
             {{ tString('app.payment.closePay') }}
@@ -422,7 +425,7 @@
             {{ tString('app.payment.checkStatus') }}
           </AppButton>
         </div>
-      </div>
+      </template>
     </MobileSheet>
   </div>
 </template>
@@ -1870,7 +1873,8 @@ const purchasePlan = async (plan: Plan, period: string) => {
   background: white;
   width: 100%;
   max-width: 600px;
-  max-height: 80vh;
+  max-height: 84vh;
+  max-height: 84dvh;
   border-radius: 16px;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
   overflow: hidden;
@@ -2171,8 +2175,10 @@ const purchasePlan = async (plan: Plan, period: string) => {
   }
 
   .mobile-qrcode-actions {
-    gap: 16px;
-    padding: 20px 0;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 10px;
+    padding: 0;
   }
 }
 </style>
