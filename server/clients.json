@@ -1,0 +1,104 @@
+{
+  "windows": {
+    "v2rayN": {
+      "name": "V2rayN",
+      "img": "/icons/clients/v2ray.png",
+      "down": "https://github.com/2dust/v2rayN/releases/download/7.13.2/v2rayN-windows-64-SelfContained.zip",
+      "vs": "v7.13.2"
+    },
+    "clash": {
+      "name": "Clash Verge",
+      "img": "/icons/clients/clash-verge.png",
+      "down": "https://github.com/clash-verge-rev/clash-verge-rev/releases/download/v2.3.2/Clash.Verge_2.3.2_x64-setup.exe",
+      "vs": "v2.3.2"
+    },
+    "sing-box": {
+      "name": "SingBox",
+      "img": "/icons/clients/singbox.png",
+      "down": "https://github.com/SagerNet/sing-box/releases/download/v1.11.15/sing-box-1.11.15-windows-amd64-legacy.zip",
+      "vs": "v1.11.15"
+    },
+    "FlClash": {
+      "name": "FlClash",
+      "img": "/icons/clients/flclash.png",
+      "down": "https://github.com/chen08209/FlClash/releases/download/v0.8.87/FlClash-0.8.87-windows-amd64-setup.exe",
+      "vs": "v0.8.87"
+    },
+    "mihomo": {
+      "name": "mihomo",
+      "img": "https://tncache1-f1.v3mh.com/image/2025/06/30/7e32b1ce99d0df4abdf9d5a913eb8c02.webp",
+      "down": "https://github.com/mihomo-party-org/mihomo-party/releases/download/v1.7.6/mihomo-party-windows-1.7.6-x64-setup.exe",
+      "vs": "v1.7.6"
+    },
+    "hiddify": {
+      "name": "hiddify",
+      "img": "/icons/clients/hiddify.png",
+      "down": "https://github.com/hiddify/hiddify-app/releases/download/v2.5.7/Hiddify-Windows-Setup-x64.exe",
+      "vs": "v2.5.7"
+    }
+  },
+  "android": {
+    "nekobox": {
+      "name": "NekoBox for Android",
+      "img": "https://github.com/MatsuriDayo/NekoBoxForAndroid/raw/main/app/src/main/ic_launcher-playstore.png",
+      "down": "https://github.com/MatsuriDayo/NekoBoxForAndroid/releases/download/1.3.9/NB4A-1.3.9-arm64-v8a.apk",
+      "vs": "v1.3.9"
+    },
+    "sing-box": {
+      "name": "SingBox",
+      "img": "/icons/clients/singbox.png",
+      "down": "https://github.com/SagerNet/sing-box/releases/download/v1.11.15/SFA-1.11.15-arm64-v8a.apk",
+      "vs": "v1.11.15"
+    },
+    "FlClash": {
+      "name": "FlClash",
+      "img": "/icons/clients/flclash.png",
+      "down": "https://github.com/chen08209/FlClash/releases/download/v0.8.87/FlClash-0.8.87-android-arm64-v8a.apk",
+      "vs": "v0.8.87"
+    },
+    "hiddify": {
+      "name": "hiddify",
+      "img": "/icons/clients/hiddify.png",
+      "down": "https://github.com/hiddify/hiddify-app/releases/download/v2.5.7/Hiddify-Android-arm64.apk",
+      "vs": "v2.5.7"
+    }
+  },
+  "ios": {
+    "Shadowrocket": {
+      "name": "Shadowrocket",
+      "img": "/icons/clients/shadowrocket.png",
+      "down": "https://apps.apple.com/us/app/shadowrocket/id932747118?uo=4",
+      "vs": "v2.2.68"
+    },
+    "Quantumult": {
+      "name": "Quantumult X",
+      "img": "/icons/clients/quantumult.png",
+      "down": "https://apps.apple.com/us/app/quantumult-x/id1443988620?uo=4",
+      "vs": "v1.5.1"
+    },
+    "Surge": {
+      "name": "Surge",
+      "img": "/icons/clients/surge.png",
+      "down": "https://apps.apple.com/us/app/surge-5/id1442620678?uo=4",
+      "vs": "v5.14.6"
+    },
+    "hiddify": {
+      "name": "hiddify",
+      "img": "/icons/clients/hiddify.png",
+      "down": "https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532?uo=4",
+      "vs": "v2.5.7"
+    },
+    "Stash": {
+      "name": "Stash",
+      "img": "/icons/clients/stash.png",
+      "down": "https://apps.apple.com/us/app/stash-rule-based-proxy/id1596063349?uo=4",
+      "vs": "v3.1.1"
+    },
+    "Loon": {
+      "name": "Loon",
+      "img": "/icons/clients/loon.png",
+      "down": "https://apps.apple.com/us/app/loon/id1373567447?uo=4",
+      "vs": "v3.3.2"
+    }
+  }
+}

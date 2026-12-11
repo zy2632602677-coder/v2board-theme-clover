@@ -1,0 +1,199 @@
+{
+  // ==========================================
+  // V2Board 前端配置文件
+  // ==========================================
+  // 此文件包含V2Board前端的所有配置选项
+  // 修改后需要重启API服务器才能生效
+  // 配置项说明：https://github.com/v2board/v2board
+  // ==========================================
+
+  // 后端API地址 - 设置为您的V2Board/Xboard后端实际地址
+  // 格式：https://your-domain.com/ （注意末尾的斜杠）
+  "DEFAULT_API_URL": "https://qhxq.win/",
+
+  // 后端类型：v2board=V2Board后端, xboard=Xboard后端
+  "BACKEND_TYPE": "xboard",
+
+  // 游客套餐与落地页统计配置（后端地址统一复用顶层 DEFAULT_API_URL）
+  "GUEST_PLANS_API": {
+    // 是否启用游客套餐与统计API
+    "ENABLED": true,
+
+    // 游客拉取套餐/节点用的普通用户账号（可选，留空则仅使用公开接口或默认展示）
+    "USER_EMAIL": "",
+    "USER_PASSWORD": "",
+
+    // 落地页展示的自定义用户总数（替代原有的管理员接口统计）
+    "CUSTOM_USER_COUNT": 6500
+  },
+
+  // 网站名称 / Logo配置（全站统一：填文字显示文字Logo并同步作为网页标题，填图片URL自动显示图片Logo）
+  "LOGO": {
+    // 填文字/字母（如 "Clover"）或图片地址（如 "https://example.com/logo.png"、"/logo.png"）
+    "CONTENT": "七号星球",
+
+    // Logo大小（像素）：图片模式控制高度，文字模式控制字号
+    "SIZE": 32
+  },
+
+  // 联系我们配置（所有落地页共用，某项留空则自动隐藏）
+  "CONTACT": {
+    // 客服/支持邮箱
+    "EMAIL": "",
+
+    // Telegram 用户名或链接（支持 @username、username 或 https://t.me/username）
+    "TELEGRAM": "@qhxq6"
+  },
+  // 落地页配置 - 控制首页显示方式（禁用时访问首页默认跳转登录页）
+  "LANDING_PAGE": {
+    // 是否启用落地页：true=启用落地页, false=禁用并直达登录页
+    "ENABLED": true,
+
+    // 落地页主题可选值：
+    // - "malio"   : Malio 经典现代落地页（默认）
+    // - "zhujike" : 主机壳风格落地页（别名 "zujike"）
+    // - "cool"    : Cool 极简科技风落地页
+    // - "wukong"  : 悟空风格落地页
+    "THEME": "zhujike"
+  },
+
+  // 桌面端导航布局配置（移动端固定使用底部横向滑动胶囊导航栏）
+  "LAYOUT": {
+    // 导航栏模式可选值：
+    // - "sidebar" : 左侧边栏导航模式（默认）
+    // - "top"     : 顶部悬浮胶囊导航栏模式
+    "MODE": "sidebar"
+  },
+
+  // 登录页背景配置
+  "LOGIN_PAGE": {
+    // 背景类型可选值：
+    // - "default"    : 默认淡雅薄荷绿氛围光晕背景
+    // - "custom"     : 自定义图片背景（配合下方 BACKGROUND_IMAGE 使用）
+    // - "video"      : 自定义视频背景（配合下方 BACKGROUND_IMAGE 填视频直链）
+    // - "galaxy"     : 互动星空背景
+    // - "aurora"     : 动态极光背景
+    // - "darkveil"   : 暗黑面纱流体背景
+    // - "hyperspeed" : 超光速流光公路背景（配合下方 HYPERSPEED_PRESET 使用）
+    // - "lightning"  : 动态闪电背景
+    // - "particles"  : 互动粒子背景
+    // - "lightrays"  : 光束射线背景
+    "BACKGROUND_TYPE": "default",
+
+    // 自定义背景图片/视频地址（当 BACKGROUND_TYPE 为 "custom" 或 "video" 时生效，留空则回退为默认背景）
+    // 支持图片直链 URL、本地相对路径（如 "/bg.jpg"）以及 Bing / Unsplash 壁纸 API
+    "BACKGROUND_IMAGE": "",
+
+    // 超光速背景预设（当 BACKGROUND_TYPE 为 "hyperspeed" 时生效），可选 6 套预设（亦兼容 one~six / 1~6）：
+    // - "cyberpunk" (one/1) : 赛博朋克紫粉青蓝霓虹 · 湍流弯道（默认）
+    // - "akira"     (two/2) : 阿基拉烈红淡紫流光 · 山岭起伏弯道
+    // - "golden"  (three/3) : 暗红流金极速光轨 · XY 交叉弯道
+    // - "split"    (four/4) : 珊瑚粉冰蓝双道分屏 · 长直竞速赛道
+    // - "highway"  (five/5) : 琥珀橙红幽蓝夜间高速 · 湍流弯道
+    // - "deep"      (six/6) : 炽红暖白宽路深空 · 深邃下潜弯道
+    "HYPERSPEED_PRESET": "cyberpunk"
+  },
+
+  // 服务条款配置
+  "TERMS_OF_SERVICE": {
+    // 是否启用服务条款功能
+    "ENABLED": true,
+
+    // 服务条款弹窗标题
+    "TITLE": "服务条款",
+
+    // 服务条款内容（支持HTML格式）
+    "CONTENT": "<h3>1. 服务说明</h3><p>本服务为网络加速服务，旨在为用户提供更好的网络体验。</p><h3>2. 用户责任</h3><p>用户应当：</p><ul><li>遵守当地法律法规</li><li>不得用于违法违规活动</li><li>保护账户安全，不得与他人共享</li><li>合理使用服务，不得恶意占用资源</li></ul><h3>3. 服务限制</h3><p>我们保留在以下情况下限制或终止服务的权利：</p><ul><li>违反服务条款</li><li>从事违法违规活动</li><li>恶意攻击服务器</li><li>长期不活跃账户</li></ul><h3>4. 隐私保护</h3><p>我们承诺保护用户隐私，不会泄露用户个人信息。我们会收集必要的使用数据以改善服务质量。</p><h3>5. 免责声明</h3><p>本服务按\\\"现状\\\"提供，我们不对服务的可用性、稳定性做出保证。用户使用本服务的风险由用户自行承担。</p><h3>6. 条款变更</h3><p>我们保留随时修改本服务条款的权利。条款变更后，继续使用服务即视为同意新的条款。</p><p><strong>最后更新时间：2025年7月3日</strong></p>"
+  },
+
+  // 验证码配置（优先使用本地配置；当 SERVICE 为 "none" 时自动从 V2Board/Xboard 后端拉取验证码配置）
+  "CAPTCHA": {
+    // 验证码服务类型：none=自动跟随后端配置, turnstile=本地Cloudflare Turnstile, recaptcha=本地Google reCAPTCHA
+    "SERVICE": "none",
+
+    // 启用验证码的页面配置
+    "PAGES": {
+      // 是否在登录页面启用验证码
+      "LOGIN": true,
+
+      // 是否在注册页面启用验证码
+      "REGISTER": true
+    },
+
+    // Cloudflare Turnstile验证码配置
+    "TURNSTILE": {
+      // Turnstile站点密钥，请填写为您自己的密钥: https://dash.cloudflare.com/
+      "SITE_KEY": "",
+
+      // Turnstile私钥，请填写为您自己的密钥
+      "SECRET_KEY": ""
+    },
+
+    // Google reCAPTCHA验证码配置
+    "RECAPTCHA": {
+      // reCAPTCHA站点密钥，请填写为您自己的密钥: https://www.google.com/recaptcha/admin
+      "SITE_KEY": "",
+
+      // reCAPTCHA私钥，请填写为您自己的密钥
+      "SECRET_KEY": ""
+    }
+  },
+
+  // 登录页面弹窗配置（同一会话默认只显示一次）
+  "LOGIN_POPUP": {
+    // 是否启用登录页面弹窗
+    "ENABLED": false,
+
+    // 弹窗标题
+    "TITLE": "重要通知",
+
+    // 弹窗内容（支持HTML格式）
+    "CONTENT": "<div style='text-align: center;'><h3>🔄 系统升级通知</h3></div><p>尊敬的用户，您好！</p><p>为了为您提供更好的服务体验，我们已将系统迁移至全新的管理面板。由于新旧系统数据库架构差异，<strong>原有账户数据无法直接迁移</strong>。</p><p>🔸 <strong>需要您重新注册账户</strong><br/><br/>🔸 新系统功能更强大，体验更流畅</p><p style='color: #2f9e88; font-weight: 500;'>感谢您的理解与支持！</p>"
+  },
+
+  // 公告自动弹窗配置（进入仪表盘后自动弹出最新公告）
+  "NOTICE_POPUP": {
+    // 是否启用进入仪表盘后自动弹窗公告
+    "ENABLED": true,
+
+    // 同一条公告的重复弹出间隔（分钟）：
+    // 0 = 每次进入仪表盘都弹出；1440 = 每24小时弹出一次；-1 = 每条公告仅自动弹出一次（发布新公告时会再次弹出）
+    "INTERVAL_MINUTES": 1440
+  },
+
+  // 功能开关 - 控制各功能模块的启用状态
+  "FEATURES": {
+    // 是否启用邀请功能
+    "INVITE_ENABLED": true,
+
+    // 是否启用工单功能（七号星球使用 Crisp 在线客服，禁用工单）
+    "TICKET_ENABLED": false,
+
+    // 是否启用礼品卡功能
+    "GIFTCARD_ENABLED": true,
+
+    // 是否启用充值功能（Xboard 后端不支持余额直充订单）
+    "RECHARGE_ENABLED": false,
+
+    // 是否启用流量明细功能
+    "TRAFFIC_DETAILS_ENABLED": true,
+
+    // 是否在Servers页面显示地址列（桌面端表格和移动端列表）
+    "SERVERS_SHOW_ADDRESS_COLUMN": false
+  },
+
+  // Crisp 在线客服配置（填入 Website ID 后自动加载）
+  "CRISP": {
+    "WEBSITE_ID": "4e21d34d-047d-4392-8dbe-f703aecfc728"
+  },
+
+  // 永久防失联导航入口配置（展示于首页滚动横幅与用户仪表盘）
+  "PERMANENT_ENTRY": {
+    "ENABLED": true,
+    "DOMAIN": "7p-p.com",
+    "URL": "https://7p-p.com",
+    "BANNER_ENABLED": true,
+    "BANNER_TEXT": "永久防失联导航页：7p-p.com（建议按 Ctrl + D 收藏，自动测速分配最快可用线路）",
+    "BACKUP_DOMAINS": ["qhxq.win", "qhxq.bid", "q-yun.net"]
+  }
+}
