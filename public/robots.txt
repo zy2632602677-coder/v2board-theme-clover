@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /$
+Allow: /favicon.ico
+Allow: /icon-48.png
+Allow: /icon-192.png
+Allow: /apple-touch-icon.png
+Allow: /og-cover.png
+Disallow: /s/
+Disallow: /api/
+Disallow: /admin
+Disallow: /#/
