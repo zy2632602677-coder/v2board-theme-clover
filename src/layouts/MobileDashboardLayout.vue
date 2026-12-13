@@ -1,5 +1,5 @@
 <template>
-  <div class="mobile-dashboard">
+  <div class="mobile-dashboard" :class="{ 'has-perm-banner': showPermanentBanner }">
     <!-- 顶部动态悬浮胶囊导航栏（顶部全宽，下滑平滑变形为悬浮磨砂胶囊） -->
     <header class="mobile-header" :class="{ 'is-compact': isHeaderCompact }">
       <div class="header-content">
@@ -52,6 +52,15 @@
         </div>
       </div>
     </header>
+
+    <!-- 顶部固定永久防失联滚动导航条 -->
+    <div
+      v-if="showPermanentBanner"
+      class="mobile-perm-banner-wrap"
+      :class="{ 'is-compact': isHeaderCompact }"
+    >
+      <PermanentDomainBanner @dismiss="handlePermanentBannerDismiss" />
+    </div>
 
     <!-- 主内容通透滚动区域（监听滚动驱动顶栏胶囊形变） -->
     <main ref="contentRef" class="mobile-content" @scroll.passive="handleContentScroll">
@@ -246,7 +255,7 @@ import {
 } from '@vicons/ionicons5'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Notice } from '@/api/client'
-import { getLogoConfig } from '@/utils/configLoader'
+import { getLogoConfig, getPermanentEntryConfig } from '@/utils/configLoader'
 import {
   normalizeNoticeData,
   isPromoCardNotice,
@@ -258,6 +267,7 @@ import PromoNoticeCard from '@/components/PromoNoticeCard.vue'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import SupportLauncher from '@/components/SupportLauncher.vue'
+import PermanentDomainBanner from '@/components/PermanentDomainBanner.vue'
 import { activeNoticeLayer, claimNoticeLayer, releaseNoticeLayer } from '@/composables/useNoticeModalSync'
 import { useGlobalI18n } from '@/i18n'
 
@@ -275,7 +285,19 @@ const logoImgBroken = ref(false)
 const isHeaderCompact = ref(false)
 const contentRef = ref<HTMLElement | null>(null)
 const isMenuOpen = ref(false)
+const permanentBannerDismissed = ref(
+  typeof sessionStorage !== 'undefined' && sessionStorage.getItem('clover_perm_banner_dismissed') === '1'
+)
 let scrollTicking = false
+
+const permanentEntry = computed(() => getPermanentEntryConfig((window as any).V2BOARD_CONFIG))
+const showPermanentBanner = computed(
+  () => permanentEntry.value.bannerEnabled && !permanentBannerDismissed.value
+)
+
+const handlePermanentBannerDismiss = () => {
+  permanentBannerDismissed.value = true
+}
 
 const toggleMenu = () => {
   isMenuOpen.value = !isMenuOpen.value
@@ -460,6 +482,34 @@ const handleNavClick = (key: string) => {
   position: relative;
   overflow: hidden;
   color: #0f172a;
+}
+
+.mobile-dashboard.has-perm-banner {
+  --mobile-header-offset: calc(env(safe-area-inset-top, 0px) + 90px);
+}
+
+/* 顶部固定永久防失联滚动条 */
+.mobile-perm-banner-wrap {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 58px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  transition:
+    top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    right 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-perm-banner-wrap.is-compact {
+  top: calc(env(safe-area-inset-top, 0px) + 64px);
+  left: 16px;
+  right: 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
 }
 
 /* ==================== 顶部动态胶囊导航栏 ==================== */

@@ -7320,11 +7320,9 @@ html.dark .permanent-entry-desc kbd {
 
 /* 移动端订阅链接、精简账户摘要条与分段客户端 Tabs */
 @media (max-width: 768px) {
-  /* 移动端卡片重排：精简账户条 -> 快速获取订阅 -> 流量使用情况 -> 网络态势（永久防失联入口下移） */
+  /* 移动端永久入口已固定在顶部滚动条中展示，隐藏底部重复卡片 */
   .permanent-entry-card {
-    order: 10;
-    margin-top: 12px;
-    margin-bottom: 0;
+    display: none;
   }
 
   .main-layout {

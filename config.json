@@ -218,6 +218,9 @@
     "ENABLED": true,
     "OPTIMIZED_KEYWORDS": ["优化", "专线", "IEPL", "IPLC", "BGP", "CN2", "GIA", "精品", "精选", "VIP", "极速"],
     "OPTIMIZED_NODE_IDS": [],
+    // 当 Xboard 等后端 /api/v1/user/server/fetch 不返回 host/port 时，可在此配置探测地址映射（仅服务端读取，不会下发到前端）
+    // 支持按 "type:id"、"id"、完整节点名称或名称关键词匹配，例如：{"12": "hk01.example.com:443", "香港优化": {"host": "hk.example.com", "port": 443}}
+    "NODE_TARGETS": {},
     "CACHE_TTL_SECONDS": 60,
     "USER_COOLDOWN_SECONDS": 10,
     "USER_RATE_LIMIT_PER_MINUTE": 10,

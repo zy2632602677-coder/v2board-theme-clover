@@ -32,6 +32,10 @@ import { ref, computed } from 'vue'
 import { getPermanentEntryConfig } from '@/utils/configLoader'
 import { copyText } from '@/utils/clipboard'
 
+const emit = defineEmits<{
+  (e: 'dismiss'): void
+}>()
+
 const STORAGE_KEY = 'clover_perm_banner_dismissed'
 const dismissed = ref(typeof sessionStorage !== 'undefined' && sessionStorage.getItem(STORAGE_KEY) === '1')
 const copied = ref(false)
@@ -54,6 +58,7 @@ function dismiss() {
   } catch {
     // ignore
   }
+  emit('dismiss')
 }
 </script>
 
@@ -152,5 +157,54 @@ function dismiss() {
 @keyframes perm-marquee {
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
+}
+
+:global(html.dark) .perm-banner {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.16));
+  border-bottom-color: rgba(52, 211, 153, 0.24);
+  color: #e2e8f0;
+}
+
+:global(html.dark) .perm-domain {
+  color: #34d399;
+}
+
+:global(html.dark) .perm-copy-hint {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+:global(html.dark) .perm-close {
+  background: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+
+:global(html.dark) .perm-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@media (max-width: 768px) {
+  .perm-banner {
+    height: 30px;
+    padding: 0 34px 0 10px;
+    font-size: 12px;
+  }
+
+  .perm-banner-item {
+    gap: 6px;
+    padding-right: 36px;
+  }
+
+  .perm-pill {
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+
+  .perm-close {
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    font-size: 14px;
+  }
 }
 </style>

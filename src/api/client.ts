@@ -348,6 +348,7 @@ export interface NodeTestStreamingItem {
 export interface NodeTestResult {
   serverId: number
   serverType: string
+  probeStatus?: 'ok' | 'timeout' | 'unconfigured'
   online: boolean
   latencyMs: number | null
   adjusted: boolean

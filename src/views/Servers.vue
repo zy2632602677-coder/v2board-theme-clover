@@ -483,7 +483,9 @@
               </span>
             </div>
           </div>
-          <p class="node-latency-note">{{ nodeTestLabels.latencyNote }}</p>
+          <p class="node-latency-note">
+            {{ activeTestResult?.probeStatus === 'unconfigured' ? nodeTestLabels.unconfiguredHint : nodeTestLabels.latencyNote }}
+          </p>
         </div>
 
         <!-- 主流流媒体解锁矩阵 -->
@@ -595,7 +597,9 @@
               </span>
             </div>
           </div>
-          <p class="node-latency-note">{{ nodeTestLabels.latencyNote }}</p>
+          <p class="node-latency-note">
+            {{ activeTestResult?.probeStatus === 'unconfigured' ? nodeTestLabels.unconfiguredHint : nodeTestLabels.latencyNote }}
+          </p>
         </div>
 
         <div v-if="activeTestResult" class="node-streaming-section">
@@ -730,6 +734,8 @@ const nodeTestLabels = computed(() => {
         viewReport: 'Report',
         retestBtn: 'Retest',
         timeout: 'Timeout',
+        unconfigured: 'N/A',
+        unconfiguredHint: 'Probe target not configured on backend; showing streaming unlock status only.',
         modalTitle: 'Node Latency & Streaming Check',
         latencyHeading: 'Real-time Latency',
         testingNow: 'Probing node...',
@@ -752,6 +758,8 @@ const nodeTestLabels = computed(() => {
         viewReport: '详情',
         retestBtn: '重新测试',
         timeout: '超时',
+        unconfigured: '未配置',
+        unconfiguredHint: '当前后端未下发节点地址且未配置探测映射，仅展示流媒体解锁状态。',
         modalTitle: '节点延迟与流媒体解锁检测',
         latencyHeading: '实时连通延迟',
         testingNow: '正在安全探测节点...',
@@ -792,7 +800,7 @@ const startCooldown = (seconds: number) => {
 }
 
 const getLatencyClassFromResult = (res: NodeTestResult | null): string => {
-  if (!res) return 'is-pending'
+  if (!res || res.probeStatus === 'unconfigured') return 'is-pending'
   if (!res.online || res.latencyMs === null) return 'is-bad'
   if (res.latencyMs < 80) return 'is-good'
   if (res.latencyMs <= 180) return 'is-mid'
@@ -805,6 +813,7 @@ const getLatencyClass = (server: Server): string => {
 
 const formatResultLatency = (res: NodeTestResult | null): string => {
   if (!res) return nodeTestLabels.value.pendingTest
+  if (res.probeStatus === 'unconfigured') return nodeTestLabels.value.unconfigured
   if (!res.online || res.latencyMs === null) return nodeTestLabels.value.timeout
   return `${res.latencyMs} ms`
 }
@@ -860,11 +869,13 @@ const runNodeTest = async (server: Server, forceRetest = false) => {
       ...nodeTestResults.value,
       [key]: result
     }
-    const cdSec = Number(config?.NODE_TEST?.USER_COOLDOWN_SECONDS ?? 10)
-    if (!result.cached) {
-      startCooldown(cdSec)
-    } else {
-      startCooldown(Math.min(3, cdSec))
+    if (result.probeStatus !== 'unconfigured') {
+      const cdSec = Number(config?.NODE_TEST?.USER_COOLDOWN_SECONDS ?? 10)
+      if (!result.cached) {
+        startCooldown(cdSec)
+      } else {
+        startCooldown(Math.min(3, cdSec))
+      }
     }
   } catch (err: any) {
     const retryAfter = err?.response?.data?.retryAfter

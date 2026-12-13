@@ -392,6 +392,7 @@ app.get('/api/config', (req, res) => {
       const {
         STREAMING_PROBE_TOKEN: _spt,
         STREAMING_PROBE_URL: _spu,
+        NODE_TARGETS: _nt,
         ...safeNodeTest
       } = safeConfig.NODE_TEST;
       safeConfig.NODE_TEST = {
@@ -1297,6 +1298,13 @@ const userServerListCache = new Map();
 const userNodeTestRateMap = new Map();
 let activeNodeProbes = 0;
 
+function getBackendApiUrl(config) {
+  const cfg = config || readConfig();
+  const raw = typeof cfg?.DEFAULT_API_URL === 'string' ? cfg.DEFAULT_API_URL.trim() : '';
+  if (!raw || raw.includes('your-v2board-backend.com')) return '';
+  return raw.replace(/\/+$/, '');
+}
+
 function getNodeTestSettings(config) {
   const cfg = config?.NODE_TEST && typeof config.NODE_TEST === 'object' ? config.NODE_TEST : {};
   const keywords = Array.isArray(cfg.OPTIMIZED_KEYWORDS) && cfg.OPTIMIZED_KEYWORDS.length > 0
@@ -1305,12 +1313,16 @@ function getNodeTestSettings(config) {
   const nodeIds = Array.isArray(cfg.OPTIMIZED_NODE_IDS)
     ? cfg.OPTIMIZED_NODE_IDS.map((id) => Number(id)).filter((id) => Number.isFinite(id))
     : [];
+  const nodeTargets = cfg.NODE_TARGETS && typeof cfg.NODE_TARGETS === 'object' && !Array.isArray(cfg.NODE_TARGETS)
+    ? cfg.NODE_TARGETS
+    : {};
   const minOffset = Math.max(0, Number(cfg.LATENCY_OFFSET_MIN_MS ?? 20));
   const maxOffset = Math.max(minOffset, Number(cfg.LATENCY_OFFSET_MAX_MS ?? 40));
   return {
     enabled: cfg.ENABLED !== false,
     keywords,
     nodeIds,
+    nodeTargets,
     cacheTtlMs: Math.max(10, Number(cfg.CACHE_TTL_SECONDS ?? 60)) * 1000,
     cooldownMs: Math.max(2, Number(cfg.USER_COOLDOWN_SECONDS ?? 10)) * 1000,
     rateLimitPerMin: Math.max(1, Number(cfg.USER_RATE_LIMIT_PER_MINUTE ?? 10)),
@@ -1322,6 +1334,97 @@ function getNodeTestSettings(config) {
     streamingProbeUrl: typeof cfg.STREAMING_PROBE_URL === 'string' ? cfg.STREAMING_PROBE_URL.trim() : '',
     streamingProbeToken: typeof cfg.STREAMING_PROBE_TOKEN === 'string' ? cfg.STREAMING_PROBE_TOKEN.trim() : ''
   };
+}
+
+function parseProbePort(rawPort) {
+  if (typeof rawPort === 'number') {
+    return Number.isInteger(rawPort) && rawPort >= 1 && rawPort <= 65535 ? rawPort : null;
+  }
+  if (typeof rawPort === 'string') {
+    const trimmed = rawPort.trim();
+    if (!trimmed) return null;
+    // 兼容单端口 "443"、跳跃端口范围 "20000-30000" 以及多端口列表 "443,8443"
+    const firstToken = trimmed.split(/[,，/\s]+/)[0] || '';
+    const rangeStart = (firstToken.split('-')[0] || '').trim();
+    const parsed = Number(rangeStart);
+    return Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : null;
+  }
+  return null;
+}
+
+function parseTargetValue(rawTarget) {
+  if (!rawTarget) return null;
+  if (typeof rawTarget === 'object') {
+    const host = String(rawTarget.host || '').trim().replace(/^\[|\]$/g, '');
+    const port = parseProbePort(rawTarget.port ?? rawTarget.server_port);
+    return host && port ? { host, port } : null;
+  }
+  if (typeof rawTarget === 'string') {
+    const trimmed = rawTarget.trim();
+    if (!trimmed) return null;
+    const ipv6Match = trimmed.match(/^\[([^\]]+)\]:(.+)$/);
+    if (ipv6Match) {
+      const host = ipv6Match[1].trim();
+      const port = parseProbePort(ipv6Match[2]);
+      return host && port ? { host, port } : null;
+    }
+    const lastColon = trimmed.lastIndexOf(':');
+    if (lastColon > 0 && trimmed.indexOf(':') === lastColon) {
+      const host = trimmed.slice(0, lastColon).trim();
+      const port = parseProbePort(trimmed.slice(lastColon + 1));
+      return host && port ? { host, port } : null;
+    }
+  }
+  return null;
+}
+
+function resolveNodeProbeTarget(server, settings) {
+  if (!server) return null;
+  // 1. 优先使用 server/fetch 自带的 host + port/server_port（兼容端口范围）
+  const directHost = String(server.host || '').trim().replace(/^\[|\]$/g, '');
+  const directPort = parseProbePort(server.port ?? server.server_port);
+  if (directHost && directPort) {
+    return { host: directHost, port: directPort, targetSource: 'server' };
+  }
+
+  // 2. 回退读取配置中的 NODE_TEST.NODE_TARGETS 映射
+  const targets = settings.nodeTargets || {};
+  const keys = Object.keys(targets);
+  if (keys.length === 0) return null;
+
+  const idStr = String(server.id);
+  const typeLower = String(server.type || '').toLowerCase();
+  const typeIdLower = `${typeLower}:${idStr}`;
+  const serverName = String(server.name || '').trim();
+  const serverNameLower = serverName.toLowerCase();
+
+  for (const exactKey of [typeIdLower, `${server.type}:${idStr}`, idStr, serverName]) {
+    if (exactKey && Object.prototype.hasOwnProperty.call(targets, exactKey)) {
+      const parsed = parseTargetValue(targets[exactKey]);
+      if (parsed) return { ...parsed, targetSource: 'config' };
+    }
+  }
+
+  let bestKeywordTarget = null;
+  let bestKeywordLen = 0;
+  for (const key of keys) {
+    const cleanKey = String(key || '').trim();
+    if (!cleanKey) continue;
+    const lowerKey = cleanKey.toLowerCase();
+    if (lowerKey === typeIdLower || (serverNameLower && lowerKey === serverNameLower)) {
+      const parsed = parseTargetValue(targets[key]);
+      if (parsed) return { ...parsed, targetSource: 'config' };
+    }
+    if (serverNameLower && serverNameLower.includes(lowerKey) && cleanKey.length > bestKeywordLen) {
+      const parsed = parseTargetValue(targets[key]);
+      if (parsed) {
+        bestKeywordTarget = { ...parsed, targetSource: 'config' };
+        bestKeywordLen = cleanKey.length;
+      }
+    }
+  }
+
+  return bestKeywordTarget;
 }
 
 function normalizeNodeTags(tags) {
@@ -1398,7 +1501,8 @@ async function resolvePublicHost(host) {
       return null;
     }
   }
-  return records[0].address;
+  const ipv4Record = records.find((r) => r.family === 4 || net.isIPv4(r.address));
+  return (ipv4Record || records[0]).address;
 }
 
 function probeTcpConnectLatency(ip, port, timeoutMs) {
@@ -1491,7 +1595,7 @@ function parseStreamingUnlockFromTags(tags) {
   });
 }
 
-async function fetchExternalStreamingProbe(server, settings) {
+async function fetchExternalStreamingProbe(server, settings, probeTarget) {
   if (!settings.streamingProbeUrl) return null;
   try {
     const headers = {};
@@ -1502,23 +1606,32 @@ async function fetchExternalStreamingProbe(server, settings) {
       params: {
         id: server.id,
         name: server.name,
-        host: server.host,
-        port: server.port,
+        host: probeTarget?.host || server.host || '',
+        port: probeTarget?.port || server.port || '',
         type: server.type
       },
       headers,
       timeout: settings.timeoutMs
     });
-    const list = Array.isArray(resp.data?.streaming)
-      ? resp.data.streaming
-      : (Array.isArray(resp.data?.data?.streaming) ? resp.data.data.streaming : null);
-    if (!list) return null;
-    return list.map((item) => ({
-      service: String(item.service || ''),
-      status: ['unlocked', 'restricted', 'locked', 'unknown'].includes(item.status) ? item.status : 'unknown',
-      region: item.region ? String(item.region) : null,
-      rawLabel: item.rawLabel ? String(item.rawLabel) : ''
-    })).filter((item) => item.service);
+    const payload = resp.data?.data && typeof resp.data.data === 'object' ? resp.data.data : resp.data;
+    const list = Array.isArray(payload?.streaming) ? payload.streaming : null;
+    const streaming = list
+      ? list.map((item) => ({
+          service: String(item.service || ''),
+          status: ['unlocked', 'restricted', 'locked', 'unknown'].includes(item.status) ? item.status : 'unknown',
+          region: item.region ? String(item.region) : null,
+          rawLabel: item.rawLabel ? String(item.rawLabel) : ''
+        })).filter((item) => item.service)
+      : null;
+    const extLatency = Number(payload?.latencyMs ?? payload?.latency_ms);
+    const hasExtLatency = Number.isFinite(extLatency) && extLatency >= 0;
+    const extOnline = typeof payload?.online === 'boolean' ? payload.online : (hasExtLatency ? true : null);
+    if (!streaming && extOnline === null) return null;
+    return {
+      streaming,
+      online: extOnline,
+      rawLatencyMs: hasExtLatency ? Math.max(1, Math.round(extLatency)) : null
+    };
   } catch {
     return null;
   }
@@ -1543,7 +1656,6 @@ app.post('/api/node/test', async (req, res) => {
       return res.status(400).json({ success: false, message: '无效的节点 ID' });
     }
 
-    // 1. 单用户/IP 冷却与每分钟频次限制
     const clientIp = req.headers['x-forwarded-for']?.toString().split(',')[0].trim() || req.ip || 'unknown';
     const tokenHash = crypto.createHash('sha256').update(authHeader).digest('hex').slice(0, 16);
     const rateKey = `${tokenHash}:${clientIp}`;
@@ -1552,43 +1664,36 @@ app.post('/api/node/test', async (req, res) => {
     const rateRecord = userNodeTestRateMap.get(rateKey) || { lastAt: 0, timestamps: [] };
     rateRecord.timestamps = rateRecord.timestamps.filter((ts) => now - ts < 60 * 1000);
 
-    const sinceLast = now - rateRecord.lastAt;
-    if (rateRecord.lastAt > 0 && sinceLast < settings.cooldownMs) {
-      const retryAfter = Math.ceil((settings.cooldownMs - sinceLast) / 1000);
-      return res.status(429).json({
-        success: false,
-        message: `测试过于频繁，请 ${retryAfter} 秒后再试`,
-        retryAfter
-      });
-    }
-    if (rateRecord.timestamps.length >= settings.rateLimitPerMin) {
-      const oldest = rateRecord.timestamps[0];
-      const retryAfter = Math.max(1, Math.ceil((60 * 1000 - (now - oldest)) / 1000));
-      return res.status(429).json({
-        success: false,
-        message: `本分钟测试次数已达上限，请 ${retryAfter} 秒后再试`,
-        retryAfter
-      });
-    }
-
-    // 2. 拉取用户有权限访问的节点列表（带 30s 短期缓存，避免反复打上游后端）
+    // 1. 拉取用户有权限访问的节点列表（带 30s 短期缓存，避免反复打上游后端）
     let userServers = null;
     const cachedListEntry = userServerListCache.get(tokenHash);
     if (cachedListEntry && now < cachedListEntry.expiresAt) {
       userServers = cachedListEntry.servers;
     } else {
-      const V2BOARD_API_URL = getBackendApiUrl();
+      const V2BOARD_API_URL = getBackendApiUrl(config);
       if (!V2BOARD_API_URL) {
-        return res.status(500).json({ success: false, message: '未配置后端 API 地址' });
+        return res.status(500).json({ success: false, message: '未配置有效的后端 API 地址 (DEFAULT_API_URL)' });
       }
-      const listResp = await axios.get(`${V2BOARD_API_URL}/api/v1/user/server/fetch`, {
-        headers: {
-          Authorization: authHeader,
-          Accept: 'application/json'
-        },
-        timeout: 10000,
-        validateStatus: (status) => status < 500
-      });
+      let listResp;
+      try {
+        listResp = await axios.get(`${V2BOARD_API_URL}/api/v1/user/server/fetch`, {
+          headers: {
+            Authorization: authHeader,
+            Accept: 'application/json',
+            'User-Agent': req.headers['user-agent'] || 'V2Board-Frontend-Proxy/1.0',
+            Origin: V2BOARD_API_URL,
+            Referer: `${V2BOARD_API_URL}/`
+          },
+          timeout: 10000,
+          validateStatus: (status) => status < 500
+        });
+      } catch (upstreamErr) {
+        console.error('❌ 拉取用户节点列表失败:', upstreamErr.message);
+        return res.status(502).json({
+          success: false,
+          message: '无法连接后端获取节点信息，请稍后重试'
+        });
+      }
       if (listResp.status === 401 || listResp.status === 403) {
         return res.status(401).json({ success: false, message: '登录状态已失效，请重新登录' });
       }
@@ -1613,21 +1718,12 @@ app.post('/api/node/test', async (req, res) => {
       return res.status(404).json({ success: false, message: '节点不存在或当前套餐无权访问' });
     }
 
-    // 3. 严格限制仅允许测试优化节点
+    // 2. 严格限制仅允许测试优化节点
     if (!isOptimizedServerNode(targetServer, settings)) {
       return res.status(403).json({ success: false, message: '仅支持对优化节点进行实时延迟与解锁测试' });
     }
 
-    // 更新用户频次记录
-    rateRecord.lastAt = now;
-    rateRecord.timestamps.push(now);
-    if (userNodeTestRateMap.size >= 1000) {
-      const oldestKey = userNodeTestRateMap.keys().next().value;
-      if (oldestKey) userNodeTestRateMap.delete(oldestKey);
-    }
-    userNodeTestRateMap.set(rateKey, rateRecord);
-
-    // 4. 命中全站共享 60s 节点结果缓存
+    // 3. 命中全站共享 60s 节点结果缓存（直接复用，不额外消耗 10s 探测冷却）
     const nodeCacheKey = `${targetServer.type || 'unknown'}:${targetServer.id}`;
     const cachedNodeEntry = nodeTestResultCache.get(nodeCacheKey);
     if (cachedNodeEntry && now < cachedNodeEntry.expiresAt) {
@@ -1640,7 +1736,46 @@ app.post('/api/node/test', async (req, res) => {
       });
     }
 
-    // 5. 全局并发保护
+    // 4. 三级解析节点探测地址：server/fetch -> NODE_TARGETS -> 无地址降级展示流媒体
+    const probeTarget = resolveNodeProbeTarget(targetServer, settings);
+    if (!probeTarget && !settings.streamingProbeUrl) {
+      return res.json({
+        success: true,
+        data: {
+          serverId: Number(targetServer.id),
+          serverType: String(targetServer.type || ''),
+          probeStatus: 'unconfigured',
+          online: false,
+          latencyMs: null,
+          adjusted: false,
+          cached: false,
+          checkedAt: Math.floor(Date.now() / 1000),
+          source: 'tags',
+          streaming: parseStreamingUnlockFromTags(targetServer.tags),
+          message: '当前后端未下发节点地址且未配置探测映射，仅展示流媒体解锁状态'
+        }
+      });
+    }
+
+    // 5. 真实网络探测前检查单用户冷却、每分钟频次与全局并发上限
+    const sinceLast = now - rateRecord.lastAt;
+    if (rateRecord.lastAt > 0 && sinceLast < settings.cooldownMs) {
+      const retryAfter = Math.ceil((settings.cooldownMs - sinceLast) / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `测试过于频繁，请 ${retryAfter} 秒后再试`,
+        retryAfter
+      });
+    }
+    if (rateRecord.timestamps.length >= settings.rateLimitPerMin) {
+      const oldest = rateRecord.timestamps[0];
+      const retryAfter = Math.max(1, Math.ceil((60 * 1000 - (now - oldest)) / 1000));
+      return res.status(429).json({
+        success: false,
+        message: `本分钟测试次数已达上限，请 ${retryAfter} 秒后再试`,
+        retryAfter
+      });
+    }
     if (activeNodeProbes >= settings.maxConcurrency) {
       return res.status(429).json({
         success: false,
@@ -1649,46 +1784,68 @@ app.post('/api/node/test', async (req, res) => {
       });
     }
 
-    const port = Number(targetServer.port);
-    if (!targetServer.host || !Number.isInteger(port) || port < 1 || port > 65535) {
-      return res.status(400).json({ success: false, message: '节点地址或端口配置异常，无法探测' });
+    let resolvedIp = null;
+    if (probeTarget) {
+      resolvedIp = await resolvePublicHost(probeTarget.host).catch(() => null);
+      if (!resolvedIp && !settings.streamingProbeUrl) {
+        return res.status(403).json({ success: false, message: '目标节点地址受保护或不可解析，已拒绝探测' });
+      }
     }
+
+    // 6. 校验通过后正式记录用户冷却与频次，并执行探测
+    rateRecord.lastAt = now;
+    rateRecord.timestamps.push(now);
+    if (userNodeTestRateMap.size >= 1000) {
+      const oldestKey = userNodeTestRateMap.keys().next().value;
+      if (oldestKey) userNodeTestRateMap.delete(oldestKey);
+    }
+    userNodeTestRateMap.set(rateKey, rateRecord);
 
     activeNodeProbes += 1;
     try {
-      const resolvedIp = await resolvePublicHost(targetServer.host).catch(() => null);
-      if (!resolvedIp) {
-        return res.status(403).json({ success: false, message: '目标节点地址受保护或不可解析，已拒绝探测' });
-      }
-
-      const [tcpResult, externalStreaming] = await Promise.all([
-        probeTcpConnectLatency(resolvedIp, port, settings.timeoutMs),
-        fetchExternalStreamingProbe(targetServer, settings)
+      const [tcpResult, externalProbe] = await Promise.all([
+        resolvedIp && probeTarget
+          ? probeTcpConnectLatency(resolvedIp, probeTarget.port, settings.timeoutMs)
+          : Promise.resolve(null),
+        fetchExternalStreamingProbe(targetServer, settings, probeTarget)
       ]);
 
-      const { latencyMs, adjusted } = adjustLatencyForDisplay(tcpResult.rawLatencyMs, settings);
-      const streaming = externalStreaming || parseStreamingUnlockFromTags(targetServer.tags);
+      const rawLatencyMs = tcpResult
+        ? tcpResult.rawLatencyMs
+        : (externalProbe?.rawLatencyMs ?? null);
+      const online = tcpResult
+        ? tcpResult.online
+        : Boolean(externalProbe?.online);
+      const hasAnyProbe = Boolean(tcpResult) || (externalProbe !== null && externalProbe.online !== null);
+      const { latencyMs, adjusted } = adjustLatencyForDisplay(rawLatencyMs, settings);
+      const streaming = externalProbe?.streaming || parseStreamingUnlockFromTags(targetServer.tags);
+      const probeStatus = !hasAnyProbe
+        ? 'unconfigured'
+        : (online && latencyMs !== null ? 'ok' : 'timeout');
 
       const resultData = {
         serverId: Number(targetServer.id),
         serverType: String(targetServer.type || ''),
-        online: tcpResult.online,
+        probeStatus,
+        online,
         latencyMs,
         adjusted,
         cached: false,
         checkedAt: Math.floor(Date.now() / 1000),
-        source: externalStreaming ? 'probe' : 'tags',
+        source: externalProbe?.streaming ? 'probe' : 'tags',
         streaming
       };
 
-      if (nodeTestResultCache.size >= 500) {
-        const firstKey = nodeTestResultCache.keys().next().value;
-        if (firstKey) nodeTestResultCache.delete(firstKey);
+      if (probeStatus !== 'unconfigured') {
+        if (nodeTestResultCache.size >= 500) {
+          const firstKey = nodeTestResultCache.keys().next().value;
+          if (firstKey) nodeTestResultCache.delete(firstKey);
+        }
+        nodeTestResultCache.set(nodeCacheKey, {
+          data: resultData,
+          expiresAt: Date.now() + settings.cacheTtlMs
+        });
       }
-      nodeTestResultCache.set(nodeCacheKey, {
-        data: resultData,
-        expiresAt: Date.now() + settings.cacheTtlMs
-      });
 
       return res.json({
         success: true,
@@ -1698,7 +1855,7 @@ app.post('/api/node/test', async (req, res) => {
       activeNodeProbes = Math.max(0, activeNodeProbes - 1);
     }
   } catch (error) {
-    console.error('❌ 节点测试失败:', error.message);
+    console.error('❌ 节点测试失败:', error?.stack || error?.message || error);
     return res.status(500).json({
       success: false,
       message: '节点测试服务暂时不可用，请稍后重试'
