@@ -135,10 +135,14 @@ export const useAuthStore = defineStore('auth', () => {
       lastVerifiedAt.value = Date.now()
     } catch (error: any) {
       console.error('获取用户信息失败:', error)
+      const status = error?.response?.status
 
-      // 如果是403错误，可能是token格式问题，先不登出
-      if (error.response?.status === 403) {
-        // 创建一个基础的用户信息对象，避免页面崩溃
+      // 仅在明确的 401 未认证时执行登出；网络超时、5xx 或业务 403 保留现有登录态避免误踢出
+      if (status === 401) {
+        logout()
+        throw error
+      }
+      if (status === 403 && !user.value) {
         user.value = {
           id: 0,
           email: 'unknown@example.com',
@@ -156,10 +160,6 @@ export const useAuthStore = defineStore('auth', () => {
           d: 0
         }
         persistUser(user.value)
-      } else {
-        // 其他错误才登出
-        logout()
-        throw error
       }
     }
   }
@@ -185,11 +185,19 @@ export const useAuthStore = defineStore('auth', () => {
 
     pendingCheckPromise = (async () => {
       try {
-        const isValid = await apiClient.checkLogin()
-        if (!isValid) {
-          console.log('🔒 Token验证失败，执行登出')
+        const status = await apiClient.checkLoginStatus()
+        if (status === 'invalid') {
+          console.log('🔒 Token验证失效，执行登出')
           logout()
           return false
+        }
+
+        if (status === 'network_error') {
+          // 网络抖动或后端暂时不可用时保留现有登录态，不强制踢出用户
+          if (!user.value) {
+            await fetchUserInfo().catch(() => {})
+          }
+          return Boolean(token.value)
         }
 
         // 如果没有用户信息，尝试获取
@@ -202,13 +210,13 @@ export const useAuthStore = defineStore('auth', () => {
       } catch (error: any) {
         console.error('检查登录状态失败:', error)
 
-        // 如果是401或403错误，说明token已过期
-        if (error.response?.status === 401 || error.response?.status === 403) {
+        if (error.response?.status === 401) {
           console.log('🔒 Token已过期或无效，执行登出')
           logout()
+          return false
         }
 
-        return false
+        return Boolean(token.value)
       } finally {
         pendingCheckPromise = null
       }

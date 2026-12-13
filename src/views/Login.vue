@@ -143,20 +143,73 @@
       class="fixed inset-0 w-full h-full object-cover z-0"
     />
 
-    <!-- 主要内容区域 -->
+    <!-- 主要内容区域（桌面端左右双栏：品牌展示 + 登录卡片；移动端紧凑单栏直达登录） -->
     <div
-      class="flex items-center justify-center px-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] z-10"
-      :class="isInteractiveEffectBackground
-        ? 'absolute inset-0 overflow-y-auto pointer-events-none'
-        : 'relative min-h-[100svh]'"
+      class="login-stage-wrap flex items-center justify-center px-4 sm:px-6 lg:px-10 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] z-10"
+      :class="[
+        isInteractiveEffectBackground
+          ? 'absolute inset-0 overflow-y-auto pointer-events-none'
+          : 'relative min-h-[100svh]',
+        { 'is-dark-backdrop': !isDefaultBackground }
+      ]"
     >
       <div
-        class="w-full max-w-md space-y-4 my-auto"
+        class="login-unified-shell w-full my-auto"
         :class="{
           'pointer-events-auto': isInteractiveEffectBackground
         }"
       >
-      <!-- 主卡片容器 -->
+      <!-- 左侧品牌与服务亮点展示区（桌面端双栏呈现，融合原落地页核心叙事） -->
+      <section class="login-showcase-panel" aria-label="Brand Overview">
+        <div class="showcase-eyebrow">
+          <span class="showcase-eyebrow-dot" aria-hidden="true"></span>
+          <span v-if="landingBranding.badgeCode" class="showcase-eyebrow-code">{{ landingBranding.badgeCode }}</span>
+          <span v-if="landingBranding.badgeCode" class="showcase-eyebrow-sep">·</span>
+          <span>{{ landingBranding.badgeLabel || showcaseCopy.eyebrow }}</span>
+        </div>
+
+        <h1 class="showcase-title">
+          <span class="showcase-title-main">{{ landingBranding.heroTitle || logoInfo.text }}</span>
+          <span class="showcase-title-sub">{{ landingBranding.heroSubtitle || showcaseCopy.subtitle }}</span>
+        </h1>
+
+        <p class="showcase-desc">
+          {{ landingBranding.heroDescription || showcaseCopy.description }}
+        </p>
+
+        <div class="showcase-features">
+          <div v-for="feat in showcaseCopy.features" :key="feat.title" class="showcase-feature-card">
+            <span class="showcase-feature-icon" aria-hidden="true">
+              <Zap v-if="feat.icon === 'zap'" class="w-4 h-4" />
+              <ShieldCheck v-else-if="feat.icon === 'shield'" class="w-4 h-4" />
+              <Globe v-else class="w-4 h-4" />
+            </span>
+            <div class="showcase-feature-copy">
+              <div class="showcase-feature-title">{{ feat.title }}</div>
+              <div class="showcase-feature-desc">{{ feat.desc }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="showcase-metrics-row">
+          <div
+            v-for="(metric, idx) in showcaseMetrics"
+            :key="`${idx}-${metric.value}`"
+            class="showcase-metric-pill"
+          >
+            <span class="showcase-metric-val">{{ metric.value }}</span>
+            <span class="showcase-metric-label">{{ metric.label }}</span>
+          </div>
+        </div>
+
+        <div v-if="permanentEntry.enabled" class="showcase-entry-tip">
+          <span class="showcase-entry-badge">{{ showcaseCopy.permanentLabel }}</span>
+          <code class="showcase-entry-domain">{{ permanentEntry.domain }}</code>
+        </div>
+      </section>
+
+      <!-- 右侧登录/注册主卡片 -->
+      <div class="login-form-column w-full max-w-md mx-auto">
       <Card class="login-glass-card w-full py-0 gap-0 overflow-hidden">
         <!-- 卡片右上角语言与深浅色快捷切换 -->
         <div class="login-card-controls">
@@ -581,6 +634,14 @@
           </Tabs>
         </CardContent>
       </Card>
+
+      <!-- 移动端精简品牌亮点胶囊条（首屏紧凑呈现，不挤压表单） -->
+      <div class="login-mobile-highlights" aria-label="Service Highlights">
+        <span v-for="feat in showcaseCopy.features" :key="feat.title" class="mobile-highlight-chip">
+          {{ feat.shortTitle }}
+        </span>
+      </div>
+      </div>
       </div>
     </div>
   </div>
@@ -779,7 +840,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick, defineAsyncComponent } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { Mail, Lock, Eye, EyeOff, KeyRound, Ticket, X, ChevronDown, Check } from 'lucide-vue-next'
+import { Mail, Lock, Eye, EyeOff, KeyRound, Ticket, X, ChevronDown, Check, Globe, ShieldCheck, Zap } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 
 // 密码明文显隐状态
@@ -869,7 +930,11 @@ const cleanupMalio = () => {
 onMounted(() => cleanupMalio())
 
 import { apiClient } from '@/api/client'
-import { getLogoConfig } from '@/utils/configLoader'
+import {
+  getLogoConfig,
+  getLandingBrandingConfig,
+  getPermanentEntryConfig
+} from '@/utils/configLoader'
 import {
   resolveCaptchaConfig,
   applyBackendCaptchaConfig,
@@ -911,6 +976,53 @@ const LightRays = defineAsyncComponent(() => import('@/components/LightRays.vue'
 
 // 全站统一Logo解析（图片URL自动显示图片，文字/字母自动显示文字Logo，SIZE控制大小）
 const logoInfo = computed(() => getLogoConfig((window as any).V2BOARD_CONFIG))
+const landingBranding = computed(() => getLandingBrandingConfig((window as any).V2BOARD_CONFIG))
+const permanentEntry = computed(() => getPermanentEntryConfig((window as any).V2BOARD_CONFIG))
+
+const showcaseCopy = computed(() => {
+  const isEn = (currentLocale?.value || '') === 'en-US'
+  if (isEn) {
+    return {
+      eyebrow: 'Global Cloud Acceleration Network',
+      subtitle: 'Fast, Stable & Encrypted Connectivity',
+      description: 'Curated low-latency global backbone nodes paired with TLS 1.3 transport optimization and one-click multi-platform subscription.',
+      permanentLabel: 'Permanent Entry',
+      features: [
+        { icon: 'zap', title: 'Low-Latency Dedicated Lines', shortTitle: 'Low Latency', desc: 'Smart routing across curated Asia-Pacific, US & EU clusters.' },
+        { icon: 'shield', title: 'TLS 1.3 Encrypted Transport', shortTitle: 'TLS 1.3 Secure', desc: 'End-to-end encrypted traffic with high availability SLA.' },
+        { icon: 'globe', title: 'All-Platform One-Click Sync', shortTitle: 'All Platforms', desc: 'Instant subscription import for iOS, Android, macOS & Windows.' }
+      ],
+      metrics: [
+        { value: '99.9%', label: 'Uptime SLA' },
+        { value: 'TLS 1.3', label: 'Encryption' },
+        { value: 'Multi-DC', label: 'Global PoPs' }
+      ]
+    }
+  }
+  return {
+    eyebrow: '全球云端骨干加速网络',
+    subtitle: '高速稳定 · 全链路加密互联',
+    description: '甄选全球低延迟骨干专线节点，融合新一代 TLS 1.3 安全传输与全平台一键订阅，登录后即刻畅享极速网络体验。',
+    permanentLabel: '永久防失联',
+    features: [
+      { icon: 'zap', title: '全球低延迟专线节点', shortTitle: '低延迟专线', desc: '覆盖亚太、欧美多地域高速集群，晚高峰稳定流畅' },
+      { icon: 'shield', title: '全链路 TLS 1.3 加密', shortTitle: 'TLS 1.3 安全', desc: '高可用传输架构，隐私安全与连接稳定性兼备' },
+      { icon: 'globe', title: '全平台客户端一键订阅', shortTitle: '全平台支持', desc: '支持 iOS / Android / macOS / Windows 扫码或一键导入' }
+    ],
+    metrics: [
+      { value: '99.9%', label: '骨干在线 SLA' },
+      { value: 'TLS 1.3', label: '全链路加密' },
+      { value: 'Multi-DC', label: '多地域集群' }
+    ]
+  }
+})
+
+const showcaseMetrics = computed(() => {
+  if (landingBranding.value.heroMetrics.length > 0) {
+    return landingBranding.value.heroMetrics
+  }
+  return showcaseCopy.value.metrics
+})
 
 // 配置数据
 const config = computed(() => ({
@@ -1282,7 +1394,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 // 多语言
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
 
 // 全局右上角 Toast 气泡提示
 const toast = useToast()
@@ -1595,7 +1707,7 @@ const loginForm = reactive({
   email: rememberedEmail,
   password: '',
   emailCode: '',
-  remember: Boolean(rememberedEmail)
+  remember: true
 })
 
 // 登录方式：密码 / 邮箱验证码
@@ -1636,7 +1748,7 @@ const handleCodeLogin = async () => {
     const data = await apiClient.loginWithEmailCode(loginForm.email.trim(), loginForm.emailCode.trim())
     await authStore.setAuthData(data, loginForm.remember)
     showSuccess('登录成功！正在跳转...')
-    setTimeout(() => router.push('/dashboard'), 800)
+    setTimeout(() => router.replace('/dashboard'), 300)
   } catch (error: any) {
     if (error?.code === 'CAPTCHA_CANCELLED') return
     showError(extractBackendErrorMessage(error, '登录失败，请检查验证码'))
@@ -1719,8 +1831,8 @@ const handleLogin = async () => {
 
     // 跳转到用户仪表板
     setTimeout(() => {
-      router.push('/dashboard')
-    }, 1000)
+      router.replace('/dashboard')
+    }, 300)
 
   } catch (error: any) {
     if (error?.code === 'CAPTCHA_CANCELLED') return
@@ -2553,6 +2665,295 @@ onMounted(async () => {
   min-height: 100vh;
   min-height: 100dvh;
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ==================== 落地页 + 登录页二合一布局 ==================== */
+.login-unified-shell {
+  max-width: 448px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.login-showcase-panel {
+  display: none;
+}
+
+.login-form-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-mobile-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mobile-highlight-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #1f6b5b;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(41, 135, 115, 0.16);
+  backdrop-filter: blur(10px);
+}
+
+@media (min-width: 960px) {
+  .login-unified-shell {
+    max-width: 1040px;
+    grid-template-columns: minmax(0, 1.08fr) minmax(380px, 432px);
+    gap: 52px;
+  }
+
+  .login-showcase-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 8px 4px;
+    color: #0f172a;
+  }
+
+  .login-mobile-highlights {
+    display: none;
+  }
+}
+
+.showcase-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1f6b5b;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(41, 135, 115, 0.2);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(12px);
+}
+
+.showcase-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+.showcase-eyebrow-code {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.showcase-eyebrow-sep {
+  opacity: 0.45;
+}
+
+.showcase-title {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.showcase-title-main {
+  font-size: clamp(32px, 3.6vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  background: linear-gradient(135deg, #0f172a 0%, #1f6b5b 62%, #0284c7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.showcase-title-sub {
+  font-size: clamp(18px, 1.8vw, 22px);
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.35;
+}
+
+.showcase-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #475569;
+  max-width: 520px;
+}
+
+.showcase-features {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.showcase-feature-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(14px);
+}
+
+.showcase-feature-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(41, 135, 115, 0.12);
+  color: #1f6b5b;
+}
+
+.showcase-feature-copy {
+  min-width: 0;
+}
+
+.showcase-feature-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.showcase-feature-desc {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.showcase-metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.showcase-metric-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.showcase-metric-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f6b5b;
+  font-variant-numeric: tabular-nums;
+}
+
+.showcase-metric-label {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.showcase-entry-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  font-size: 12px;
+  color: #475569;
+}
+
+.showcase-entry-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(41, 135, 115, 0.12);
+  color: #1f6b5b;
+  font-weight: 600;
+}
+
+.showcase-entry-domain {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* 深色模式与深色特效背景下的高对比适配 */
+html.dark .showcase-eyebrow,
+.is-dark-backdrop .showcase-eyebrow {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(102, 201, 179, 0.3);
+  color: #7cd4c0;
+}
+
+html.dark .showcase-title-main,
+.is-dark-backdrop .showcase-title-main {
+  background: linear-gradient(135deg, #f8fafc 0%, #7cd4c0 64%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+html.dark .showcase-title-sub,
+.is-dark-backdrop .showcase-title-sub {
+  color: #e2e8f0;
+}
+
+html.dark .showcase-desc,
+.is-dark-backdrop .showcase-desc,
+html.dark .showcase-feature-desc,
+.is-dark-backdrop .showcase-feature-desc,
+html.dark .showcase-metric-label,
+.is-dark-backdrop .showcase-metric-label,
+html.dark .showcase-entry-tip,
+.is-dark-backdrop .showcase-entry-tip {
+  color: #cbd5e1;
+}
+
+html.dark .showcase-feature-card,
+.is-dark-backdrop .showcase-feature-card,
+html.dark .showcase-metric-pill,
+.is-dark-backdrop .showcase-metric-pill {
+  background: rgba(15, 23, 42, 0.68);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+html.dark .showcase-feature-title,
+.is-dark-backdrop .showcase-feature-title,
+html.dark .showcase-entry-domain,
+.is-dark-backdrop .showcase-entry-domain {
+  color: #f8fafc;
+}
+
+html.dark .showcase-feature-icon,
+.is-dark-backdrop .showcase-feature-icon,
+html.dark .showcase-entry-badge,
+.is-dark-backdrop .showcase-entry-badge {
+  background: rgba(67, 179, 156, 0.22);
+  color: #7cd4c0;
+}
+
+html.dark .showcase-metric-val,
+.is-dark-backdrop .showcase-metric-val {
+  color: #7cd4c0;
+}
+
+html.dark .mobile-highlight-chip,
+.is-dark-backdrop .mobile-highlight-chip {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(102, 201, 179, 0.28);
+  color: #7cd4c0;
 }
 </style>
 

@@ -619,11 +619,18 @@ class ApiClient {
         normalizeApiError(error)
         console.error('响应错误:', error.response?.status, error.response?.data)
 
-        // 处理401/403未授权 - token过期或无效（排除登录/注册/找回密码等 passport 接口本身报错）
+        // 处理未授权 - 仅 401 或明确携带认证失效语义的 403 才触发全局登出，避免业务权限/限流 403 误清登录态
         const requestUrl = String(error.config?.url || '')
         const isPassportAuthRequest = requestUrl.includes('/passport/')
-        if (!isPassportAuthRequest && (error.response?.status === 401 || error.response?.status === 403)) {
-          console.log('🔒 检测到认证失败，状态码:', error.response?.status)
+        const status = error.response?.status
+        const errMsg = String(error.response?.data?.message || '').toLowerCase()
+        const isAuthExpired403 =
+          status === 403 &&
+          !requestUrl.includes('/api/node/test') &&
+          /未登录|登录已过期|请重新登录|unauthenticated|token\s*(invalid|expired)|unauthorized/.test(errMsg)
+
+        if (!isPassportAuthRequest && (status === 401 || isAuthExpired403)) {
+          console.log('🔒 检测到认证失效，状态码:', status)
 
           // 清除对应的token
           this.clearAllAuthTokens()
@@ -674,14 +681,33 @@ class ApiClient {
     return response.data.data
   }
 
-  // 检查用户登录状态
-  async checkLogin(): Promise<boolean> {
+  // 检查用户登录状态（三态返回，区分认证失效与网络抖动/超时，避免网络波动误踢出用户）
+  async checkLoginStatus(): Promise<'valid' | 'invalid' | 'network_error'> {
     try {
-      await this.instance.get('/api/v1/user/checkLogin')
-      return true
-    } catch {
-      return false
+      const response = await this.instance.get('/api/v1/user/checkLogin')
+      const data = response.data?.data
+      if (data && typeof data === 'object' && data.is_login === false) {
+        return 'invalid'
+      }
+      return 'valid'
+    } catch (error: any) {
+      const status = error?.response?.status
+      if (status === 401) {
+        return 'invalid'
+      }
+      if (status === 403) {
+        const msg = String(error?.response?.data?.message || '').toLowerCase()
+        if (/未登录|登录已过期|unauthenticated|token|unauthorized/.test(msg)) {
+          return 'invalid'
+        }
+      }
+      return 'network_error'
     }
+  }
+
+  // 检查用户登录状态（兼容旧布尔返回）
+  async checkLogin(): Promise<boolean> {
+    return (await this.checkLoginStatus()) === 'valid'
   }
 
   // 检查管理员登录状态

@@ -157,6 +157,54 @@
             </div>
           </button>
 
+          <!-- 移动端首屏快速获取订阅卡片（紧贴账户条下方，零滑动即可复制或导入客户端） -->
+          <div class="mobile-quick-sub-card">
+            <template v-if="subscribeInfo?.subscribe_url">
+              <div class="mobile-quick-sub-head">
+                <span class="mobile-quick-sub-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 11a9 9 0 0 1 9 9"/>
+                    <path d="M4 4a16 16 0 0 1 16 16"/>
+                    <circle cx="5" cy="19" r="1.5" fill="currentColor"/>
+                  </svg>
+                </span>
+                <div class="mobile-quick-sub-copy">
+                  <div class="mobile-quick-sub-title">{{ tString('app.dashboard.subscriptionLinks') }}</div>
+                  <div class="mobile-quick-sub-desc">{{ trendCopy.universalDesc }}</div>
+                </div>
+              </div>
+              <div class="mobile-quick-sub-actions">
+                <button type="button" class="mobile-quick-sub-primary" @click="copyUniversalDirect">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                  <span>{{ trendCopy.copyUrl }}</span>
+                </button>
+                <button type="button" class="mobile-quick-sub-secondary" @click="openMobileSubLinksModal">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                    <path d="M14 14h3v3h-3zM17 17h4M17 21h4M14 21h1" />
+                  </svg>
+                  <span>{{ tString('app.subscription.oneClickImport') }}</span>
+                </button>
+              </div>
+            </template>
+            <template v-else>
+              <div class="mobile-quick-sub-empty">
+                <div class="mobile-quick-sub-copy">
+                  <div class="mobile-quick-sub-title">{{ tString('app.dashboard.noSubscription') }}</div>
+                  <div class="mobile-quick-sub-desc">{{ hubCopy.emptyNodesHint }}</div>
+                </div>
+                <button type="button" class="mobile-quick-sub-primary" @click="$router.push('/plans')">
+                  {{ tString('app.dashboard.buySubscriptionNow') }}
+                </button>
+              </div>
+            </template>
+          </div>
+
           <!-- 用户信息大卡片（桌面端内联展示，移动端由上方摘要条触发弹窗） -->
           <div class="user-card-container">
             <!-- 上层：左侧账号身份 + 右侧资产三联卡 -->
@@ -420,31 +468,6 @@
             <div class="home-trend-chart-wrap">
               <div ref="homeTrendChartRef" class="home-trend-canvas"></div>
             </div>
-
-            <!-- 移动端专属：醒目订阅链接入口 -->
-            <button
-              v-if="subscribeInfo?.subscribe_url"
-              type="button"
-              class="mobile-traffic-sub-cta"
-              @click="openMobileSubLinksModal"
-            >
-              <span class="mobile-traffic-sub-cta__icon" aria-hidden="true">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 11a9 9 0 0 1 9 9"/>
-                  <path d="M4 4a16 16 0 0 1 16 16"/>
-                  <circle cx="5" cy="19" r="1.5" fill="currentColor"/>
-                </svg>
-              </span>
-              <span class="mobile-traffic-sub-cta__text">
-                <span class="mobile-traffic-sub-cta__title">{{ tString('app.dashboard.subscriptionLinks') }}</span>
-                <span class="mobile-traffic-sub-cta__desc">{{ tString('app.subscription.oneClickImport') }}</span>
-              </span>
-              <span class="mobile-traffic-sub-cta__arrow" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 18 15 12 9 6"/>
-                </svg>
-              </span>
-            </button>
           </div>
         </div>
         </div>
@@ -7288,16 +7311,22 @@ html.dark .permanent-entry-desc kbd {
   }
 }
 
-/* 桌面端隐藏移动端精简账户概览触发条、分段客户端 Tabs 与流量卡片内订阅入口 */
+/* 桌面端隐藏移动端精简账户概览触发条、分段客户端 Tabs 与首屏快速订阅卡 */
 .mobile-account-trigger,
 .mobile-clients-tabs-view,
-.mobile-traffic-sub-cta {
+.mobile-quick-sub-card {
   display: none;
 }
 
 /* 移动端订阅链接、精简账户摘要条与分段客户端 Tabs */
 @media (max-width: 768px) {
-  /* 移动端卡片重排：精简账户条 -> 流量使用情况（含订阅入口） -> 客户端下载 Tabs -> 重要通知 */
+  /* 移动端卡片重排：精简账户条 -> 快速获取订阅 -> 流量使用情况 -> 网络态势（永久防失联入口下移） */
+  .permanent-entry-card {
+    order: 10;
+    margin-top: 12px;
+    margin-bottom: 0;
+  }
+
   .main-layout {
     display: flex !important;
     flex-direction: column !important;
@@ -7315,56 +7344,26 @@ html.dark .permanent-entry-desc kbd {
     order: 1;
   }
 
-  .dashboard-trend-card {
+  .mobile-quick-sub-card {
     order: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid rgba(41, 135, 115, 0.22);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
   }
 
-  .network-hub-card {
-    order: 3;
-  }
-
-  /* 移动端公告已整合至顶栏工具胶囊铃铛入口，首页隐藏重复公告卡片（自动弹窗机制仍保留） */
-  .notice-section {
-    display: none !important;
-  }
-
-  /* 移动端合并独立的订阅链接卡片，统一从流量卡片内醒目入口弹出 */
-  .subscription-container {
-    display: none !important;
-  }
-
-  .user-card-container {
-    display: none !important;
-  }
-
-  /* 流量使用情况卡片底部的醒目「订阅链接」行动入口 */
-  .mobile-traffic-sub-cta {
-    margin-top: 12px;
-    width: 100%;
-    padding: 11px 13px;
-    border-radius: 14px;
-    border: none;
-    background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
-    box-shadow:
-      0 6px 18px rgba(41, 135, 115, 0.24),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    color: #ffffff;
+  .mobile-quick-sub-head {
     display: flex;
     align-items: center;
     gap: 10px;
-    text-align: left;
-    cursor: pointer;
-    box-sizing: border-box;
-    transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.18s ease;
-    -webkit-tap-highlight-color: transparent;
+    min-width: 0;
   }
 
-  .mobile-traffic-sub-cta:active {
-    transform: scale(0.985);
-    opacity: 0.94;
-  }
-
-  .mobile-traffic-sub-cta__icon {
+  .mobile-quick-sub-icon {
     width: 34px;
     height: 34px;
     border-radius: 10px;
@@ -7372,53 +7371,129 @@ html.dark .permanent-entry-desc kbd {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    color: #ffffff;
+    background: rgba(41, 135, 115, 0.12);
+    color: #1f6b5b;
   }
 
-  .mobile-traffic-sub-cta__text {
+  .mobile-quick-sub-copy {
     flex: 1;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
   }
 
-  .mobile-traffic-sub-cta__title {
-    font-size: 13.5px;
+  .mobile-quick-sub-title {
+    font-size: 14px;
     font-weight: 700;
+    color: #0f172a;
     line-height: 1.25;
-    color: #ffffff;
   }
 
-  .mobile-traffic-sub-cta__desc {
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1.2;
-    color: rgba(255, 255, 255, 0.86);
+  .mobile-quick-sub-desc {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: #64748b;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .mobile-traffic-sub-cta__arrow {
-    width: 26px;
-    height: 26px;
-    border-radius: 999px;
-    flex-shrink: 0;
+  .mobile-quick-sub-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .mobile-quick-sub-primary,
+  .mobile-quick-sub-secondary {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.2);
-    color: #ffffff;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.14s ease, opacity 0.16s ease;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  :global(html.dark) .mobile-traffic-sub-cta {
-    background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
-    box-shadow:
-      0 8px 22px rgba(0, 0, 0, 0.34),
-      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  .mobile-quick-sub-primary {
+    border: none;
+    background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.24);
+  }
+
+  .mobile-quick-sub-secondary {
+    border: 1px solid rgba(41, 135, 115, 0.25);
+    background: rgba(41, 135, 115, 0.08);
+    color: #1f6b5b;
+  }
+
+  .mobile-quick-sub-primary:active,
+  .mobile-quick-sub-secondary:active {
+    transform: scale(0.97);
+  }
+
+  .mobile-quick-sub-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mobile-quick-sub-empty .mobile-quick-sub-primary {
+    flex-shrink: 0;
+    padding: 0 14px;
+  }
+
+  :global(html.dark) .mobile-quick-sub-card {
+    background: #131c26;
+    border-color: rgba(102, 201, 179, 0.24);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  }
+
+  :global(html.dark) .mobile-quick-sub-icon {
+    background: rgba(41, 135, 115, 0.22);
+    color: #7cd4c0;
+  }
+
+  :global(html.dark) .mobile-quick-sub-title {
+    color: #f1f5f9;
+  }
+
+  :global(html.dark) .mobile-quick-sub-desc {
+    color: #94a3b8;
+  }
+
+  :global(html.dark) .mobile-quick-sub-secondary {
+    background: rgba(41, 135, 115, 0.16);
+    border-color: rgba(102, 201, 179, 0.3);
+    color: #7cd4c0;
+  }
+
+  .dashboard-trend-card {
+    order: 3;
+  }
+
+  .network-hub-card {
+    order: 4;
+  }
+
+  /* 移动端公告已整合至顶栏工具胶囊铃铛入口，首页隐藏重复公告卡片（自动弹窗机制仍保留） */
+  .notice-section {
+    display: none !important;
+  }
+
+  /* 移动端合并独立的订阅链接卡片，统一从首屏快速订阅卡弹出 */
+  .subscription-container {
+    display: none !important;
+  }
+
+  .user-card-container {
+    display: none !important;
   }
 
   /* 移动端客户端下载：隐藏原三块大彩虹卡片与手风琴，改为清爽分段 Tabs 直接切换 */

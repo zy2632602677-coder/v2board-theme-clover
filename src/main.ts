@@ -141,15 +141,16 @@ async function initApp() {
   const pinia = createPinia()
 
   app.use(pinia)
+
+  // 在挂载路由前先行恢复本地认证状态，确保首次路由守卫即可识别已登录用户
+  const authStore = useAuthStore()
+  authStore.initAuth()
+
   app.use(router)
   app.use(naive)
   app.config.globalProperties.$isXboard = isXboardBackend()
   initCrisp(router)
   initSessionNotice(router)
-
-  // 初始化认证状态
-  const authStore = useAuthStore()
-  authStore.initAuth()
 
   // 仅非 Xboard 后端按需初始化管理员认证状态，减少首屏阻塞
   if (!isXboardBackend()) {

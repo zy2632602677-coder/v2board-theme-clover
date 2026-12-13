@@ -200,6 +200,9 @@
             <div class="card-title-inline">
               <h3 class="card-title">{{ tString('app.traffic.recordsTitle') }}</h3>
               <span class="records-count-pill">{{ trafficData.length }}</span>
+              <span v-if="trafficData.length > 0 && isAllDailyRecords" class="records-granularity-pill">
+                {{ timeLabels.dailyBadge }}
+              </span>
               <span v-if="trafficData.length > 0" class="records-billed-pill">
                 {{ insightLabels.billedSum }} {{ formatBytes(filteredBilledTotalBytes) }}
               </span>
@@ -262,7 +265,12 @@
               class="record-card"
             >
               <div class="record-header">
-                <span class="record-time">{{ formatRecordTime(record.record_at) }}</span>
+                <div class="record-time-wrap">
+                  <span class="record-time">{{ formatMobileRecordTime(record.record_at) }}</span>
+                  <span v-if="isMidnightDailyRecord(record.record_at)" class="record-daily-tag">
+                    {{ timeLabels.dailyShort }}
+                  </span>
+                </div>
                 <span
                   class="rate-pill"
                   :class="getNumericRate(record.server_rate) > 1 ? 'is-high' : 'is-normal'"
@@ -487,21 +495,82 @@ const formatBytes = (bytes: number): string => {
 
 const formatTraffic = (bytes: number): string => formatBytes(bytes)
 
+const isMidnightDailyRecord = (timestamp: number): boolean => {
+  const date = new Date(timestamp * 1000)
+  return date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0
+}
+
+const isAllDailyRecords = computed(() => {
+  if (trafficData.value.length === 0) return false
+  return trafficData.value.every(log => isMidnightDailyRecord(log.record_at))
+})
+
+const timeLabels = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  return isEn
+    ? {
+        today: 'Today',
+        yesterday: 'Yesterday',
+        dailyBadge: 'Daily Summary',
+        dailyShort: 'Daily',
+        weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+      }
+    : {
+        today: '今天',
+        yesterday: '昨天',
+        dailyBadge: '按日汇总统计',
+        dailyShort: '按日',
+        weekdays: ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+      }
+})
+
+const getRelativeDayLabel = (date: Date): string => {
+  const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const startOfRecord = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  const diffDays = Math.round((startOfToday - startOfRecord) / 86400000)
+  if (diffDays === 0) return timeLabels.value.today
+  if (diffDays === 1) return timeLabels.value.yesterday
+  return ''
+}
+
 const formatRecordDate = (timestamp: number): string => {
   const date = new Date(timestamp * 1000)
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')
   const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
-const formatRecordTime = (timestamp: number): string => {
-  const date = new Date(timestamp * 1000)
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
+  if (isMidnightDailyRecord(timestamp)) {
+    return `${y}-${m}-${d}`
+  }
   const hh = String(date.getHours()).padStart(2, '0')
   const mm = String(date.getMinutes()).padStart(2, '0')
-  return `${m}/${d} ${hh}:${mm}`
+  return `${y}-${m}-${d} ${hh}:${mm}`
+}
+
+const formatRecordDateSuffix = (timestamp: number): string => {
+  const date = new Date(timestamp * 1000)
+  const rel = getRelativeDayLabel(date)
+  if (rel) return rel
+  return timeLabels.value.weekdays[date.getDay()]
+}
+
+const formatMobileRecordTime = (timestamp: number): string => {
+  const date = new Date(timestamp * 1000)
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  const rel = getRelativeDayLabel(date)
+  const weekday = timeLabels.value.weekdays[date.getDay()]
+
+  if (isMidnightDailyRecord(timestamp)) {
+    if (rel) return `${rel} · ${m}-${d}`
+    return `${y}-${m}-${d} · ${weekday}`
+  }
+
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  if (rel) return `${rel} ${hh}:${mm}`
+  return `${m}-${d} ${hh}:${mm}`
 }
 
 // 桌面端表格列定义
@@ -509,8 +578,11 @@ const columns = computed<DataTableColumns<TrafficLog>>(() => [
   {
     title: tString('app.traffic.colRecordTime'),
     key: 'record_at',
-    minWidth: 140,
-    render: (row) => h('span', { class: 'cell-date' }, formatRecordDate(row.record_at))
+    minWidth: 165,
+    render: (row) => h('div', { class: 'cell-date-wrap' }, [
+      h('span', { class: 'cell-date' }, formatRecordDate(row.record_at)),
+      h('span', { class: 'cell-weekday-pill' }, formatRecordDateSuffix(row.record_at))
+    ])
   },
   {
     title: tString('app.traffic.colActualUpload'),
@@ -1603,5 +1675,59 @@ onBeforeUnmount(() => {
   .mobile-records {
     display: block;
   }
+}
+
+.records-granularity-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #1f6b5b;
+  background: rgba(41, 135, 115, 0.1);
+  border: 1px solid rgba(41, 135, 115, 0.18);
+  white-space: nowrap;
+}
+
+.cell-date-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cell-weekday-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.record-time-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.record-daily-tag {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #1f6b5b;
+  background: rgba(41, 135, 115, 0.1);
+}
+
+:global(html.dark) .records-granularity-pill,
+:global(html.dark) .record-daily-tag {
+  color: #7cd4c0;
+  background: rgba(41, 135, 115, 0.2);
+  border-color: rgba(102, 201, 179, 0.26);
+}
+
+:global(html.dark) .cell-weekday-pill {
+  color: #94a3b8;
+  background: rgba(148, 163, 184, 0.14);
 }
 </style>

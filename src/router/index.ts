@@ -353,14 +353,23 @@ router.beforeEach(async (to, _from, next) => {
     document.title = `${to.meta.title} - ${appTitle}`
   }
 
-  // 检查落地页配置 - 在路由守卫中提前拦截，避免页面闪烁
-  if (to.path === '/' && to.name === 'Home') {
-    const landingConfig = (window as any).V2BOARD_CONFIG?.LANDING_PAGE
+  const hasUserToken = localStorage.getItem('v2board_token') || sessionStorage.getItem('v2board_token')
 
+  // 已登录用户访问根路径 '/' 时直接进入仪表盘，避免回到落地页或登录页
+  if (to.path === '/' && to.name === 'Home') {
+    if (authStore.isAuthenticated || hasUserToken) {
+      if (!authStore.token && hasUserToken) {
+        authStore.initAuth()
+      }
+      next({ path: '/dashboard', replace: true })
+      return
+    }
+
+    const landingConfig = (window as any).V2BOARD_CONFIG?.LANDING_PAGE
     // 如果配置已加载且落地页被禁用，直接重定向到登录页
     if (landingConfig && landingConfig.ENABLED === false) {
       console.log('🚫 落地页已禁用，路由守卫拦截并重定向到: /login')
-      next('/login')
+      next({ path: '/login', replace: true })
       return
     }
   }
@@ -386,7 +395,6 @@ router.beforeEach(async (to, _from, next) => {
   }
 
   // 检查认证状态（同时兼容勾选“记住我”的 localStorage 与会话级 sessionStorage）
-  const hasUserToken = localStorage.getItem('v2board_token') || sessionStorage.getItem('v2board_token')
   const hasAdminToken = localStorage.getItem('admin_authorization')
   const isAdminRoute = to.meta.isAdmin === true
 
@@ -459,7 +467,7 @@ router.beforeEach(async (to, _from, next) => {
 
   // 处理登录页面的重定向
   if (to.path === '/login' && (authStore.isAuthenticated || hasUserToken)) {
-    next('/dashboard')
+    next({ path: '/dashboard', replace: true })
   } else if (to.meta.isAdminPath === true) {
     // 管理员登录页面，不做自动跳转，让用户正常登录
     next()
