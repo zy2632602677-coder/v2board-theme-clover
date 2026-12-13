@@ -11,13 +11,6 @@
           :href="contactInfo.emailHref"
           class="footer-contact-item"
         >{{ contactInfo.email }}</a>
-        <a
-          v-if="contactInfo.telegramUrl"
-          :href="contactInfo.telegramUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="footer-contact-item"
-        >Telegram: {{ contactInfo.telegramDisplay }}</a>
         <a href="/dashboard">{{ tString('zujike.footer.dashboard') }}</a>
       </div>
     </div>

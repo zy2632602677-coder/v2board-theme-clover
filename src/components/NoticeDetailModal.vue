@@ -5,14 +5,14 @@
       <div
         v-if="show"
         class="notice-modal-overlay"
-        @click="handleOverlayClick"
+        @click.self="handleOverlayClick"
+        @touchmove="handleOverlayTouchMove"
       >
         <div
           class="notice-detail-modal"
           role="dialog"
           aria-modal="true"
           :aria-label="notice?.title || tString('app.notice.detailTitle')"
-          @click.stop
         >
           <!-- 简洁克制的顶栏（去彩色方块堆砌） -->
           <div class="notice-modal-header">
@@ -78,10 +78,15 @@
             </template>
           </div>
 
-          <!-- 底部操作栏（接入公共按钮组件） -->
+          <!-- 底部操作栏（独立抬升合成层 + 44px 触控区，彻底避免 Safari 滚动层吞噬点击） -->
           <div class="notice-modal-footer" :class="{ 'has-dismiss-option': allowDismissAutoPopup }">
-            <label v-if="allowDismissAutoPopup" class="notice-dismiss-option">
+            <label
+              v-if="allowDismissAutoPopup"
+              :for="dismissCheckboxId"
+              class="notice-dismiss-option"
+            >
               <input
+                :id="dismissCheckboxId"
                 v-model="dontAutoPopupAgain"
                 type="checkbox"
                 class="notice-dismiss-checkbox"
@@ -142,6 +147,18 @@ const emit = defineEmits<{
 
 // 是否勾选“不再自动弹出此公告”
 const dontAutoPopupAgain = ref(false)
+const dismissCheckboxId = `notice-dismiss-${Math.random().toString(36).slice(2, 9)}`
+
+// 拦截遮罩空白处滑动穿透，仅放行公告正文滚动区，避免在 iOS Safari 上修改 html overflow 引发视口命中偏移
+const handleOverlayTouchMove = (event: TouchEvent) => {
+  const target = event.target as HTMLElement | null
+  if (target?.closest('.notice-modal-body')) {
+    return
+  }
+  if (event.cancelable) {
+    event.preventDefault()
+  }
+}
 
 // 处理关闭
 const handleClose = () => {
@@ -165,24 +182,21 @@ const handleKeydown = (event: KeyboardEvent) => {
   }
 }
 
-// 禁用/启用背景滚动（仅锁定 overflow，避免 position:fixed 破坏 .mobile-content 滚动位置）
+// 桌面端轻量锁定 body 滚动；移动端避免改写 html/body overflow（防止 iOS Safari 视口坐标错位）
 let isNoticeBodyLocked = false
 let origNoticeBodyOverflow = ''
-let origNoticeHtmlOverflow = ''
 
 const disableBodyScroll = () => {
-  if (isNoticeBodyLocked) return
+  if (isNoticeBodyLocked || typeof window === 'undefined') return
+  if (window.innerWidth <= 768) return
   isNoticeBodyLocked = true
   origNoticeBodyOverflow = document.body.style.overflow
-  origNoticeHtmlOverflow = document.documentElement.style.overflow
-  document.documentElement.style.overflow = 'hidden'
   document.body.style.overflow = 'hidden'
 }
 
 const enableBodyScroll = () => {
   if (!isNoticeBodyLocked) return
   isNoticeBodyLocked = false
-  document.documentElement.style.overflow = origNoticeHtmlOverflow
   document.body.style.overflow = origNoticeBodyOverflow
 }
 
@@ -258,27 +272,42 @@ const formatNoticeContent = (content: string) => {
 .notice-modal-overlay {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(15, 23, 42, 0.42);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  width: 100%;
+  height: 100%;
+  background: transparent;
   z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   box-sizing: border-box;
+  overscroll-behavior: contain;
+  isolation: isolate;
+}
+
+/* 将遮罩半透明背景与毛玻璃隔离在独立底层，防止 iOS Safari 合成层影响弹窗按钮命中 */
+.notice-modal-overlay::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .notice-detail-modal {
   width: 100%;
   max-width: 560px;
   max-height: 86vh;
+  max-height: 86dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   position: relative;
+  z-index: 1;
+  isolation: isolate;
   border-radius: 16px;
   background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.09);
@@ -288,7 +317,7 @@ const formatNoticeContent = (content: string) => {
   color: #1e293b;
 }
 
-/* 进出场过渡 */
+/* 进出场过渡（移除 will-change: transform，避免 Safari 动画后残留错位合成层） */
 .notice-modal-fade-enter-active {
   transition: opacity 0.18s ease;
 }
@@ -298,31 +327,16 @@ const formatNoticeContent = (content: string) => {
   pointer-events: none;
 }
 
-.notice-modal-fade-enter-active .notice-detail-modal {
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.notice-modal-fade-leave-active .notice-detail-modal {
-  transition: transform 0.14s ease;
-  will-change: transform;
-}
-
 .notice-modal-fade-enter-from,
 .notice-modal-fade-leave-to {
   opacity: 0;
 }
 
-.notice-modal-fade-enter-from .notice-detail-modal {
-  transform: translateY(8px) scale(0.985);
-}
-
-.notice-modal-fade-leave-to .notice-detail-modal {
-  transform: translateY(4px) scale(0.99);
-}
-
 /* 顶部栏：干净纯白 + 细线，无彩色方块与斜向渐变 */
 .notice-modal-header {
+  position: relative;
+  z-index: 4;
+  transform: translateZ(0);
   padding: 15px 18px 15px 22px;
   display: flex;
   align-items: center;
@@ -331,6 +345,7 @@ const formatNoticeContent = (content: string) => {
   flex-shrink: 0;
   background: #ffffff;
   border-bottom: 1px solid #eef2f1;
+  touch-action: manipulation;
 }
 
 .notice-modal-heading-bar {
@@ -354,13 +369,16 @@ const formatNoticeContent = (content: string) => {
   line-height: 1.3;
 }
 
-/* 内容滚动区 */
+/* 内容滚动区（移除废弃 -webkit-overflow-scrolling: touch，防止 Safari 滚动层溢出遮挡底部按钮） */
 .notice-modal-body {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   padding: 22px 24px 20px;
-  -webkit-overflow-scrolling: touch;
 }
 
 .notice-modal-body::-webkit-scrollbar {
@@ -546,8 +564,11 @@ const formatNoticeContent = (content: string) => {
   color: #475569;
 }
 
-/* 底部操作栏 */
+/* 底部操作栏（独立抬升至顶层并强制硬件层隔离，确保 Safari 稳定命中） */
 .notice-modal-footer {
+  position: relative;
+  z-index: 4;
+  transform: translateZ(0);
   padding: 13px 24px 16px;
   display: flex;
   align-items: center;
@@ -556,6 +577,7 @@ const formatNoticeContent = (content: string) => {
   flex-shrink: 0;
   border-top: 1px solid #eef2f1;
   background: #fbfcfc;
+  touch-action: manipulation;
 }
 
 .notice-modal-footer.has-dismiss-option {
@@ -563,13 +585,20 @@ const formatNoticeContent = (content: string) => {
 }
 
 .notice-dismiss-option {
+  position: relative;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 2px;
   cursor: pointer;
   user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   color: #64748b;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.4;
   transition: color 0.16s ease;
 }
@@ -579,13 +608,15 @@ const formatNoticeContent = (content: string) => {
 }
 
 .notice-dismiss-checkbox {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   margin: 0;
   border-radius: 4px;
   accent-color: #298773;
   cursor: pointer;
   flex-shrink: 0;
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 
 .notice-dismiss-label {
@@ -593,14 +624,17 @@ const formatNoticeContent = (content: string) => {
 }
 
 .notice-confirm-action {
+  position: relative;
+  z-index: 5;
   min-width: 96px;
+  touch-action: manipulation;
 }
 
 /* ============================================================
  * 深色模式适配
  * ============================================================ */
-:global(html.dark) .notice-modal-overlay {
-  background: rgba(4, 9, 16, 0.65);
+:global(html.dark) .notice-modal-overlay::before {
+  background: rgba(4, 9, 16, 0.68);
 }
 
 :global(html.dark) .notice-detail-modal {
@@ -709,15 +743,20 @@ const formatNoticeContent = (content: string) => {
  * ============================================================ */
 @media (max-width: 768px) {
   .notice-modal-overlay {
-    height: 100vh;
-    height: 100dvh;
-    padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(12px, env(safe-area-inset-bottom, 12px));
+    padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(14px, env(safe-area-inset-bottom, 14px));
+  }
+
+  /* 移动端移除全屏固定层 backdrop-filter，彻底规避 iOS Safari 命中坐标漂移问题 */
+  .notice-modal-overlay::before {
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .notice-detail-modal {
     max-width: 100%;
-    max-height: 88vh;
-    max-height: 88dvh;
+    max-height: 86vh;
+    max-height: 86dvh;
     border-radius: 14px;
   }
 
@@ -743,17 +782,26 @@ const formatNoticeContent = (content: string) => {
   }
 
   .notice-modal-footer {
-    padding: 12px 16px 14px;
+    padding: 10px 16px 14px;
   }
 
   .notice-modal-footer.has-dismiss-option {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .notice-dismiss-option {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 14px;
   }
 
   .notice-confirm-action {
     width: 100%;
+    min-height: 44px;
+    font-size: 14.5px;
   }
 }
 </style>

@@ -362,6 +362,12 @@ const handleRedeem = async () => {
   transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
+@media (max-width: 768px) {
+  .giftcard-input {
+    font-size: 16px;
+  }
+}
+
 .giftcard-input::placeholder {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
   font-size: 13.5px;

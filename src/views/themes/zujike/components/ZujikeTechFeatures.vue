@@ -88,12 +88,9 @@
 import { ref, computed, onMounted } from 'vue'
 import { useGlobalI18n } from '@/i18n'
 import { getGlobalConfig, getLandingBrandingConfig, type AppConfig } from '@/utils/configLoader'
-import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
-import { getRegionDisplayName } from '@/utils/serverRegion'
 
-const { tString, currentLocale } = useGlobalI18n()
+const { tString } = useGlobalI18n()
 const config = ref<AppConfig | null>(null)
-const guestStats = ref<GuestStatsData | null>(null)
 
 const orbitCode = computed(() => getLandingBrandingConfig(config.value).orbitCode)
 
@@ -107,39 +104,19 @@ const featureItems = [
 ]
 
 const getItemMetric = (key: string) => {
-  if (key === 'nodes' && guestStats.value?.is_live_nodes && guestStats.value.total_countries > 0) {
-    return `${guestStats.value.total_countries}+`
-  }
   return tString(`zujike.techFeatures.items.${key}.metric`)
 }
 
 const getItemUnit = (key: string) => {
-  if (key === 'nodes' && guestStats.value?.is_live_nodes && guestStats.value.total_countries > 0) {
-    return currentLocale.value === 'en-US' ? 'Regions' : '地区'
-  }
   return tString(`zujike.techFeatures.items.${key}.unit`)
 }
 
 const getItemDescription = (key: string) => {
-  if (key === 'nodes' && guestStats.value?.is_live_nodes && guestStats.value.regions.length > 0) {
-    const names = guestStats.value.regions
-      .slice(0, 10)
-      .map(r => getRegionDisplayName(r, currentLocale.value))
-      .join(' · ')
-    return currentLocale.value === 'en-US'
-      ? `Covering ${guestStats.value.total_nodes}+ active nodes across ${guestStats.value.total_countries} regions including ${names} for low-latency direct access.`
-      : `已实时覆盖 ${names}${guestStats.value.regions.length > 10 ? ' 等' : ''}共计 ${guestStats.value.total_countries} 个国家与地区、${guestStats.value.total_nodes}+ 枚在线节点。`
-  }
   return tString(`zujike.techFeatures.items.${key}.description`)
 }
 
 onMounted(async () => {
-  const [cfg, stats] = await Promise.all([
-    getGlobalConfig().catch(() => null),
-    fetchGuestStats()
-  ])
-  config.value = cfg
-  guestStats.value = stats
+  config.value = await getGlobalConfig().catch(() => null)
 })
 </script>
 

@@ -358,10 +358,10 @@ const zhCN = {
 
     loading: {
       steps: {
-        initNetwork: '初始化全球网络...',
-        connectNodes: '连接服务器节点...',
-        optimizePath: '优化连接路径...',
-        loadResources: '加载流媒体资源...',
+        initNetwork: '初始化云端网络...',
+        connectNodes: '连接边缘接入点...',
+        optimizePath: '优化传输路径...',
+        loadResources: '加载服务资源...',
         ready: '准备就绪！'
       },
       fallback: '加载中...'
@@ -369,18 +369,18 @@ const zhCN = {
 
     features: {
       title: '核心功能特性',
-      subtitle: '专业级代理服务，为您提供安全、快速、稳定的全球网络连接体验',
+      subtitle: '企业级云端加速服务，为您提供安全、快速、稳定的多地域网络体验',
       streaming: {
-        title: '专业流媒体',
-        description: '专用流媒体服务器，可随时访问 Netflix、Disney+、Prime Video 等！'
+        title: '高清媒体加速',
+        description: '专用边缘分发加速节点，保障高码率音视频与跨区业务流畅访问。'
       },
       superServer: {
-        title: '超级服务器',
-        description: '链路速度高达 2Gbps 的专用 VPN 服务器。'
+        title: '高性能骨干集群',
+        description: '链路带宽高达 2Gbps 的专用高性能云服务器集群。'
       },
       tunnelRelay: {
-        title: '隧道中转',
-        description: '智能中转技术：通过优化节点实现高速稳定的全球网络连接。'
+        title: '骨干智能转发',
+        description: '智能链路优化技术：通过精选骨干节点实现低延迟稳定连接。'
       },
       ipv6Support: {
         title: 'IPv6 支持',
@@ -388,51 +388,51 @@ const zhCN = {
       },
       smartRouting: {
         title: '智能路由',
-        description: 'AI智能选择最优路径，自动优化网络连接质量。'
+        description: '智能选择最优路径，自动优化网络连接质量。'
       },
       stableGaming: {
-        title: '稳定的跨区域挂机',
-        description: '跨区域游戏可靠稳定的连接。'
+        title: '低延迟实时互动',
+        description: '为跨区协同与实时交互场景提供可靠稳定的连接。'
       },
       multiDevice: {
         title: '多设备支持',
-        description: '同时支持多台设备上利用我们的服务访问世界各地的网络。'
+        description: '同时支持多台设备协同使用云端加速服务。'
       },
       highSpeedDownload: {
         title: '高速下载',
-        description: '专线网络加速，享受极速文件下载体验。'
+        description: '专线网络加速，享受极速文件传输与同步体验。'
       },
       tryNow: '立即注册'
     },
 
     hero: {
-      title1: '连接世界',
-      title2: '解锁无限',
-      subtitle1: '全球高速代理服务，一键解锁世界各地的流媒体内容',
+      title1: '连接全球',
+      title2: '流畅高效',
+      subtitle1: '全球云端边缘加速服务，助力高效办公与低延迟数字协作',
       subtitle2: '安全、稳定、高速的网络体验',
       getStarted: '立即开始',
       viewPlans: '查看套餐',
       scrollHint: '向上滑动',
       features: {
         highSpeed: '🚀 超高速连接',
-        globalNodes: '🌍 全球节点',
-        militaryEncryption: '🔒 军用级加密',
-        streamingUnlock: '📺 流媒体解锁'
+        globalNodes: '🌍 全球接入点',
+        militaryEncryption: '🔒 标准加密传输',
+        streamingUnlock: '📺 高清流畅体验'
       }
     },
 
     networkFlow: {
       title: '全球网络加速',
       subtitle: '智能路由算法 · 毫秒级响应 · 全球覆盖',
-      encryptionInfo: '🔒 端到端隧道加密传输 · 数据安全保障 · 零日志记录',
+      encryptionInfo: '🔒 端到端 TLS 传输保护 · 数据安全保障 · 最小化留存',
       userDevice: '用户设备',
-      transitServer: '中转服务器',
-      tunnelServer: '隧道服务器',
+      transitServer: '骨干接入点',
+      tunnelServer: '边缘服务器',
       servers: {
-        us: '美国服务器',
-        eu: '欧洲服务器',
-        asia: '亚洲服务器',
-        oceania: '大洋洲服务器'
+        us: '北美机房',
+        eu: '欧洲机房',
+        asia: '亚太机房',
+        oceania: '大洋洲机房'
       },
       encryption: '🔒 加密'
     }
@@ -1985,60 +1985,60 @@ const zhCN = {
         lead: '托住每一次连接的',
         accent: '六项能力'
       },
-      subtitle: '节点就近接入，带宽留有余量，分流和故障切换在后台完成。你要做的，只是连上。',
+      subtitle: '就近骨干接入，带宽留有余量，智能调度与故障切换在后台完成。你要做的，只是顺畅使用。',
       items: {
         nodes: {
           index: '01',
-          metric: 'Global',
-          unit: '多地区',
-          title: '精选星轨节点',
-          description: '骨干节点按地区严选，就近接入、少绕路，跨境时自己找最近的星。'
+          metric: 'Multi-DC',
+          unit: '多地域',
+          title: '多地域边缘集群',
+          description: '分布式边缘集群按区域就近接入，减少网络绕路，为多地业务协同自动匹配低延迟路径。'
         },
         backbone: {
           index: '02',
           metric: '1000',
           unit: 'Mbps',
           title: '企业级骨干带宽',
-          description: '国际专线搭配企业级出口，晚高峰也不轻易掉速。浏览、会议和高清播放都留有余量。'
+          description: '高品质骨干网络搭配冗余出口，晚高峰依然从容，远程办公、视频会议与云端协作流畅无阻。'
         },
         routing: {
           index: '03',
           metric: 'Auto',
-          unit: '分流',
-          title: '智能分流优选',
-          description: '国内直连、海外自动加速。少一次切换，也少一次中断。'
+          unit: '调度',
+          title: '动态路由调度',
+          description: '基于实时链路质量自动择优转发，无需繁琐手动切换，显著降低抖动与波动中断。'
         },
         probe: {
           index: '04',
           metric: 'Live',
           unit: '巡检',
           title: '实时健康巡检',
-          description: '节点状态持续探测，拥塞或故障线路自动摘除。连接始终落在还亮着的星轨上。'
+          description: '链路质量持续探测，拥塞或异常链路自动切换隔离，始终保持稳定在线。'
         },
         streaming: {
           index: '05',
           metric: 'HD',
-          unit: '影音',
-          title: '流媒体专项调优',
-          description: 'Netflix、Disney+、YouTube 分线调优，高清播放更连贯。'
+          unit: '协同',
+          title: '全场景低延迟优化',
+          description: '针对远程云办公、高清视频会议、学术资料检索与多媒体协作专项调优，流畅不卡顿。'
         },
         devices: {
           index: '06',
-          metric: '6+',
+          metric: '5+',
           unit: '平台',
-          title: '全端一份订阅',
-          description: 'Windows、macOS、iOS、Android、Linux 与软路由共用一份订阅。导入链接，即可出发。'
+          title: '多端统一管理',
+          description: '支持 Windows、macOS、iOS、Android 与 Linux 多终端同步使用，登录云端控制台即可统一管理。'
         }
       }
     },
     pricing: {
-      title: '订阅方案',
-      headline: '多地区线路，按套餐订阅',
+      title: '服务方案',
+      headline: '多区域骨干加速，按需选择方案',
       loading: '正在加载套餐信息...',
       error: '加载套餐信息失败',
       fallback: '显示默认套餐信息',
       buy: '购买',
-      note: '※ 全球多区域高速节点覆盖，智能优选低延迟线路，随时随地畅享稳定网络',
+      note: '※ 全球多区域高速骨干覆盖，智能优选低延迟线路，随时随地畅享稳定网络',
       monthly: '月',
       quarterly: '季',
       halfYearly: '半年',
@@ -2053,18 +2053,18 @@ const zhCN = {
       switchPlanType: '请切换到其他套餐类型查看'
     },
     defense: {
-      title: '安全加密',
-      headline: '全程加密，不留日志',
+      title: '安全传输',
+      headline: '全程加密，隐私最小化保护',
       description: {
-        line1: '采用 TLS 1.3 与 VLESS / Trojan / Hysteria2 新一代传输协议',
-        line2: '全链路加密防嗅探抗干扰，严格遵守零日志策略，守护每一次网络访问'
+        line1: '采用企业级 TLS 1.3 与多路径智能拥塞控制传输架构',
+        line2: '全链路端到端传输保护，遵循数据最小化原则，守护每一次高可靠云端互联'
       },
       button: '立即开始使用',
-      note: '支持 Windows / macOS / iOS / Android / Linux 及软路由全平台一键订阅'
+      note: '支持 Windows / macOS / iOS / Android / Linux 全平台统一云端配置'
     },
     footer: {
-      slogan: '多地区线路，按套餐使用',
-      description: '随时随地管理您的订阅。节点、流量、订单和邀请返利，都在面板里。',
+      slogan: '多区域骨干加速，按需灵活使用',
+      description: '随时随地管理您的云端服务。线路状态、流量统计与订单记录，尽在控制台。',
       copyright: '©',
       dashboard: '进入控制台'
     }
@@ -2159,7 +2159,7 @@ const zhCN = {
         review1: {
           user: '张先生',
           position: '软件工程师',
-          review: '在七号星球用了半年多，晚高峰速度依然很稳定，客服响应也很及时，看 Netflix 非常流畅。'
+          review: '在七号星球用了半年多，晚高峰速度依然很稳定，客服响应也很及时，远程办公和高清会议非常流畅。'
         },
         review2: {
           user: '李女士',
@@ -2214,9 +2214,9 @@ const zhCN = {
         description: '七号星球在多个地区部署优质服务器节点，线路经过严选与持续调优，确保高峰时段依然保持低延迟与高稳定性。'
       },
       streaming: {
-        badge: '流媒体与日常访问',
-        title: '畅享丰富内容，访问更顺畅',
-        description: '针对主流流媒体与常用海外服务优化，轻松解锁 Netflix、Spotify、HBO 等平台，带来流畅高清的观看与使用体验。'
+        badge: '高清媒体与办公加速',
+        title: '畅享稳定带宽，访问更顺畅',
+        description: '针对跨区域协作与高清音视频场景优化，提供低抖动、高可用的网络加速体验。'
       },
       smartRouting: {
         title: '智能路由与清晰管理',

@@ -198,6 +198,7 @@ import { ArrowBackOutline, LogOutOutline } from '@vicons/ionicons5'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type SubscribeInfo } from '@/api/client'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
+import { copyText } from '@/utils/clipboard'
 import { useGlobalI18n } from '@/i18n'
 
 const { tString } = useGlobalI18n()
@@ -279,14 +280,14 @@ const refreshSubscription = async () => {
 
 
 
-// 复制订阅链接
+// 复制订阅链接（兼容 iOS Safari）
 const copySubscribeUrl = async () => {
   if (!subscribeInfo.value?.subscribe_url) return
-  
-  try {
-    await navigator.clipboard.writeText(subscribeInfo.value.subscribe_url)
+
+  const ok = await copyText(subscribeInfo.value.subscribe_url)
+  if (ok) {
     message.success('订阅链接已复制到剪贴板')
-  } catch (error) {
+  } else {
     message.error('复制失败，请手动复制')
   }
 }

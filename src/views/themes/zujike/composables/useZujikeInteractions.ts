@@ -40,7 +40,7 @@ export function useZujikeInteractions() {
       price2: { price: '0.15元/小时', monthly: '≈ 108元/月' },
       price3: { price: '0.32元/小时', monthly: '≈ 230元/月' },
       price4: { price: '0.62元/小时', monthly: '≈ 446元/月' },
-      note: '※ 数据两份副本，俄罗斯新西伯利亚节点冷门线路全天候稳定，电信联通移动三网单线程速度优异适合大多数应用，<a href="http://speedtest-ov.hostker.net/forum.php?mod=viewthread&tid=1" target="_blank" style="color:#FFF;text-decoration:underline;">速度演示</a>'
+      note: '※ 数据两份副本，精选海外机房全天候稳定，多线优化适合主流网络应用'
     },
     la: {
       price1: { price: '0.05元/小时', monthly: '≈ 36元/月' },

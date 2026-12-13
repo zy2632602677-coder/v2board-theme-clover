@@ -343,10 +343,10 @@ const zhTW = {
 
     loading: {
       steps: {
-        initNetwork: '初始化全球網路...',
-        connectNodes: '連接伺服器節點...',
-        optimizePath: '優化連接路徑...',
-        loadResources: '載入串流資源...',
+        initNetwork: '初始化雲端網路...',
+        connectNodes: '連接邊緣接入點...',
+        optimizePath: '優化傳輸路徑...',
+        loadResources: '載入服務資源...',
         ready: '準備就緒！'
       },
       fallback: '載入中...'
@@ -354,18 +354,18 @@ const zhTW = {
 
     features: {
       title: '核心功能特性',
-      subtitle: '專業級代理服務，為您提供安全、快速、穩定的全球網路連接體驗',
+      subtitle: '企業級雲端加速服務，為您提供安全、快速、穩定的多地域網路體驗',
       streaming: {
-        title: '專業串流',
-        description: '專用串流伺服器，可隨時存取 Netflix、Disney+、Prime Video 等！'
+        title: '高畫質媒體加速',
+        description: '專用邊緣分發加速節點，保障高碼率影音與跨區業務流暢存取。'
       },
       superServer: {
-        title: '超級伺服器',
-        description: '連結速度高達 2Gbps 的專用 VPN 伺服器。'
+        title: '高效能骨幹叢集',
+        description: '連結頻寬高達 2Gbps 的專用高效能雲端伺服器叢集。'
       },
       tunnelRelay: {
-        title: '隧道中繼',
-        description: '智慧中繼技術：透過最佳化節點實現高速穩定的全球網路連接。'
+        title: '骨幹智慧轉發',
+        description: '智慧鏈路優化技術：透過精選骨幹節點實現低延遲穩定連接。'
       },
       ipv6Support: {
         title: 'IPv6 支援',
@@ -373,51 +373,51 @@ const zhTW = {
       },
       smartRouting: {
         title: '智慧路由',
-        description: 'AI智慧選擇最佳路徑，自動最佳化網路連接品質。'
+        description: '智慧選擇最佳路徑，自動最佳化網路連接品質。'
       },
       stableGaming: {
-        title: '穩定的跨區域掛機',
-        description: '跨區域遊戲可靠穩定的連接。'
+        title: '低延遲即時互動',
+        description: '為跨區協同與即時互動場景提供可靠穩定的連接。'
       },
       multiDevice: {
         title: '多裝置支援',
-        description: '同時支援多台裝置上利用我們的服務存取世界各地的網路。'
+        description: '同時支援多台裝置協同使用雲端加速服務。'
       },
       highSpeedDownload: {
         title: '高速下載',
-        description: '專線網路加速，享受極速檔案下載體驗。'
+        description: '專線網路加速，享受極速檔案傳輸與同步體驗。'
       },
       tryNow: '立即註冊'
     },
 
     hero: {
-      title1: '連接世界',
-      title2: '解鎖無限',
-      subtitle1: '全球高速代理服務，一鍵解鎖世界各地的串流內容',
+      title1: '連接全球',
+      title2: '流暢高效',
+      subtitle1: '全球雲端邊緣加速服務，助力高效辦公與低延遲數位協作',
       subtitle2: '安全、穩定、高速的網路體驗',
       getStarted: '立即開始',
       viewPlans: '查看套餐',
       scrollHint: '向上滑動',
       features: {
         highSpeed: '🚀 超高速連接',
-        globalNodes: '🌍 全球節點',
-        militaryEncryption: '🔒 軍用級加密',
-        streamingUnlock: '📺 串流解鎖'
+        globalNodes: '🌍 全球接入點',
+        militaryEncryption: '🔒 標準加密傳輸',
+        streamingUnlock: '📺 高畫質流暢體驗'
       }
     },
 
     networkFlow: {
       title: '全球網路加速',
       subtitle: '智慧路由演算法 · 毫秒級回應 · 全球覆蓋',
-      encryptionInfo: '🔒 端到端隧道加密傳輸 · 資料安全保障 · 零日誌記錄',
+      encryptionInfo: '🔒 端到端 TLS 傳輸保護 · 資料安全保障 · 最小化留存',
       userDevice: '使用者裝置',
-      transitServer: '中繼伺服器',
-      tunnelServer: '隧道伺服器',
+      transitServer: '骨幹接入點',
+      tunnelServer: '邊緣伺服器',
       servers: {
-        us: '美國伺服器',
-        eu: '歐洲伺服器',
-        asia: '亞洲伺服器',
-        oceania: '大洋洲伺服器'
+        us: '北美機房',
+        eu: '歐洲機房',
+        asia: '亞太機房',
+        oceania: '大洋洲機房'
       },
       encryption: '🔒 加密'
     }
@@ -1933,60 +1933,60 @@ const zhTW = {
         lead: '托住每一次連線的',
         accent: '六項能力'
       },
-      subtitle: '節點就近接入，頻寬留有餘量，分流和故障切換在背景完成。你要做的，只是連上。',
+      subtitle: '就近接入，頻寬留有餘量，路由調度與故障切換在後台完成。你要做的，只是順暢使用。',
       items: {
         nodes: {
           index: '01',
-          metric: 'Global',
-          unit: '多地區',
-          title: '精選星軌節點',
-          description: '骨幹節點按地區嚴選，就近接入、少繞路，跨境時自己找最近的星。'
+          metric: 'Multi-DC',
+          unit: '多地域',
+          title: '多地域邊緣叢集',
+          description: '分散式邊緣叢集按區域就近接入，減少網路繞路，為多地業務協同自動匹配低延遲路徑。'
         },
         backbone: {
           index: '02',
           metric: '1000',
           unit: 'Mbps',
           title: '企業級骨幹頻寬',
-          description: '國際專線搭配企業級出口，晚高峰也不輕易掉速。瀏覽、會議和高畫質播放都留有餘量。'
+          description: '企業級冗餘骨幹網路設計，晚高峰也不輕易掉速。瀏覽、會議和高畫質協作都留有餘量。'
         },
         routing: {
           index: '03',
           metric: 'Auto',
-          unit: '分流',
-          title: '智慧分流優選',
-          description: '國內直連、海外自動加速。少一次切換，也少一次中斷。'
+          unit: '調度',
+          title: '動態路由調度',
+          description: '基於即時鏈路品質自動擇優選路，少一次手動切換，也少一次波動中斷。'
         },
         probe: {
           index: '04',
           metric: 'Live',
           unit: '巡檢',
           title: '即時健康巡檢',
-          description: '節點狀態持續探測，擁塞或故障線路自動摘除。連線始終落在還亮著的星軌上。'
+          description: '鏈路品質持續探測，擁塞或異常鏈路自動切換隔離，始終保持穩定在線。'
         },
         streaming: {
           index: '05',
           metric: 'HD',
-          unit: '影音',
-          title: '串流媒體專項調校',
-          description: 'Netflix、Disney+、YouTube 分線調校，高畫質播放更連貫。'
+          unit: '協同',
+          title: '全場景低延遲優化',
+          description: '針對遠端雲辦公、高畫質視訊會議與學術資料檢索專項調校，流暢不卡頓。'
         },
         devices: {
           index: '06',
-          metric: '6+',
+          metric: '5+',
           unit: '平台',
-          title: '全端一份訂閱',
-          description: 'Windows、macOS、iOS、Android、Linux 與軟路由共用一份訂閱。匯入連結，即可出發。'
+          title: '多端統一管理',
+          description: '支援 Windows、macOS、iOS、Android 與 Linux 多終端同步使用，登入雲端控制台即可統一管理。'
         }
       }
     },
     pricing: {
-      title: '訂閱方案',
-      headline: '多地區線路，按套餐訂閱',
+      title: '服務方案',
+      headline: '多區域骨幹加速，按需選擇方案',
       loading: '正在載入套餐資訊...',
       error: '載入套餐資訊失敗',
       fallback: '顯示預設套餐資訊',
       buy: '購買',
-      note: '※ 全球多區域高速節點覆蓋，智慧優選低延遲線路，隨時隨地暢享穩定網路',
+      note: '※ 全球多區域高速骨幹覆蓋，智慧優選低延遲線路，隨時隨地暢享穩定網路',
       monthly: '月',
       quarterly: '季',
       halfYearly: '半年',
@@ -1999,18 +1999,18 @@ const zhTW = {
       }
     },
     defense: {
-      title: '安全加密',
-      headline: '全程加密，不留日誌',
+      title: '安全傳輸',
+      headline: '全程加密，隱私最小化保護',
       description: {
-        line1: '採用 TLS 1.3 與 VLESS / Trojan / Hysteria2 新一代傳輸協定',
-        line2: '全鏈路加密防嗅探抗干擾，嚴格遵守零日誌策略，守護每一次網路存取'
+        line1: '採用企業級 TLS 1.3 與多路徑智慧擁塞控制傳輸架構',
+        line2: '全鏈路端到端傳輸保護，遵循資料最小化原則，守護每一次高可靠雲端互聯'
       },
       button: '立即開始使用',
-      note: '支援 Windows / macOS / iOS / Android / Linux 及軟路由全平台一鍵訂閱'
+      note: '支援 Windows / macOS / iOS / Android / Linux 全平台統一雲端配置'
     },
     footer: {
-      slogan: '多地區線路，按套餐使用',
-      description: '隨時隨地管理您的訂閱。節點、流量、訂單和邀請返利，都在面板裡。',
+      slogan: '多區域骨幹加速，按需靈活使用',
+      description: '隨時隨地管理您的雲端服務。線路狀態、流量統計與訂單記錄，盡在控制台。',
       copyright: '©',
       dashboard: '進入控制台'
     }
@@ -2105,7 +2105,7 @@ const zhTW = {
         review1: {
           user: '張先生',
           position: '軟體工程師',
-          review: '使用了半年多，速度很穩定，客服回應也很及時。特別是看Netflix很流暢，沒有卡頓現象。'
+          review: '使用了半年多，速度很穩定，客服回應也很及時。遠端辦公與高畫質會議非常流暢，沒有卡頓現象。'
         },
         review2: {
           user: '李女士',
@@ -2160,9 +2160,9 @@ const zhTW = {
         description: '我們在全球主要地區部署了高性能數據中心，採用BGP多線接入，確保您無論身在何處都能享受到極速的網絡體驗。'
       },
       streaming: {
-        badge: '串流解鎖',
-        title: '暢享全球精彩內容',
-        description: '專門優化的串流節點，支援Netflix、Spotify、HBO等主流平台，讓您無地域限制地享受全球精彩內容。'
+        badge: '高畫質媒體加速',
+        title: '暢享穩定頻寬，存取更順暢',
+        description: '針對跨區協作與高畫質影音場景最佳化，提供低抖動、高可用的網路加速體驗。'
       },
       smartRouting: {
         title: '智能路由優化',

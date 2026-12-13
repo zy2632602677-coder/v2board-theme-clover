@@ -427,6 +427,19 @@
         </div>
       </template>
     </MobileSheet>
+
+    <!-- 跳转支付兜底与状态核验弹窗 -->
+    <PaymentRedirectModal
+      v-model:show="showPaymentRedirectModal"
+      :pay-url="paymentRedirectUrl"
+      :trade-no="paymentTradeNo"
+      :amount="paymentAmount"
+      :is-mobile="shouldUseMobileLayout()"
+      :blocked="paymentRedirectBlocked"
+      :checking="checkingPaymentStatus"
+      @check-status="checkPaymentStatus"
+      @go-orders="() => { showPaymentRedirectModal = false; router.push({ path: '/orders', query: { status: '0' } }) }"
+    />
   </div>
 </template>
 
@@ -436,9 +449,15 @@ import { useRouter, useRoute } from 'vue-router'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Plan, type CouponCheckResponse } from '@/api/client'
-import { shouldUseMobileLayout } from '@/utils/deviceDetection'
+import { shouldUseMobileLayout, isMobileOrTabletBrowser } from '@/utils/deviceDetection'
+import {
+  preparePaymentWindow,
+  executePaymentRedirect,
+  closePreopenedWindow
+} from '@/utils/paymentRedirect'
 import PurchaseConfirmDialog from '@/components/PurchaseConfirmDialog.vue'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
+import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -811,20 +830,28 @@ const handlePaymentMethodSelect = (method: any) => {
   selectedPaymentMethod.value = method
 }
 
-// 确认支付
+// 确认支付（同步预开窗口 + Safari / 移动端兜底跳转）
+const showPaymentRedirectModal = ref(false)
+const paymentRedirectUrl = ref('')
+const paymentRedirectBlocked = ref(false)
+const checkingPaymentStatus = ref(false)
+
 const confirmPayment = async () => {
   if (!selectedPaymentMethod.value || !paymentTradeNo.value) {
     message.error('请选择支付方式')
     return
   }
+  if (paymentLoading.value) return
 
   paymentLoading.value = true
+  const preopenedWindow = selectedPaymentMethod.value.id === 0 ? null : preparePaymentWindow()
 
   try {
-    await processPayment(paymentTradeNo.value, selectedPaymentMethod.value)
+    await processPayment(paymentTradeNo.value, selectedPaymentMethod.value, preopenedWindow)
     // 关闭支付方式选择模态框
     showPaymentMethodModal.value = false
   } catch (error: any) {
+    closePreopenedWindow(preopenedWindow)
     const errorMessage = getChineseErrorMessage(error, '支付处理失败，请重试')
     message.error(errorMessage)
   } finally {
@@ -832,13 +859,8 @@ const confirmPayment = async () => {
   }
 }
 
-// 检测是否为移动端
-const isMobileDevice = () => {
-  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-}
-
 // 处理支付
-const processPayment = async (tradeNo: string, method: any) => {
+const processPayment = async (tradeNo: string, method: any, preopenedWindow: Window | null = null) => {
   try {
 
     message.loading('正在处理支付...')
@@ -848,36 +870,56 @@ const processPayment = async (tradeNo: string, method: any) => {
 
     message.destroyAll()
 
-    // 检测设备类型
-    const isMobile = isMobileDevice()
+    // 检测设备类型（兼容 iPadOS 13+）
+    const isMobile = isMobileOrTabletBrowser()
 
     if (paymentResult.type === 1) {
-      // 跳转支付 - 移动端和桌面端都直接跳转
-      window.location.href = paymentResult.data
-      message.info('正在跳转到支付页面，请完成支付')
+      if (!paymentResult.data) {
+        closePreopenedWindow(preopenedWindow)
+        throw new Error('支付链接为空，请重试')
+      }
+      paymentRedirectUrl.value = paymentResult.data
+      const outcome = executePaymentRedirect(paymentResult.data, preopenedWindow)
+      paymentRedirectBlocked.value = !outcome.opened
+      showPaymentRedirectModal.value = true
+
+      if (!outcome.opened) {
+        message.warning('浏览器已拦截自动跳转，请点击弹窗中的按钮前往支付')
+      } else if (outcome.mode === 'same-tab') {
+        message.info('正在跳转到支付页面，请完成支付')
+      } else {
+        message.info('已打开支付页面，请完成支付')
+      }
     } else if (paymentResult.type === 0) {
       // 二维码支付
       if (!paymentResult.data) {
+        closePreopenedWindow(preopenedWindow)
         throw new Error('支付链接为空，请重试')
       }
 
       if (isMobile) {
-        // 移动端直接跳转到支付链接
-        window.location.href = paymentResult.data
+        paymentRedirectUrl.value = paymentResult.data
+        paymentRedirectBlocked.value = false
+        showPaymentRedirectModal.value = true
+        executePaymentRedirect(paymentResult.data, preopenedWindow)
         message.info('正在跳转到支付应用，请完成支付')
       } else {
+        closePreopenedWindow(preopenedWindow)
         // 桌面端生成二维码
         await generatePaymentQRCode(paymentResult.data)
       }
     } else if (paymentResult.type === -1) {
+      closePreopenedWindow(preopenedWindow)
       message.success('订单已完成，套餐已激活')
       showPaymentMethodModal.value = false
       await authStore.fetchUserInfo()
     } else {
+      closePreopenedWindow(preopenedWindow)
       message.error('未知的支付类型，请重试')
     }
 
   } catch (error: any) {
+    closePreopenedWindow(preopenedWindow)
     message.destroyAll()
     const errorMessage = getChineseErrorMessage(error, '支付处理失败，请重试')
     message.error(errorMessage)
@@ -943,21 +985,31 @@ const retryQrCode = async () => {
   }
 }
 
-// 打开支付链接
+// 打开支付链接（兼容 Safari 与移动端）
 const openPaymentUrl = () => {
   if (!paymentQrCode.value) {
     message.error('支付链接为空')
     return
   }
 
-  window.open(paymentQrCode.value, '_blank')
-  message.info('已在新窗口打开支付链接')
+  if (isMobileOrTabletBrowser()) {
+    window.location.assign(paymentQrCode.value)
+    return
+  }
+
+  const opened = window.open(paymentQrCode.value, '_blank', 'noopener,noreferrer')
+  if (opened) {
+    message.info('已在新窗口打开支付链接')
+  } else {
+    window.location.assign(paymentQrCode.value)
+  }
 }
 
 // 检查支付状态
 const checkPaymentStatus = async () => {
-  if (!paymentTradeNo.value) return
+  if (!paymentTradeNo.value || checkingPaymentStatus.value) return
 
+  checkingPaymentStatus.value = true
   try {
     message.loading('正在检查支付状态...')
 
@@ -968,17 +1020,19 @@ const checkPaymentStatus = async () => {
       // 支付成功
       message.success('支付成功！套餐已激活')
       showPaymentModal.value = false
+      showPaymentRedirectModal.value = false
 
       // 刷新用户信息
       await authStore.fetchUserInfo()
       // 不跳转，留在当前页面
     } else if (status === 0) {
       // 仍未支付
-      message.warning('订单尚未支付，请继续扫码支付')
+      message.warning('订单尚未支付，请完成支付后再次核验')
     } else if (status === 2) {
       // 订单已取消
       message.error('订单已取消')
       showPaymentModal.value = false
+      showPaymentRedirectModal.value = false
     } else {
       message.info('订单状态未知，请稍后再试')
     }
@@ -988,6 +1042,8 @@ const checkPaymentStatus = async () => {
 
     const errorMessage = getChineseErrorMessage(error, '检查支付状态失败')
     message.error(`检查支付状态失败: ${errorMessage}`)
+  } finally {
+    checkingPaymentStatus.value = false
   }
 }
 

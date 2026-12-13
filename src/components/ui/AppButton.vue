@@ -33,6 +33,10 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({
+  inheritAttrs: false
+})
+
 export type AppButtonVariant = 'primary' | 'secondary' | 'soft' | 'warning' | 'danger' | 'ghost'
 export type AppButtonSize = 'sm' | 'md' | 'lg' | 'icon'
 
@@ -77,6 +81,8 @@ withDefaults(defineProps<Props>(), {
   white-space: nowrap;
   user-select: none;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   border: 1px solid transparent;
   text-decoration: none;
   box-sizing: border-box;

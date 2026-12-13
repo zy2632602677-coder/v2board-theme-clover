@@ -296,14 +296,16 @@ onMounted(() => {
   left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
-  width: 100vw !important;
+  width: 100% !important;
   height: 100vh !important;
+  height: 100dvh !important;
   background: rgba(0, 0, 0, 0.4) !important;
   z-index: 99999 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 20px !important;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 20px max(16px, env(safe-area-inset-bottom, 16px)) !important;
+  overscroll-behavior: contain !important;
   /* 强制覆盖任何可能的父级定位影响 */
   transform: none !important;
   margin: 0 !important;
@@ -715,13 +717,14 @@ onMounted(() => {
     justify-content: center !important;
     position: fixed !important;
     inset: 0 !important;
-    width: 100vw !important;
+    width: 100% !important;
     height: 100vh !important;
     height: 100dvh !important;
     z-index: 99999 !important;
     display: flex !important;
     transform: none !important;
     margin: 0 !important;
+    overscroll-behavior: contain !important;
     contain: layout style paint !important;
     isolation: isolate !important;
   }

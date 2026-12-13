@@ -21,17 +21,22 @@ export function useScrollStep() {
     const clientHeight = document.documentElement.clientHeight || window.innerHeight
     const viewportMid = scrollTop + clientHeight * 0.45
 
-    const stepSelectors = ['.step-1', '.step-2', '.step-3', '.step-4', '.step-5']
-    const dynamicPoints = stepSelectors.map((selector, idx) => {
-      const el = document.querySelector(`.zujike-theme ${selector}`) as HTMLElement | null
-      if (!el) return stepTriggerPoints[idx] ?? idx * 800
-      return el.getBoundingClientRect().top + scrollTop
-    })
+    const stepSelectors = ['.step-1', '.step-2', '.step-4', '.step-5']
+    const dynamicPoints = stepSelectors
+      .map(selector => {
+        const el = document.querySelector(`.zujike-theme ${selector}`) as HTMLElement | null
+        if (!el) return null
+        return {
+          step: Number(selector.replace('.step-', '')),
+          top: el.getBoundingClientRect().top + scrollTop
+        }
+      })
+      .filter((item): item is { step: number; top: number } => item !== null)
 
     let nextStep = 1
     for (let i = 0; i < dynamicPoints.length; i++) {
-      if (viewportMid >= dynamicPoints[i]) {
-        nextStep = i + 1
+      if (viewportMid >= dynamicPoints[i].top) {
+        nextStep = dynamicPoints[i].step
       }
     }
 

@@ -369,10 +369,14 @@ const props = withDefaults(defineProps<{
   loading?: boolean
   isMobile?: boolean
   isRenew?: boolean
+  initialPeriod?: string
+  initialCouponCode?: string
 }>(), {
   loading: false,
   isMobile: false,
-  isRenew: false
+  isRenew: false,
+  initialPeriod: '',
+  initialCouponCode: ''
 })
 
 const emit = defineEmits<{
@@ -510,14 +514,28 @@ const applyCoupon = async () => {
   }
 }
 
+const resolveInitialPeriodKey = (raw?: string): PurchasePeriodKey | '' => {
+  const normalized = (raw || '').trim().toLowerCase().replace(/_price$/, '')
+  if (!normalized) return ''
+  const matched = availablePeriods.value.find(item => item.key === normalized)
+  return matched ? matched.key : ''
+}
+
 const resetStateForPlan = () => {
   clearCoupon()
   const periods = availablePeriods.value
-  selectedPeriod.value = periods.length > 0 ? periods[0].key : ''
+  const preferred = resolveInitialPeriodKey(props.initialPeriod)
+  selectedPeriod.value = preferred || (periods.length > 0 ? periods[0].key : '')
+
+  const presetCode = (props.initialCouponCode || '').trim()
+  if (presetCode) {
+    couponCode.value = presetCode
+    applyCoupon()
+  }
 }
 
 watch(
-  () => [props.show, props.plan?.id],
+  () => [props.show, props.plan?.id, props.initialPeriod, props.initialCouponCode],
   ([visible]) => {
     if (visible) {
       resetStateForPlan()
@@ -784,6 +802,11 @@ const handleConfirm = () => {
   font-size: 13.5px;
   outline: none;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.purchase-modal-body.is-mobile .coupon-input {
+  height: 42px;
+  font-size: 16px;
 }
 
 .coupon-input.is-compact {

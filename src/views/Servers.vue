@@ -108,6 +108,18 @@
                 <span>{{ tString('app.servers.offline') }}</span>
                 <span class="server-filter-count">{{ offlineCount }}</span>
               </button>
+              <button
+                v-if="nodeTestEnabled && optimizedCount > 0"
+                type="button"
+                role="tab"
+                :aria-selected="optimizedOnly"
+                class="server-filter-btn is-optimized-tab"
+                :class="{ 'is-active': optimizedOnly }"
+                @click="optimizedOnly = !optimizedOnly"
+              >
+                <span>{{ nodeTestLabels.optimizedTab }}</span>
+                <span class="server-filter-count">{{ optimizedCount }}</span>
+              </button>
             </div>
 
             <!-- 关键词搜索框 -->
@@ -210,7 +222,12 @@
                   @contextmenu.prevent
                   draggable="false"
                 />
-                <div class="mobile-server-name">{{ server.name }}</div>
+                <div class="mobile-server-name-wrap">
+                  <div class="mobile-server-name">{{ server.name }}</div>
+                  <span v-if="nodeTestEnabled && isNodeOptimized(server)" class="optimized-badge">
+                    {{ nodeTestLabels.optimizedBadge }}
+                  </span>
+                </div>
                 <span
                   class="status-pill"
                   :class="isServerOnline(server) ? 'is-online' : 'is-offline'"
@@ -221,7 +238,7 @@
               </div>
 
               <!-- 规格参数条 -->
-              <div class="mobile-server-specs">
+              <div class="mobile-server-specs" :class="{ 'has-latency': nodeTestEnabled }">
                 <div class="mobile-spec-cell">
                   <span class="mobile-spec-label">{{ tString('app.servers.protocolType') }}</span>
                   <span class="protocol-pill" :style="getProtocolTagStyle(server.type)">
@@ -237,6 +254,21 @@
                     {{ formatServerRate(server.rate) }}
                   </span>
                 </div>
+                <div v-if="nodeTestEnabled" class="mobile-spec-cell">
+                  <span class="mobile-spec-label">{{ nodeTestLabels.colLatency }}</span>
+                  <button
+                    v-if="isNodeOptimized(server)"
+                    type="button"
+                    class="latency-pill"
+                    :class="getLatencyClass(server)"
+                    :disabled="isTestingNode(server)"
+                    @click="handleNodeTestClick(server)"
+                  >
+                    <span class="latency-dot" aria-hidden="true"></span>
+                    <span>{{ getLatencyDisplayText(server) }}</span>
+                  </button>
+                  <span v-else class="latency-muted">—</span>
+                </div>
               </div>
 
               <!-- 服务器地址 -->
@@ -248,12 +280,12 @@
                 <code class="server-address-code">{{ server.host }}:{{ server.port }}</code>
               </div>
 
-              <!-- 解锁信息区域 -->
+              <!-- 解锁信息区域（最多显示 4 个图标，超出折叠为 +N） -->
               <div v-if="separateTags(server.tags).unlockTags.length > 0" class="mobile-server-unlock">
                 <div class="mobile-spec-label">{{ tString('app.servers.mediaUnlock') }}</div>
                 <div class="mobile-unlock-icons">
                   <div
-                    v-for="tag in separateTags(server.tags).unlockTags"
+                    v-for="tag in separateTags(server.tags).unlockTags.slice(0, 4)"
                     :key="tag"
                     class="mobile-streaming-icon"
                   >
@@ -293,12 +325,37 @@
                       {{ parseUnlockTag(tag).displayLabel }}
                     </span>
                   </div>
+                  <button
+                    v-if="separateTags(server.tags).unlockTags.length > 4 && isNodeOptimized(server) && nodeTestEnabled"
+                    type="button"
+                    class="unlock-more-pill"
+                    @click="handleNodeTestClick(server)"
+                  >
+                    +{{ separateTags(server.tags).unlockTags.length - 4 }}
+                  </button>
+                  <span
+                    v-else-if="separateTags(server.tags).unlockTags.length > 4"
+                    class="unlock-more-pill is-static"
+                  >
+                    +{{ separateTags(server.tags).unlockTags.length - 4 }}
+                  </span>
                 </div>
               </div>
 
               <!-- 操作按钮 -->
-              <div v-if="!$isXboard" class="mobile-server-footer">
-                <AppButton variant="soft" size="sm" block @click="showQRCode(server)">
+              <div v-if="!$isXboard || (nodeTestEnabled && isNodeOptimized(server))" class="mobile-server-footer">
+                <AppButton
+                  v-if="nodeTestEnabled && isNodeOptimized(server)"
+                  variant="primary"
+                  size="sm"
+                  block
+                  :loading="isTestingNode(server)"
+                  :disabled="cooldownRemaining > 0 && !getCachedNodeResult(server)"
+                  @click="handleNodeTestClick(server)"
+                >
+                  {{ getTestButtonLabel(server) }}
+                </AppButton>
+                <AppButton v-if="!$isXboard" variant="soft" size="sm" block @click="showQRCode(server)">
                   <template #icon>
                     <svg class="qr-btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -364,11 +421,242 @@
         </div>
       </template>
     </DesktopModal>
+
+    <!-- 分节点实时延迟与流媒体解锁测试详情弹窗（桌面端） -->
+    <DesktopModal
+      v-if="!isMobileViewport"
+      :show="showTestModal"
+      :title="nodeTestLabels.modalTitle"
+      :show-close-button="true"
+      width="580px"
+      max-width="calc(100vw - 32px)"
+      @update:show="showTestModal = $event"
+      @close="showTestModal = false"
+    >
+      <div v-if="activeTestServer" class="node-test-body">
+        <div class="node-test-head">
+          <div class="node-test-identity">
+            <img
+              :src="`/flags/${getCountryInfo(activeTestServer.name).code.toLowerCase()}.svg`"
+              :alt="getCountryInfo(activeTestServer.name).name"
+              class="node-test-flag"
+              @error="(e: Event) => { const target = e.target as HTMLImageElement; if (target) target.src = '/flags/un.svg' }"
+            />
+            <div class="node-test-title-col">
+              <div class="node-test-name-row">
+                <span class="node-test-name">{{ activeTestServer.name }}</span>
+                <span class="optimized-badge">{{ nodeTestLabels.optimizedBadge }}</span>
+              </div>
+              <div class="node-test-meta-row">
+                <span class="protocol-pill" :style="getProtocolTagStyle(activeTestServer.type)">
+                  {{ getServerTypeLabel(activeTestServer.type) }}
+                </span>
+                <span class="rate-pill" :class="getNumericRate(activeTestServer.rate) > 1 ? 'is-high' : 'is-normal'">
+                  {{ formatServerRate(activeTestServer.rate) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时延迟结果条 -->
+        <div class="node-latency-panel">
+          <div class="node-latency-main">
+            <span class="node-latency-label">{{ nodeTestLabels.latencyHeading }}</span>
+            <div v-if="activeTestLoading" class="node-latency-loading">
+              <n-spin size="small" />
+              <span>{{ nodeTestLabels.testingNow }}</span>
+            </div>
+            <div v-else-if="activeTestError" class="node-latency-error">
+              {{ activeTestError }}
+            </div>
+            <div v-else-if="activeTestResult" class="node-latency-value-row">
+              <span class="latency-pill is-large" :class="getLatencyClassFromResult(activeTestResult)">
+                <span class="latency-dot" aria-hidden="true"></span>
+                <span>{{ formatResultLatency(activeTestResult) }}</span>
+              </span>
+              <span v-if="activeTestResult.cached" class="test-cache-tag">
+                {{ nodeTestLabels.cachedTag }}
+              </span>
+              <span class="test-time-text">
+                {{ formatCheckedAt(activeTestResult.checkedAt) }}
+              </span>
+            </div>
+          </div>
+          <p class="node-latency-note">{{ nodeTestLabels.latencyNote }}</p>
+        </div>
+
+        <!-- 主流流媒体解锁矩阵 -->
+        <div v-if="activeTestResult" class="node-streaming-section">
+          <div class="node-streaming-header">
+            <span class="node-streaming-title">{{ nodeTestLabels.streamingMatrixTitle }}</span>
+            <span class="node-streaming-source">
+              {{ activeTestResult.source === 'probe' ? nodeTestLabels.sourceProbe : nodeTestLabels.sourceTags }}
+            </span>
+          </div>
+          <div class="node-streaming-grid">
+            <div
+              v-for="item in activeTestResult.streaming"
+              :key="item.service"
+              class="streaming-matrix-card"
+              :class="`is-${item.status}`"
+            >
+              <div class="streaming-card-left">
+                <img
+                  v-if="getStreamingIconUrl(item.service)"
+                  :src="getStreamingIconUrl(item.service)"
+                  :alt="item.service"
+                  class="streaming-card-icon"
+                  draggable="false"
+                />
+                <span class="streaming-card-name">{{ item.service }}</span>
+              </div>
+              <div class="streaming-card-right">
+                <span v-if="item.region" class="streaming-region-chip">{{ item.region }}</span>
+                <span class="streaming-status-pill" :class="`is-${item.status}`">
+                  {{ getStreamingStatusText(item.status) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="node-test-footer">
+          <AppButton variant="secondary" size="md" @click="showTestModal = false">
+            {{ tString('app.common.close') }}
+          </AppButton>
+          <AppButton
+            v-if="activeTestServer"
+            variant="primary"
+            size="md"
+            :loading="activeTestLoading"
+            :disabled="cooldownRemaining > 0"
+            @click="runNodeTest(activeTestServer, true)"
+          >
+            {{ cooldownRemaining > 0 ? `${nodeTestLabels.retestBtn} (${cooldownRemaining}s)` : nodeTestLabels.retestBtn }}
+          </AppButton>
+        </div>
+      </template>
+    </DesktopModal>
+
+    <!-- 分节点实时延迟与流媒体解锁测试详情抽屉（移动端） -->
+    <MobileSheet
+      v-else
+      :show="showTestModal"
+      :title="nodeTestLabels.modalTitle"
+      @update:show="showTestModal = $event"
+      @close="showTestModal = false"
+    >
+      <div v-if="activeTestServer" class="node-test-body is-mobile">
+        <div class="node-test-head">
+          <div class="node-test-identity">
+            <img
+              :src="`/flags/${getCountryInfo(activeTestServer.name).code.toLowerCase()}.svg`"
+              :alt="getCountryInfo(activeTestServer.name).name"
+              class="node-test-flag"
+              @error="(e: Event) => { const target = e.target as HTMLImageElement; if (target) target.src = '/flags/un.svg' }"
+            />
+            <div class="node-test-title-col">
+              <div class="node-test-name-row">
+                <span class="node-test-name">{{ activeTestServer.name }}</span>
+                <span class="optimized-badge">{{ nodeTestLabels.optimizedBadge }}</span>
+              </div>
+              <div class="node-test-meta-row">
+                <span class="protocol-pill" :style="getProtocolTagStyle(activeTestServer.type)">
+                  {{ getServerTypeLabel(activeTestServer.type) }}
+                </span>
+                <span class="rate-pill" :class="getNumericRate(activeTestServer.rate) > 1 ? 'is-high' : 'is-normal'">
+                  {{ formatServerRate(activeTestServer.rate) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="node-latency-panel">
+          <div class="node-latency-main">
+            <span class="node-latency-label">{{ nodeTestLabels.latencyHeading }}</span>
+            <div v-if="activeTestLoading" class="node-latency-loading">
+              <n-spin size="small" />
+              <span>{{ nodeTestLabels.testingNow }}</span>
+            </div>
+            <div v-else-if="activeTestError" class="node-latency-error">
+              {{ activeTestError }}
+            </div>
+            <div v-else-if="activeTestResult" class="node-latency-value-row">
+              <span class="latency-pill is-large" :class="getLatencyClassFromResult(activeTestResult)">
+                <span class="latency-dot" aria-hidden="true"></span>
+                <span>{{ formatResultLatency(activeTestResult) }}</span>
+              </span>
+              <span v-if="activeTestResult.cached" class="test-cache-tag">
+                {{ nodeTestLabels.cachedTag }}
+              </span>
+            </div>
+          </div>
+          <p class="node-latency-note">{{ nodeTestLabels.latencyNote }}</p>
+        </div>
+
+        <div v-if="activeTestResult" class="node-streaming-section">
+          <div class="node-streaming-header">
+            <span class="node-streaming-title">{{ nodeTestLabels.streamingMatrixTitle }}</span>
+            <span class="node-streaming-source">
+              {{ activeTestResult.source === 'probe' ? nodeTestLabels.sourceProbe : nodeTestLabels.sourceTags }}
+            </span>
+          </div>
+          <div class="node-streaming-grid is-mobile">
+            <div
+              v-for="item in activeTestResult.streaming"
+              :key="item.service"
+              class="streaming-matrix-card"
+              :class="`is-${item.status}`"
+            >
+              <div class="streaming-card-left">
+                <img
+                  v-if="getStreamingIconUrl(item.service)"
+                  :src="getStreamingIconUrl(item.service)"
+                  :alt="item.service"
+                  class="streaming-card-icon"
+                  draggable="false"
+                />
+                <span class="streaming-card-name">{{ item.service }}</span>
+              </div>
+              <div class="streaming-card-right">
+                <span v-if="item.region" class="streaming-region-chip">{{ item.region }}</span>
+                <span class="streaming-status-pill" :class="`is-${item.status}`">
+                  {{ getStreamingStatusText(item.status) }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="node-test-footer is-mobile">
+          <AppButton variant="secondary" size="md" block @click="showTestModal = false">
+            {{ tString('app.common.close') }}
+          </AppButton>
+          <AppButton
+            v-if="activeTestServer"
+            variant="primary"
+            size="md"
+            block
+            :loading="activeTestLoading"
+            :disabled="cooldownRemaining > 0"
+            @click="runNodeTest(activeTestServer, true)"
+          >
+            {{ cooldownRemaining > 0 ? `${nodeTestLabels.retestBtn} (${cooldownRemaining}s)` : nodeTestLabels.retestBtn }}
+          </AppButton>
+        </div>
+      </template>
+    </MobileSheet>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, h, nextTick, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, h, nextTick, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   NSpin,
@@ -378,11 +666,19 @@ import {
 } from 'naive-ui'
 import { useMessage } from '@/composables/useToast'
 import type { DataTableColumns } from 'naive-ui'
-import { apiClient, type Server } from '../api/client'
+import { apiClient, type Server, type NodeTestResult } from '../api/client'
 import { isXboardBackend } from '@/utils/configLoader'
-import { getCountryInfo, isServerOnline, getServerTypeLabel } from '@/utils/serverRegion'
+import { copyText } from '@/utils/clipboard'
+import {
+  getCountryInfo,
+  isServerOnline,
+  getServerTypeLabel,
+  isOptimizedServer,
+  getStreamingIconUrl
+} from '@/utils/serverRegion'
 import QRCode from 'qrcode'
 import DesktopModal from '../components/DesktopModal.vue'
+import MobileSheet from '../components/MobileSheet.vue'
 import WorldMap from '../components/WorldMap.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
@@ -399,10 +695,198 @@ const servers = ref<Server[]>([])
 const loading = ref(true)
 const error = ref('')
 const statusFilter = ref<'all' | 'online' | 'offline'>('all')
+const optimizedOnly = ref(false)
 const searchKeyword = ref('')
 const regionFilter = ref('')
 const protocolFilter = ref('')
 const message = useMessage()
+
+const isMobileViewport = ref(typeof window !== 'undefined' ? window.innerWidth <= 768 : false)
+const handleWindowResize = () => {
+  isMobileViewport.value = window.innerWidth <= 768
+}
+
+// 分节点延迟与流媒体解锁测试状态（带冷却保护）
+const nodeTestEnabled = computed(() => config?.NODE_TEST?.ENABLED !== false)
+const nodeTestResults = ref<Record<string, NodeTestResult>>({})
+const testingNodeKey = ref('')
+const cooldownRemaining = ref(0)
+let cooldownTimer: ReturnType<typeof setInterval> | null = null
+
+const showTestModal = ref(false)
+const activeTestServer = ref<Server | null>(null)
+const activeTestLoading = ref(false)
+const activeTestError = ref('')
+
+const nodeTestLabels = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  return isEn
+    ? {
+        optimizedTab: 'Optimized',
+        optimizedBadge: 'Optimized',
+        colLatency: 'Latency',
+        pendingTest: 'Untested',
+        testAction: 'Test',
+        viewReport: 'Report',
+        retestBtn: 'Retest',
+        timeout: 'Timeout',
+        modalTitle: 'Node Latency & Streaming Check',
+        latencyHeading: 'Real-time Latency',
+        testingNow: 'Probing node...',
+        cachedTag: '60s Shared Cache',
+        latencyNote: 'Server-to-node TCP handshake latency (for reference; rate-limited to protect network resources).',
+        streamingMatrixTitle: 'Mainstream Streaming Unlock Status',
+        sourceProbe: 'Live Probe',
+        sourceTags: 'Parsed from Node Tags',
+        statusUnlocked: 'Unlocked',
+        statusRestricted: 'Originals / Restricted',
+        statusLocked: 'Not Unlocked',
+        statusUnknown: 'Untested'
+      }
+    : {
+        optimizedTab: '优化节点',
+        optimizedBadge: '优化',
+        colLatency: '实时延迟',
+        pendingTest: '待测',
+        testAction: '测试',
+        viewReport: '详情',
+        retestBtn: '重新测试',
+        timeout: '超时',
+        modalTitle: '节点延迟与流媒体解锁检测',
+        latencyHeading: '实时连通延迟',
+        testingNow: '正在安全探测节点...',
+        cachedTag: '60s 缓存复用',
+        latencyNote: '服务器到节点入口的 TCP 连通延迟（内置频次与并发保护，避免过度占用网络资源）。',
+        streamingMatrixTitle: '主流流媒体解锁状态',
+        sourceProbe: '实时探针检测',
+        sourceTags: '节点标签解析',
+        statusUnlocked: '已解锁',
+        statusRestricted: '仅自制/受限',
+        statusLocked: '未解锁',
+        statusUnknown: '未标注'
+      }
+})
+
+const getNodeCacheKey = (server: Pick<Server, 'id' | 'type'>) => `${server.type || 'unknown'}-${server.id}`
+const isNodeOptimized = (server: Server) => isOptimizedServer(server, config)
+const getCachedNodeResult = (server: Server): NodeTestResult | null => {
+  return nodeTestResults.value[getNodeCacheKey(server)] || null
+}
+const isTestingNode = (server: Server) => testingNodeKey.value === getNodeCacheKey(server)
+
+const startCooldown = (seconds: number) => {
+  const target = Math.max(1, Math.ceil(seconds))
+  cooldownRemaining.value = target
+  if (cooldownTimer) clearInterval(cooldownTimer)
+  cooldownTimer = setInterval(() => {
+    if (cooldownRemaining.value <= 1) {
+      cooldownRemaining.value = 0
+      if (cooldownTimer) {
+        clearInterval(cooldownTimer)
+        cooldownTimer = null
+      }
+    } else {
+      cooldownRemaining.value -= 1
+    }
+  }, 1000)
+}
+
+const getLatencyClassFromResult = (res: NodeTestResult | null): string => {
+  if (!res) return 'is-pending'
+  if (!res.online || res.latencyMs === null) return 'is-bad'
+  if (res.latencyMs < 80) return 'is-good'
+  if (res.latencyMs <= 180) return 'is-mid'
+  return 'is-bad'
+}
+
+const getLatencyClass = (server: Server): string => {
+  return getLatencyClassFromResult(getCachedNodeResult(server))
+}
+
+const formatResultLatency = (res: NodeTestResult | null): string => {
+  if (!res) return nodeTestLabels.value.pendingTest
+  if (!res.online || res.latencyMs === null) return nodeTestLabels.value.timeout
+  return `${res.latencyMs} ms`
+}
+
+const getLatencyDisplayText = (server: Server): string => {
+  if (isTestingNode(server)) return '...'
+  return formatResultLatency(getCachedNodeResult(server))
+}
+
+const getTestButtonLabel = (server: Server): string => {
+  if (isTestingNode(server)) return nodeTestLabels.value.testingNow
+  if (getCachedNodeResult(server)) return nodeTestLabels.value.viewReport
+  if (cooldownRemaining.value > 0) return `${nodeTestLabels.value.testAction} (${cooldownRemaining.value}s)`
+  return nodeTestLabels.value.testAction
+}
+
+const getStreamingStatusText = (status: string): string => {
+  if (status === 'unlocked') return nodeTestLabels.value.statusUnlocked
+  if (status === 'restricted') return nodeTestLabels.value.statusRestricted
+  if (status === 'locked') return nodeTestLabels.value.statusLocked
+  return nodeTestLabels.value.statusUnknown
+}
+
+const formatCheckedAt = (ts: number): string => {
+  if (!ts) return ''
+  return new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
+const activeTestResult = computed<NodeTestResult | null>(() => {
+  if (!activeTestServer.value) return null
+  return getCachedNodeResult(activeTestServer.value)
+})
+
+const runNodeTest = async (server: Server, forceRetest = false) => {
+  if (!nodeTestEnabled.value || !isNodeOptimized(server)) return
+  const key = getNodeCacheKey(server)
+  const existing = nodeTestResults.value[key]
+  if (existing && !forceRetest) {
+    activeTestError.value = ''
+    return
+  }
+  if (cooldownRemaining.value > 0) {
+    message.warning(`请 ${cooldownRemaining.value} 秒后再发起新测试`)
+    return
+  }
+
+  testingNodeKey.value = key
+  activeTestLoading.value = true
+  activeTestError.value = ''
+  try {
+    const result = await apiClient.testOptimizedNode(server.id, server.type)
+    nodeTestResults.value = {
+      ...nodeTestResults.value,
+      [key]: result
+    }
+    const cdSec = Number(config?.NODE_TEST?.USER_COOLDOWN_SECONDS ?? 10)
+    if (!result.cached) {
+      startCooldown(cdSec)
+    } else {
+      startCooldown(Math.min(3, cdSec))
+    }
+  } catch (err: any) {
+    const retryAfter = err?.response?.data?.retryAfter
+    if (err?.response?.status === 429 && retryAfter) {
+      startCooldown(Number(retryAfter))
+    }
+    const msg = err?.response?.data?.message || err?.message || '节点测试失败，请稍后重试'
+    activeTestError.value = msg
+    message.error(msg)
+  } finally {
+    testingNodeKey.value = ''
+    activeTestLoading.value = false
+  }
+}
+
+const handleNodeTestClick = (server: Server) => {
+  if (!nodeTestEnabled.value || !isNodeOptimized(server)) return
+  activeTestServer.value = server
+  activeTestError.value = ''
+  showTestModal.value = true
+  runNodeTest(server, false)
+}
 
 const summaryLabels = computed(() => {
   const isEn = currentLocale.value === 'en-US'
@@ -438,6 +922,7 @@ const summaryLabels = computed(() => {
 // 节点统计与多维筛选
 const onlineCount = computed(() => servers.value.filter(isServerOnline).length)
 const offlineCount = computed(() => servers.value.length - onlineCount.value)
+const optimizedCount = computed(() => servers.value.filter(isNodeOptimized).length)
 const onlinePercent = computed(() => {
   if (servers.value.length === 0) return 0
   return Math.round((onlineCount.value / servers.value.length) * 100)
@@ -472,6 +957,7 @@ const filteredServers = computed(() => {
   return servers.value.filter(server => {
     if (statusFilter.value === 'online' && !isServerOnline(server)) return false
     if (statusFilter.value === 'offline' && isServerOnline(server)) return false
+    if (optimizedOnly.value && !isNodeOptimized(server)) return false
     if (protocolFilter.value && server.type !== protocolFilter.value) return false
     if (regionFilter.value && getCountryInfo(server.name).code !== regionFilter.value) return false
     if (searchKeyword.value) {
@@ -562,6 +1048,7 @@ const baseColumns = computed<DataTableColumns<Server>>(() => [
     },
     render: (row) => {
       const countryInfo = getCountryInfo(row.name)
+      const optimized = nodeTestEnabled.value && isNodeOptimized(row)
       return h('div', { class: 'server-name-cell' }, [
         h('img', {
           src: `/flags/${countryInfo.code.toLowerCase()}.svg`,
@@ -576,7 +1063,8 @@ const baseColumns = computed<DataTableColumns<Server>>(() => [
             e.preventDefault()
           }
         }),
-        h('span', { class: 'server-name-text' }, row.name)
+        h('span', { class: 'server-name-text' }, row.name),
+        optimized ? h('span', { class: 'optimized-badge' }, nodeTestLabels.value.optimizedBadge) : null
       ])
     }
   },
@@ -619,17 +1107,121 @@ const otherColumns = computed<DataTableColumns<Server>>(() => [
     }, formatServerRate(row.rate))
   },
   {
+    title: nodeTestLabels.value.colLatency,
+    key: 'latency',
+    width: 112,
+    align: 'center',
+    render: (row) => {
+      if (!nodeTestEnabled.value || !isNodeOptimized(row)) {
+        return h('span', { class: 'latency-muted' }, '—')
+      }
+      return h('button', {
+        type: 'button',
+        class: `latency-pill ${getLatencyClass(row)}`,
+        disabled: isTestingNode(row),
+        onClick: () => handleNodeTestClick(row)
+      }, [
+        h('span', { class: 'latency-dot', 'aria-hidden': 'true' }),
+        h('span', getLatencyDisplayText(row))
+      ])
+    }
+  },
+  {
     title: tString('app.servers.mediaUnlock'),
     key: 'unlock',
     minWidth: 200,
     align: 'center',
     titleAlign: 'center',
     render: (row) => {
-      // 从真实的tags数据中提取解锁标签
+      // 从真实的tags数据中提取解锁标签，列表最多展示 4 个核心图标，超出折叠为 +N
       const { unlockTags } = separateTags(row.tags)
 
       if (unlockTags.length === 0) {
         return h('span', { class: 'unlock-empty-text' }, tString('app.servers.none'))
+      }
+
+      const visibleTags = unlockTags.slice(0, 4)
+      const hiddenCount = unlockTags.length - visibleTags.length
+
+      const children = visibleTags.map((tag: string) => {
+        const parsed = parseUnlockTag(tag)
+        const restricted = isUnlockRestricted(parsed)
+        const iconConfig = getStreamingIconConfig(parsed.service)
+
+        if (!iconConfig.url) {
+          return h('span', {
+            class: `unlock-text-pill ${restricted ? 'is-warning' : ''}`,
+            title: formatUnlockTooltip(parsed)
+          }, parsed.displayLabel)
+        }
+
+        return h('div', {
+          class: 'streaming-icon-wrapper',
+          style: {
+            position: 'relative',
+            display: 'inline-flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            cursor: 'pointer'
+          },
+          title: formatUnlockTooltip(parsed)
+        }, [
+          h('img', {
+            src: iconConfig.url,
+            alt: parsed.service,
+            draggable: false,
+            style: {
+              height: '22px',
+              width: 'auto',
+              maxWidth: '68px',
+              borderRadius: '4px',
+              objectFit: 'contain',
+              filter: 'none',
+              border: restricted ? '1.5px solid #d97706' : 'none',
+              transition: 'transform 0.2s ease',
+              cursor: 'pointer',
+              userSelect: 'none'
+            },
+            onMouseenter: (e: Event) => {
+              const target = e.target as HTMLImageElement
+              target.style.transform = 'scale(1.08)'
+            },
+            onMouseleave: (e: Event) => {
+              const target = e.target as HTMLImageElement
+              target.style.transform = 'scale(1)'
+            },
+            onContextmenu: (e: Event) => {
+              e.preventDefault()
+            },
+            onError: (e: Event) => {
+              const target = e.target as HTMLImageElement
+              target.style.display = 'none'
+              const parent = target.parentElement
+              if (parent && !parent.querySelector('.unlock-text-pill')) {
+                const pill = document.createElement('span')
+                pill.className = 'unlock-text-pill'
+                pill.textContent = parsed.displayLabel
+                parent.appendChild(pill)
+              }
+            }
+          }),
+          restricted ? h('div', {
+            class: 'unlock-warn-badge'
+          }, '!') : null
+        ])
+      })
+
+      if (hiddenCount > 0) {
+        const optimized = nodeTestEnabled.value && isNodeOptimized(row)
+        children.push(
+          optimized
+            ? h('button', {
+                type: 'button',
+                class: 'unlock-more-pill',
+                onClick: () => handleNodeTestClick(row)
+              }, `+${hiddenCount}`)
+            : h('span', { class: 'unlock-more-pill is-static' }, `+${hiddenCount}`)
+        )
       }
 
       return h('div', {
@@ -641,123 +1233,75 @@ const otherColumns = computed<DataTableColumns<Server>>(() => [
           alignItems: 'center',
           padding: '2px 0'
         }
-      },
-        unlockTags.map((tag: string) => {
-          const parsed = parseUnlockTag(tag)
-          const restricted = isUnlockRestricted(parsed)
-          const iconConfig = getStreamingIconConfig(parsed.service)
-
-          // 无内置图标的自定义解锁标签（如 TikTok / ChatGPT / 流媒体解锁）渲染为清爽胶囊
-          if (!iconConfig.url) {
-            return h('span', {
-              class: `unlock-text-pill ${restricted ? 'is-warning' : ''}`,
-              title: formatUnlockTooltip(parsed)
-            }, parsed.displayLabel)
-          }
-
-          return h('div', {
-            class: 'streaming-icon-wrapper',
-            style: {
-              position: 'relative',
-              display: 'inline-flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              cursor: 'pointer'
-            },
-            title: formatUnlockTooltip(parsed)
-          }, [
-            h('img', {
-              src: iconConfig.url,
-              alt: parsed.service,
-              draggable: false,
-              style: {
-                height: '22px',
-                width: 'auto',
-                maxWidth: '68px',
-                borderRadius: '4px',
-                objectFit: 'contain',
-                filter: 'none',
-                border: restricted ? '1.5px solid #d97706' : 'none',
-                transition: 'transform 0.2s ease',
-                cursor: 'pointer',
-                userSelect: 'none'
-              },
-              onMouseenter: (e: Event) => {
-                const target = e.target as HTMLImageElement
-                target.style.transform = 'scale(1.08)'
-              },
-              onMouseleave: (e: Event) => {
-                const target = e.target as HTMLImageElement
-                target.style.transform = 'scale(1)'
-              },
-              onContextmenu: (e: Event) => {
-                e.preventDefault()
-              },
-              onError: (e: Event) => {
-                const target = e.target as HTMLImageElement
-                target.style.display = 'none'
-                const parent = target.parentElement
-                if (parent && !parent.querySelector('.unlock-text-pill')) {
-                  const pill = document.createElement('span')
-                  pill.className = 'unlock-text-pill'
-                  pill.textContent = parsed.displayLabel
-                  parent.appendChild(pill)
-                }
-              }
-            }),
-            restricted ? h('div', {
-              class: 'unlock-warn-badge'
-            }, '!') : null
-          ])
-        })
-      )
+      }, children)
     }
   },
   {
     title: tString('app.servers.colActions'),
     key: 'qrcode',
-    width: 80,
+    width: 126,
     align: 'center',
     titleAlign: 'center',
-    render: (row) => h('div', {
-      style: {
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        width: '100%'
+    render: (row) => {
+      const optimized = nodeTestEnabled.value && isNodeOptimized(row)
+      const actionNodes: any[] = []
+      if (optimized) {
+        actionNodes.push(
+          h('button', {
+            type: 'button',
+            class: 'table-test-btn',
+            disabled: isTestingNode(row) || (cooldownRemaining.value > 0 && !getCachedNodeResult(row)),
+            onClick: () => handleNodeTestClick(row)
+          }, getTestButtonLabel(row))
+        )
       }
-    }, [
-      h('button', {
-        type: 'button',
-        class: 'table-qr-btn',
-        title: tString('app.servers.viewQr'),
-        'aria-label': tString('app.servers.viewQr'),
-        onClick: () => showQRCode(row)
-      }, [
-        h('svg', {
-          width: '15',
-          height: '15',
-          viewBox: '0 0 24 24',
-          fill: 'none',
-          stroke: 'currentColor',
-          'stroke-width': '1.8',
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round'
-        }, [
-          h('rect', { x: '3', y: '3', width: '7', height: '7', rx: '1' }),
-          h('rect', { x: '14', y: '3', width: '7', height: '7', rx: '1' }),
-          h('rect', { x: '3', y: '14', width: '7', height: '7', rx: '1' }),
-          h('path', { d: 'M14 14h3v3h-3zM17 17h4M17 21h4M14 21h1' })
-        ])
-      ])
-    ])
+      if (!isXboard) {
+        actionNodes.push(
+          h('button', {
+            type: 'button',
+            class: 'table-qr-btn',
+            title: tString('app.servers.viewQr'),
+            'aria-label': tString('app.servers.viewQr'),
+            onClick: () => showQRCode(row)
+          }, [
+            h('svg', {
+              width: '15',
+              height: '15',
+              viewBox: '0 0 24 24',
+              fill: 'none',
+              stroke: 'currentColor',
+              'stroke-width': '1.8',
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round'
+            }, [
+              h('rect', { x: '3', y: '3', width: '7', height: '7', rx: '1' }),
+              h('rect', { x: '14', y: '3', width: '7', height: '7', rx: '1' }),
+              h('rect', { x: '3', y: '14', width: '7', height: '7', rx: '1' }),
+              h('path', { d: 'M14 14h3v3h-3zM17 17h4M17 21h4M14 21h1' })
+            ])
+          ])
+        )
+      }
+      if (actionNodes.length === 0) {
+        return h('span', { class: 'latency-muted' }, '—')
+      }
+      return h('div', {
+        style: {
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: '6px',
+          width: '100%'
+        }
+      }, actionNodes)
+    }
   }
 ])
 
-// 动态表格列定义 - 根据配置与后端类型决定是否显示地址列/二维码列
+// 动态表格列定义 - 根据配置与后端类型决定是否显示地址列/操作列
 const columns = computed<DataTableColumns<Server>>(() => {
   const showAddressColumn = !isXboard && config.FEATURES?.SERVERS_SHOW_ADDRESS_COLUMN !== false
-  const tailColumns = isXboard
+  const tailColumns = isXboard && !nodeTestEnabled.value
     ? otherColumns.value.filter(col => (col as any).key !== 'qrcode')
     : otherColumns.value
 
@@ -1158,16 +1702,17 @@ const generateSubscriptionLink = (server: Server): string => {
   }
 }
 
-// 复制订阅链接
-const copySubscriptionLink = () => {
+// 复制订阅链接（兼容 iOS Safari）
+const copySubscriptionLink = async () => {
   if (!selectedServer.value) return
 
   const link = generateSubscriptionLink(selectedServer.value)
-  navigator.clipboard.writeText(link).then(() => {
+  const ok = await copyText(link)
+  if (ok) {
     message.success('订阅链接已复制到剪贴板')
-  }).catch(() => {
+  } else {
     message.error('复制失败')
-  })
+  }
 }
 
 
@@ -1191,7 +1736,16 @@ watch(
 
 // 页面挂载时获取数据
 onMounted(() => {
+  window.addEventListener('resize', handleWindowResize)
   fetchServers()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleWindowResize)
+  if (cooldownTimer) {
+    clearInterval(cooldownTimer)
+    cooldownTimer = null
+  }
 })
 </script>
 
@@ -1980,5 +2534,466 @@ onMounted(() => {
   .desktop-table {
     display: block;
   }
+}
+
+/* ==================== 优化节点徽标、实时延迟胶囊与流媒体矩阵弹窗 ==================== */
+.mobile-server-name-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mobile-server-name-wrap .mobile-server-name {
+  flex: initial;
+  min-width: 0;
+}
+
+.optimized-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #1f6b5b;
+  background: rgba(41, 135, 115, 0.12);
+  border: 1px solid rgba(41, 135, 115, 0.22);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.latency-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.latency-pill:hover:not(:disabled) {
+  border-color: rgba(41, 135, 115, 0.35);
+}
+
+.latency-pill:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.latency-pill.is-large {
+  padding: 5px 12px;
+  font-size: 13.5px;
+}
+
+.latency-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+
+.latency-pill.is-good {
+  background: rgba(16, 185, 129, 0.11);
+  border-color: rgba(16, 185, 129, 0.26);
+  color: #047857;
+}
+
+.latency-pill.is-good .latency-dot {
+  background: #10b981;
+}
+
+.latency-pill.is-mid {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.28);
+  color: #b45309;
+}
+
+.latency-pill.is-mid .latency-dot {
+  background: #f59e0b;
+}
+
+.latency-pill.is-bad {
+  background: rgba(239, 68, 68, 0.11);
+  border-color: rgba(239, 68, 68, 0.26);
+  color: #b91c1c;
+}
+
+.latency-pill.is-bad .latency-dot {
+  background: #ef4444;
+}
+
+.latency-muted {
+  color: #94a3b8;
+  font-size: 12.5px;
+}
+
+.unlock-more-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(41, 135, 115, 0.24);
+  background: rgba(41, 135, 115, 0.1);
+  color: #1f6b5b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.unlock-more-pill.is-static {
+  cursor: default;
+  border-color: rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.12);
+  color: #64748b;
+}
+
+.table-test-btn {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(41, 135, 115, 0.28);
+  background: rgba(41, 135, 115, 0.1);
+  color: #1f6b5b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.table-test-btn:hover:not(:disabled) {
+  background: rgba(41, 135, 115, 0.18);
+  border-color: rgba(41, 135, 115, 0.45);
+}
+
+.table-test-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mobile-server-specs.has-latency {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mobile-server-footer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* 节点测试详情弹窗 */
+.node-test-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.node-test-body.is-mobile {
+  padding: 14px 18px 18px;
+}
+
+.node-test-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.node-test-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.node-test-flag {
+  width: 34px;
+  height: 24px;
+  border-radius: 5px;
+  object-fit: cover;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+}
+
+.node-test-title-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.node-test-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.node-test-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-test-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.node-latency-panel {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8faf9;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.node-latency-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.node-latency-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.node-latency-loading,
+.node-latency-value-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #475569;
+}
+
+.node-latency-error {
+  font-size: 12.5px;
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.test-cache-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #0369a1;
+  background: rgba(14, 165, 233, 0.12);
+}
+
+.test-time-text {
+  font-size: 11.5px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.node-latency-note {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.node-streaming-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.node-streaming-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.node-streaming-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.node-streaming-source {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.node-streaming-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.node-streaming-grid.is-mobile {
+  grid-template-columns: 1fr;
+}
+
+.streaming-matrix-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.streaming-card-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.streaming-card-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.streaming-card-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+.streaming-card-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.streaming-region-chip {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+}
+
+.streaming-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.streaming-status-pill.is-unlocked {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+}
+
+.streaming-status-pill.is-restricted {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+.streaming-status-pill.is-locked {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+
+.streaming-status-pill.is-unknown {
+  background: rgba(148, 163, 184, 0.16);
+  color: #64748b;
+}
+
+.node-test-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+
+.node-test-footer.is-mobile {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+}
+
+/* 深色模式适配 */
+:global(html.dark) .optimized-badge {
+  background: rgba(41, 135, 115, 0.22);
+  border-color: rgba(102, 201, 179, 0.32);
+  color: #7cd4c0;
+}
+
+:global(html.dark) .latency-pill {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+:global(html.dark) .latency-pill.is-good {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.3);
+  color: #6ee7b7;
+}
+
+:global(html.dark) .latency-pill.is-mid {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.3);
+  color: #fcd34d;
+}
+
+:global(html.dark) .latency-pill.is-bad {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.3);
+  color: #fca5a5;
+}
+
+:global(html.dark) .table-test-btn,
+:global(html.dark) .unlock-more-pill {
+  background: rgba(41, 135, 115, 0.22);
+  border-color: rgba(102, 201, 179, 0.32);
+  color: #7cd4c0;
+}
+
+:global(html.dark) .node-latency-panel,
+:global(html.dark) .streaming-matrix-card {
+  background: rgba(30, 41, 59, 0.56);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .node-test-name,
+:global(html.dark) .streaming-card-name {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .node-latency-label,
+:global(html.dark) .node-streaming-title {
+  color: #cbd5e1;
+}
+
+:global(html.dark) .streaming-region-chip {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
 }
 </style>

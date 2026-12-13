@@ -48,16 +48,11 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/user/shop',
-    redirect: '/shop'
+    redirect: '/plans'
   },
   {
     path: '/shop',
-    name: 'Shop',
-    component: () => import('@/views/Shop.vue'),
-    meta: {
-      requiresAuth: false,
-      title: '商店'
-    }
+    redirect: '/plans'
   },
   // 动态管理员登录路径将在运行时添加
   // 管理员后台路由
@@ -236,12 +231,7 @@ const routes: RouteRecordRaw[] = [
       },
       {
         path: 'shop',
-        name: 'UserShop',
-        component: () => import('@/views/Shop.vue'),
-        meta: {
-          title: '商店',
-          icon: 'shop'
-        }
+        redirect: '/plans'
       },
       {
         path: 'plans/purchase/:planId',
@@ -395,13 +385,6 @@ router.beforeEach(async (to, _from, next) => {
     return
   }
 
-  // 检查用户套餐权限
-  if (to.name === 'Servers' && !authStore.user?.plan_id) {
-    toast.warning('您还没有购买套餐，无法访问节点列表')
-    next('/plans')
-    return
-  }
-
   // 检查认证状态（同时兼容勾选“记住我”的 localStorage 与会话级 sessionStorage）
   const hasUserToken = localStorage.getItem('v2board_token') || sessionStorage.getItem('v2board_token')
   const hasAdminToken = localStorage.getItem('admin_authorization')
@@ -465,6 +448,13 @@ router.beforeEach(async (to, _from, next) => {
       next('/login')
       return
     }
+  }
+
+  // 在用户信息完成拉取后再校验节点列表套餐权限，避免直接刷新 /servers 被误踢回 /plans
+  if (to.name === 'Servers' && !authStore.user?.plan_id) {
+    toast.warning('您还没有购买套餐，无法访问节点列表')
+    next('/plans')
+    return
   }
 
   // 处理登录页面的重定向

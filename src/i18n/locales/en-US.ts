@@ -358,10 +358,10 @@ const enUS = {
 
     loading: {
       steps: {
-        initNetwork: 'Initializing global network...',
-        connectNodes: 'Connecting server nodes...',
-        optimizePath: 'Optimizing connection paths...',
-        loadResources: 'Loading streaming resources...',
+        initNetwork: 'Initializing cloud network...',
+        connectNodes: 'Connecting edge gateways...',
+        optimizePath: 'Optimizing transport paths...',
+        loadResources: 'Loading service assets...',
         ready: 'Ready!'
       },
       fallback: 'Loading...'
@@ -369,18 +369,18 @@ const enUS = {
 
     features: {
       title: 'Core Features',
-      subtitle: 'Professional proxy service providing secure, fast, and stable global network connection experience',
+      subtitle: 'Enterprise cloud acceleration providing secure, fast, and reliable multi-region connectivity',
       streaming: {
-        title: 'Professional Streaming',
-        description: 'Dedicated streaming servers for instant access to Netflix, Disney+, Prime Video and more!'
+        title: 'HD Media Acceleration',
+        description: 'Dedicated edge nodes delivering smooth high-bitrate media and cross-region business access.'
       },
       superServer: {
-        title: 'Super Servers',
-        description: 'Dedicated VPN servers with link speeds up to 2Gbps.'
+        title: 'High-Performance Clusters',
+        description: 'Dedicated cloud acceleration clusters with up to 2Gbps link capacity.'
       },
       tunnelRelay: {
-        title: 'Tunnel Relay',
-        description: 'Smart relay technology: achieving high-speed stable global network connections through optimized nodes.'
+        title: 'Backbone Smart Relay',
+        description: 'Intelligent link optimization delivering low-latency multi-region stability.'
       },
       ipv6Support: {
         title: 'IPv6 Support',
@@ -388,51 +388,51 @@ const enUS = {
       },
       smartRouting: {
         title: 'Smart Routing',
-        description: 'AI intelligently selects optimal paths, automatically optimizing network connection quality.'
+        description: 'Intelligently selects optimal paths to maintain connection quality.'
       },
       stableGaming: {
-        title: 'Stable Cross-Region Gaming',
-        description: 'Reliable and stable connections for cross-region gaming.'
+        title: 'Low-Latency Interactive Links',
+        description: 'Reliable and stable connections for cross-region real-time collaboration.'
       },
       multiDevice: {
         title: 'Multi-Device Support',
-        description: 'Simultaneously support multiple devices to access networks worldwide using our service.'
+        description: 'Simultaneously support multiple devices across desktop and mobile platforms.'
       },
       highSpeedDownload: {
-        title: 'High-Speed Download',
-        description: 'Dedicated network acceleration for ultra-fast file download experience.'
+        title: 'High-Speed Transfer',
+        description: 'Dedicated backbone acceleration for fast file transfers and cloud sync.'
       },
       tryNow: 'Register Now'
     },
 
     hero: {
-      title1: 'Connect the World',
-      title2: 'Unlock Unlimited',
-      subtitle1: 'Global high-speed proxy service, unlock streaming content worldwide with one click',
+      title1: 'Connect Globally',
+      title2: 'Work Seamlessly',
+      subtitle1: 'Global cloud edge acceleration built for smooth collaboration and low-latency workloads',
       subtitle2: 'Secure, stable, and high-speed network experience',
       getStarted: 'Get Started',
       viewPlans: 'View Plans',
       scrollHint: 'Swipe up',
       features: {
         highSpeed: '🚀 Ultra-fast Connection',
-        globalNodes: '🌍 Global Nodes',
-        militaryEncryption: '🔒 Military-grade Encryption',
-        streamingUnlock: '📺 Streaming Unlock'
+        globalNodes: '🌍 Global Gateways',
+        militaryEncryption: '🔒 Standard TLS Encryption',
+        streamingUnlock: '📺 Smooth HD Delivery'
       }
     },
 
     networkFlow: {
       title: 'Global Network Acceleration',
       subtitle: 'Smart Routing Algorithm · Millisecond Response · Global Coverage',
-      encryptionInfo: '🔒 End-to-End Tunnel Encryption · Data Security Guarantee · Zero Logging',
+      encryptionInfo: '🔒 End-to-End TLS Protection · Data Security · Minimal Retention',
       userDevice: 'User Device',
-      transitServer: 'Transit Server',
-      tunnelServer: 'Tunnel Server',
+      transitServer: 'Backbone Gateway',
+      tunnelServer: 'Edge Server',
       servers: {
-        us: 'US Server',
-        eu: 'EU Server',
-        asia: 'Asia Server',
-        oceania: 'Oceania Server'
+        us: 'North America DC',
+        eu: 'Europe DC',
+        asia: 'Asia-Pacific DC',
+        oceania: 'Oceania DC'
       },
       encryption: '🔒 Encrypted'
     }
@@ -1987,56 +1987,56 @@ const enUS = {
       items: {
         nodes: {
           index: '01',
-          metric: 'Global',
+          metric: 'Multi-DC',
           unit: 'Regions',
-          title: 'Curated orbital nodes',
-          description: 'Backbone relays are placed by region so traffic enters nearby. Cross-border sessions find the closest star on their own.'
+          title: 'Multi-region edge clusters',
+          description: 'Distributed edge clusters provide nearby ingress so distributed workloads automatically follow the lowest-latency path.'
         },
         backbone: {
           index: '02',
           metric: '1000',
           unit: 'Mbps',
           title: 'Enterprise backbone',
-          description: 'International transit with enterprise egress keeps evening peaks from collapsing. Browsing, calls, and HD playback keep their headroom.'
+          description: 'Redundant enterprise backbone capacity keeps evening peaks from collapsing. Browsing, calls, and HD collaboration keep their headroom.'
         },
         routing: {
           index: '03',
           metric: 'Auto',
           unit: 'Route',
-          title: 'Smart split routing',
-          description: 'Local sites stay direct and overseas traffic takes the accelerated path automatically. One less manual switch, one less drop.'
+          title: 'Adaptive route optimization',
+          description: 'Continuous link telemetry selects optimal paths automatically, reducing jitter and manual switching.'
         },
         probe: {
           index: '04',
           metric: 'Live',
           unit: 'Health',
           title: 'Live health checks',
-          description: 'Node health is probed continuously. Congested or failed routes leave the orbit, so you stay on a line that is still lit.'
+          description: 'Link health is probed continuously. Congested or degraded paths are isolated automatically so your connection stays steady.'
         },
         streaming: {
           index: '05',
           metric: 'HD',
-          unit: 'Media',
-          title: 'Streaming-tuned paths',
-          description: 'Routes for Netflix, Disney+, and YouTube are tuned on their own. Playback stays continuous, and buffering shows up less.'
+          unit: 'Sync',
+          title: 'Low-latency collaboration',
+          description: 'Optimized for remote teamwork, HD conferencing, academic research, and smooth media delivery.'
         },
         devices: {
           index: '06',
-          metric: '6+',
+          metric: '5+',
           unit: 'Platforms',
-          title: 'One subscription, every device',
-          description: 'Windows, macOS, iOS, Android, Linux, and routers share one subscription. Import the link and you are underway.'
+          title: 'Unified multi-device sync',
+          description: 'Use across Windows, macOS, iOS, Android, and Linux from one unified cloud console.'
         }
       }
     },
     pricing: {
       title: 'Plans',
-      headline: 'Regional routes, subscribed by plan',
+      headline: 'Regional backbone acceleration by plan',
       loading: 'Loading plan information...',
       error: 'Failed to load plan information',
       fallback: 'Showing default plan information',
       buy: 'Purchase',
-      note: '※ Global multi-region high-speed nodes with intelligent low-latency routing for reliable connectivity anywhere',
+      note: '※ Global multi-region high-speed backbone with intelligent low-latency routing for reliable connectivity',
       monthly: 'Month',
       quarterly: 'Quarter',
       halfYearly: 'Half Year',
@@ -2051,18 +2051,18 @@ const enUS = {
       switchPlanType: 'Please switch to another plan type'
     },
     defense: {
-      title: 'Encryption',
-      headline: 'Encrypted the whole way, with no logs kept',
+      title: 'Security',
+      headline: 'End-to-end TLS 1.3 with minimal data retention',
       description: {
-        line1: 'Powered by TLS 1.3 and next-gen VLESS / Trojan / Hysteria2 protocols',
-        line2: 'Full-tunnel encryption with strict zero-log policy to keep every connection fast and private'
+        line1: 'Powered by enterprise TLS 1.3 and multipath congestion optimization',
+        line2: 'Full-path transport security with privacy-first minimal data retention'
       },
       button: 'Get Started Now',
-      note: 'One-click subscription across Windows, macOS, iOS, Android, Linux and routers'
+      note: 'Unified cloud configuration across Windows, macOS, iOS, Android, and Linux'
     },
     footer: {
-      slogan: 'Routes by region, used by plan',
-      description: 'Manage your subscription from anywhere. Nodes, traffic, orders, and referral rewards all live in the panel.',
+      slogan: 'Reliable cloud acceleration on demand',
+      description: 'Manage your cloud workspace and service status in one unified console.',
       copyright: '©',
       dashboard: 'Enter Dashboard'
     }

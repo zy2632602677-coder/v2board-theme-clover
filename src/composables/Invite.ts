@@ -2,6 +2,7 @@ import { ref, computed, onMounted, type Ref } from 'vue'
 import QRCode from 'qrcode'
 import { useMessage } from '@/composables/useToast'
 import { apiClient } from '@/api/client'
+import { copyText } from '@/utils/clipboard'
 
 /**
  * 构造基于当前前端域名的邀请注册链接（History 路由格式，不暴露后端 API 地址）
@@ -190,12 +191,12 @@ export function useInvite() {
     }
   }
 
-  // 交互函数
+  // 交互函数（统一兼容 iOS Safari 降级复制）
   const copyToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
+    const ok = await copyText(text)
+    if (ok) {
       message.success('复制成功')
-    } catch (error) {
+    } else {
       message.error('复制失败')
     }
   }
@@ -203,10 +204,10 @@ export function useInvite() {
   const copyInviteLink = async (code: string) => {
     const link = buildInviteLink(code)
     if (!link) return
-    try {
-      await navigator.clipboard.writeText(link)
+    const ok = await copyText(link)
+    if (ok) {
       message.success('邀请链接复制成功')
-    } catch (error) {
+    } else {
       message.error('复制失败')
     }
   }

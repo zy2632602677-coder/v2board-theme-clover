@@ -390,7 +390,7 @@ export function getPermanentEntryConfig(config?: AppConfig): NormalizedPermanent
   const enabled = raw.ENABLED === true ? hasEntry : raw.ENABLED !== false && hasEntry
   const bannerEnabled = enabled && raw.BANNER_ENABLED !== false
   const bannerText = String(
-    raw.BANNER_TEXT || (domain ? `永久防失联导航页：${domain}（建议按 Ctrl + D 收藏，自动测速分配最快可用线路）` : '')
+    raw.BANNER_TEXT || (domain ? `官方服务门户（建议按 Ctrl + D 收藏）：` : '')
   ).trim()
   const backupDomains = Array.isArray(raw.BACKUP_DOMAINS)
     ? raw.BACKUP_DOMAINS.map((d: unknown) => String(d || '').trim()).filter(Boolean)

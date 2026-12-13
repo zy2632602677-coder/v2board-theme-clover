@@ -258,6 +258,7 @@ import PromoNoticeCard from '@/components/PromoNoticeCard.vue'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 import SupportLauncher from '@/components/SupportLauncher.vue'
+import { activeNoticeLayer, claimNoticeLayer, releaseNoticeLayer } from '@/composables/useNoticeModalSync'
 import { useGlobalI18n } from '@/i18n'
 
 const router = useRouter()
@@ -325,11 +326,26 @@ const loadMobileNotices = async () => {
 
 const openNoticeListModal = () => {
   closeMenu()
+  claimNoticeLayer('list')
   showNoticeListModal.value = true
   if (!noticesLoaded.value && !noticesLoading.value) {
     loadMobileNotices()
   }
 }
+
+watch(showNoticeListModal, (visible) => {
+  if (visible) {
+    claimNoticeLayer('list')
+  } else {
+    releaseNoticeLayer('list')
+  }
+})
+
+watch(activeNoticeLayer, (layer) => {
+  if (layer === 'auto' && showNoticeListModal.value) {
+    showNoticeListModal.value = false
+  }
+})
 
 const formatNoticeTime = (timestamp: number) => {
   const now = Date.now() / 1000
@@ -381,6 +397,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
+  releaseNoticeLayer('list')
 })
 
 // 切换路由时重置滚动位置、顶栏状态，并自动收起左下角菜单
@@ -1042,13 +1059,14 @@ html.dark .mobile-menu-grid-item.is-active .mobile-menu-item-icon {
   align-items: center;
   justify-content: center;
   padding: max(16px, env(safe-area-inset-top, 16px)) 14px max(16px, env(safe-area-inset-bottom, 16px));
-  background: rgba(15, 23, 42, 0.48);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(15, 23, 42, 0.52);
+  overscroll-behavior: contain;
   box-sizing: border-box;
 }
 
 .mobile-notice-modal {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 420px;
   max-height: calc(100dvh - 44px);
@@ -1063,12 +1081,15 @@ html.dark .mobile-menu-grid-item.is-active .mobile-menu-item-icon {
 }
 
 .mobile-notice-modal-header {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
   border-bottom: 1px solid rgba(15, 23, 42, 0.07);
   flex-shrink: 0;
+  touch-action: manipulation;
 }
 
 .mobile-notice-modal-title {
@@ -1132,9 +1153,12 @@ html.dark .mobile-menu-grid-item.is-active .mobile-menu-item-icon {
 }
 
 .mobile-notice-modal-body {
+  position: relative;
+  z-index: 1;
   padding: 12px 14px 14px;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 
 .mobile-notice-state {

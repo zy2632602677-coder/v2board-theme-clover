@@ -18,6 +18,17 @@ input, textarea, [contenteditable] {
   user-select: text;
 }
 
+/* 防止 iOS Safari 聚焦小于 16px 的输入框时自动放大视口导致固定弹窗错位 */
+@media (max-width: 768px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select,
+  .n-input .n-input__input-el,
+  .n-input .n-input__textarea-el {
+    font-size: 16px !important;
+  }
+}
+
 /* 移动端滚动优化 */
 body {
   -webkit-overflow-scrolling: touch;

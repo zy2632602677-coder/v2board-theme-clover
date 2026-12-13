@@ -5,18 +5,19 @@
 import type { Router } from 'vue-router'
 import { apiClient } from '@/api/client'
 import { isXboardBackend } from '@/utils/configLoader'
+import { openExternalLinkSafely } from '@/utils/paymentRedirect'
 
 const STYLE_ID = 'clover-session-notice-style'
 const CSS = `
-.csn-mask{position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:16px}
-.csn-card{width:420px;max-width:100%;border-radius:20px;padding:22px;background:#fff;color:#1d1d1f;box-shadow:0 24px 60px rgba(15,23,42,.25);background-size:cover;background-position:center}
+.csn-mask{position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,16px)) 16px max(16px,env(safe-area-inset-bottom,16px));overscroll-behavior:contain}
+.csn-card{width:420px;max-width:100%;max-height:86dvh;display:flex;flex-direction:column;border-radius:20px;padding:22px;background:#fff;color:#1d1d1f;box-shadow:0 24px 60px rgba(15,23,42,.25);background-size:cover;background-position:center}
 html.dark .csn-card{background-color:#161e27;color:#f1f5f9}
-.csn-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.csn-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-shrink:0}
 .csn-title{font-size:17px;font-weight:700;margin:0}
-.csn-x{border:none;background:transparent;font-size:22px;cursor:pointer;color:inherit;opacity:.6}
-.csn-body{white-space:pre-wrap;font-size:14px;line-height:1.7;max-height:50vh;overflow:auto}
-.csn-foot{margin-top:18px;text-align:right}
-.csn-btn{border:none;border-radius:12px;padding:0 22px;height:40px;font-weight:600;color:#fff;background:linear-gradient(135deg,#43b39c,#66c9b3);cursor:pointer}
+.csn-x{border:none;background:transparent;font-size:22px;min-width:36px;min-height:36px;cursor:pointer;color:inherit;opacity:.6;touch-action:manipulation}
+.csn-body{white-space:pre-wrap;font-size:14px;line-height:1.7;max-height:50dvh;overflow:auto;overscroll-behavior:contain}
+.csn-foot{margin-top:18px;text-align:right;flex-shrink:0}
+.csn-btn{border:none;border-radius:12px;padding:0 22px;min-height:44px;font-weight:600;color:#fff;background:linear-gradient(135deg,#43b39c,#66c9b3);cursor:pointer;touch-action:manipulation}
 `
 
 const THEME_BG: Record<string, string> = {
@@ -88,14 +89,19 @@ function openNotice(item: any): Promise<void> {
       mask.remove()
       apiClient.ackSessionNotice(Number(item.id), sessionId())
       if (follow && item.button_url) {
-        if (/^https?:\/\//i.test(item.button_url)) window.open(item.button_url, '_blank', 'noopener')
-        else location.href = item.button_url
+        if (/^https?:\/\//i.test(item.button_url)) {
+          if (!openExternalLinkSafely(item.button_url)) {
+            location.href = item.button_url
+          }
+        } else {
+          location.href = item.button_url
+        }
       }
       resolve()
     }
     x.addEventListener('click', () => close(false))
     btn.addEventListener('click', () => close(true))
-    mask.addEventListener('mousedown', (e) => { if (e.target === mask && item.mask_close !== false) close(false) })
+    mask.addEventListener('click', (e) => { if (e.target === mask && item.mask_close !== false) close(false) })
   })
 }
 

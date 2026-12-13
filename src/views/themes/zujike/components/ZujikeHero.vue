@@ -37,9 +37,6 @@
             <button type="button" class="nav-anchor-link" @click="scrollToSection('.step-2')">
               {{ tString('zujike.techFeatures.title') }}
             </button>
-            <button type="button" class="nav-anchor-link" @click="scrollToSection('.step-3')">
-              {{ tString('zujike.pricing.title') }}
-            </button>
             <button type="button" class="nav-anchor-link" @click="scrollToSection('.step-4')">
               {{ tString('zujike.defense.title') }}
             </button>
@@ -91,7 +88,7 @@
             </svg>
           </a>
 
-          <button type="button" class="btn-secondary-orbital" @click="scrollToSection('.step-3')">
+          <button type="button" class="btn-secondary-orbital" @click="scrollToSection('.step-2')">
             {{ localizedCopy.explorePlans }}
           </button>
         </div>
@@ -141,7 +138,6 @@
 import { ref, computed, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { getGlobalConfig, getLogoConfig, getLandingBrandingConfig, type AppConfig } from '@/utils/configLoader'
-import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
 import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
 import LanguageToggle from '@/components/ui/LanguageToggle.vue'
@@ -157,63 +153,63 @@ interface HeroLocaleCopy {
 
 const HERO_COPY_I18N: Record<string, HeroLocaleCopy> = {
   'zh-CN': {
-    eyebrow: '全球星轨专线网络',
+    eyebrow: '全球云端骨干加速网络',
     description:
-      '甄选全球低延迟骨干星轨节点，融合新一代全链路加密传输协议。每一次连接皆如行星公转般恒定、静谧而迅捷。',
-    explorePlans: '查看订阅方案',
+      '甄选全球低延迟骨干接入区域，融合新一代全链路 TLS 1.3 加速架构。每一次互联皆如行星公转般恒定、低噪而迅捷。',
+    explorePlans: '了解核心能力',
     rotateHint: '左右移动或拖拽旋转星球',
     metrics: [
-      { value: '99.9%', label: '星轨恒定在线率' },
-      { value: 'TLS 1.3', label: '全链路零日志加密' },
-      { value: 'Global', label: '多地区低延迟专线' }
+      { value: '99.9%', label: '骨干网在线 SLA' },
+      { value: 'TLS 1.3', label: '全链路安全传输' },
+      { value: 'Multi-DC', label: '多地域低延迟集群' }
     ]
   },
   'zh-TW': {
-    eyebrow: '全球星軌專線網路',
+    eyebrow: '全球雲端骨幹加速網路',
     description:
-      '甄選全球低延遲骨幹星軌節點，融合新一代全鏈路加密傳輸協定。每一次連線皆如行星公轉般恆定、靜謐而迅捷。',
-    explorePlans: '查看訂閱方案',
+      '甄選全球低延遲骨幹接入區域，融合新一代全鏈路 TLS 1.3 加速架構。每一次互聯皆如行星公轉般恆定、低噪而迅捷。',
+    explorePlans: '了解核心能力',
     rotateHint: '左右移動或拖曳旋轉星球',
     metrics: [
-      { value: '99.9%', label: '星軌恆定在線率' },
-      { value: 'TLS 1.3', label: '全鏈路零日誌加密' },
-      { value: 'Global', label: '多地區低延遲專線' }
+      { value: '99.9%', label: '骨幹網在線 SLA' },
+      { value: 'TLS 1.3', label: '全鏈路安全傳輸' },
+      { value: 'Multi-DC', label: '多地域低延遲叢集' }
     ]
   },
   'en-US': {
-    eyebrow: 'Orbital Relay Network',
+    eyebrow: 'Global Cloud Acceleration Network',
     description:
-      'Curated low-latency global backbone routes paired with next-generation encrypted protocols. Every connection orbits with quiet, unwavering precision.',
-    explorePlans: 'Explore Plans',
+      'Curated low-latency global backbone PoPs paired with modern TLS 1.3 transport optimization. Every connection orbits with quiet, unwavering precision.',
+    explorePlans: 'Explore Capabilities',
     rotateHint: 'Move or drag to rotate planet',
     metrics: [
-      { value: '99.9%', label: 'Orbital Uptime SLA' },
-      { value: 'TLS 1.3', label: 'Zero-Log Encryption' },
-      { value: 'Global', label: 'Low-Latency Backbone' }
+      { value: '99.9%', label: 'Backbone Uptime SLA' },
+      { value: 'TLS 1.3', label: 'Transport Security' },
+      { value: 'Multi-DC', label: 'Low-Latency Clusters' }
     ]
   },
   'ja-JP': {
-    eyebrow: 'グローバル軌道ネットワーク',
+    eyebrow: 'グローバルクラウド加速ネットワーク',
     description:
-      '厳選された低遅延グローバル中継ノードと次世代暗号化プロトコルを融合。惑星の公転のように静かで揺るぎない接続体験を届けます。',
-    explorePlans: 'プランを見る',
+      '厳選された低遅延クラウド基盤と標準 TLS 1.3 暗号化伝送を融合。惑星の公転のように静かで安定した接続体験を提供します。',
+    explorePlans: 'コア機能を見る',
     rotateHint: 'マウス移動・ドラッグで回転',
     metrics: [
-      { value: '99.9%', label: '安定稼働率' },
-      { value: 'TLS 1.3', label: 'ノーログ暗号化通信' },
-      { value: 'Global', label: '低遅延専用ルート' }
+      { value: '99.9%', label: '稼働率 SLA' },
+      { value: 'TLS 1.3', label: '標準暗号化伝送' },
+      { value: 'Multi-DC', label: '低遅延マルチ拠点' }
     ]
   },
   'ko-KR': {
-    eyebrow: '글로벌 궤도 전용 네트워크',
+    eyebrow: '글로벌 클라우드 가속 네트워크',
     description:
-      '엄선된 글로벌 저지연 백본 노드와 차세대 종단간 암호화 프로토콜의 결합. 행성의 공전처럼 흔들림 없고 정교한 연결을 제공합니다.',
-    explorePlans: '요금제 보기',
+      '엄선된 저지연 클라우드 백본과 표준 TLS 1.3 보안 전송의 결합. 행성의 공전처럼 흔들림 없는 연결을 제공합니다.',
+    explorePlans: '핵심 기능 보기',
     rotateHint: '마우스 이동·드래그로 행성 회전',
     metrics: [
-      { value: '99.9%', label: '궤도 가동 안정성' },
-      { value: 'TLS 1.3', label: '노로그 종단간 암호화' },
-      { value: 'Global', label: '저지연 글로벌 전용선' }
+      { value: '99.9%', label: '가동률 SLA' },
+      { value: 'TLS 1.3', label: '표준 암호화 전송' },
+      { value: 'Multi-DC', label: '저지연 멀티 클러스터' }
     ]
   }
 }
@@ -227,7 +223,6 @@ const { tString, currentLocale } = useGlobalI18n()
 const router = useRouter()
 const authStore = useAuthStore()
 const config = ref<AppConfig | null>(null)
-const guestStats = ref<GuestStatsData | null>(null)
 
 const logoInfo = computed(() => getLogoConfig(config.value))
 const branding = computed(() => getLandingBrandingConfig(config.value))
@@ -241,24 +236,6 @@ const localizedCopy = computed<HeroLocaleCopy>(
 const heroMetrics = computed(() => {
   if (branding.value.heroMetrics.length > 0) {
     return branding.value.heroMetrics
-  }
-  const stats = guestStats.value
-  const isEn = currentLocale.value === 'en-US'
-  if (stats && stats.is_live_nodes) {
-    return [
-      {
-        value: `${stats.total_nodes}+`,
-        label: isEn ? 'Active Transit Nodes' : '全球可用专线节点'
-      },
-      {
-        value: `${stats.total_countries}+`,
-        label: isEn ? 'Covered Regions' : '实时覆盖国家/地区'
-      },
-      {
-        value: stats.protocols.length > 0 ? stats.protocols.slice(0, 2).join(' / ') : 'TLS 1.3',
-        label: isEn ? 'Zero-Log Encryption' : '全链路零日志加密'
-      }
-    ]
   }
   return localizedCopy.value.metrics
 })
@@ -324,12 +301,7 @@ const loadConfig = async () => {
 }
 
 onMounted(async () => {
-  await Promise.all([
-    loadConfig(),
-    fetchGuestStats().then(data => {
-      guestStats.value = data
-    })
-  ])
+  await loadConfig()
   if (typeof window !== 'undefined' && 'DeviceOrientationEvent' in window) {
     window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true })
   }

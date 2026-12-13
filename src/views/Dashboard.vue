@@ -771,6 +771,19 @@
     @close="handleNoticeModalClose"
   />
 
+  <!-- 跳转支付兜底与状态核验弹窗（不依赖余额充值开关，所有跳转支付共用） -->
+  <PaymentRedirectModal
+    v-model:show="showPaymentRedirectModal"
+    :pay-url="paymentRedirectUrl"
+    :trade-no="paymentTradeNo"
+    :amount="paymentAmount"
+    :is-mobile="shouldUseMobileLayout()"
+    :blocked="paymentRedirectBlocked"
+    :checking="checkingPaymentStatus"
+    @check-status="checkPaymentStatus"
+    @go-orders="() => { showPaymentRedirectModal = false; router.push({ path: '/orders', query: { status: '0' } }) }"
+  />
+
   <!-- 充值模态框 -->
   <DesktopModal
     v-if="isRechargeEnabled"
@@ -1306,7 +1319,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import echarts, { type ECharts } from '@/lib/echarts'
 import { useMessage } from '@/composables/useToast'
@@ -1322,6 +1335,18 @@ import {
 import { aggregateServerStats, getRegionDisplayName } from '@/utils/serverRegion'
 import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
 import { isCrispEnabled, openCrispChat } from '@/utils/crisp'
+import { copyText } from '@/utils/clipboard'
+import { isMobileOrTabletBrowser } from '@/utils/deviceDetection'
+import {
+  preparePaymentWindow,
+  executePaymentRedirect,
+  closePreopenedWindow
+} from '@/utils/paymentRedirect'
+import {
+  activeNoticeLayer,
+  claimNoticeLayer,
+  releaseNoticeLayer
+} from '@/composables/useNoticeModalSync'
 import {
   type NoticeWithPopup,
   normalizeNoticeData,
@@ -1333,6 +1358,7 @@ import { openClientApp, downloadClientApp } from '@/utils/clientUtils'
 
 import SubscriptionDialog from '@/components/SubscriptionDialog.vue'
 import NoticeDetailModal from '@/components/NoticeDetailModal.vue'
+import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
@@ -1346,10 +1372,10 @@ const { tString, currentLocale } = useGlobalI18n()
 const permanentEntry = computed(() => getPermanentEntryConfig())
 
 async function copyPermanentEntry() {
-  try {
-    await navigator.clipboard.writeText(permanentEntry.value.url)
+  const ok = await copyText(permanentEntry.value.url)
+  if (ok) {
     message.success(`已复制永久入口：${permanentEntry.value.url}`)
-  } catch {
+  } else {
     message.info(`请手动复制永久入口：${permanentEntry.value.url}`)
   }
 }
@@ -1754,10 +1780,10 @@ const loadHomeTrafficLogs = async () => {
 const copyUniversalDirect = async () => {
   const url = subscribeInfo.value?.subscribe_url
   if (!url) return
-  try {
-    await navigator.clipboard.writeText(url)
+  const ok = await copyText(url)
+  if (ok) {
     message.success(trendCopy.value.copied)
-  } catch {
+  } else {
     openSubscriptionModal('general')
   }
 }
@@ -1940,6 +1966,11 @@ const isRechargeEnabled = computed(() => {
 })
 const showNoticeModal = ref(false)
 const selectedNotice = ref<Notice | null>(null)
+const showPaymentRedirectModal = ref(false)
+const paymentRedirectUrl = ref('')
+const paymentRedirectBlocked = ref(false)
+const checkingPaymentStatus = ref(false)
+const payingOrder = ref(false)
 
 // 订阅链接模态框相关
 const showSubscriptionModal = ref(false)
@@ -2025,18 +2056,11 @@ const copyEmail = async () => {
   const email = authStore.user?.email
   if (!email) return
 
-  try {
-    await navigator.clipboard.writeText(email)
+  const ok = await copyText(email)
+  if (ok) {
     message.success('邮箱已复制到剪贴板')
-  } catch (error) {
-    // 降级方案
-    const textArea = document.createElement('textarea')
-    textArea.value = email
-    document.body.appendChild(textArea)
-    textArea.select()
-    document.execCommand('copy')
-    document.body.removeChild(textArea)
-    message.success('邮箱已复制到剪贴板')
+  } else {
+    message.warning('复制失败，请手动复制')
   }
 }
 
@@ -2289,21 +2313,29 @@ const handleRecharge = async () => {
   }
 }
 
-// 选择支付方式
+// 选择支付方式（在 await 前同步预开窗口，规避 Safari 异步拦截）
 const selectPaymentMethod = async (method: any) => {
+  if (payingOrder.value) return
+  if (!paymentTradeNo.value) {
+    message.error('没有可支付的订单，请重试')
+    return
+  }
+
+  payingOrder.value = true
   selectedPaymentMethod.value = method
   showPaymentMethodModal.value = false
 
-  // 对充值订单进行支付
-  if (paymentTradeNo.value) {
-    await processPayment(paymentTradeNo.value, method)
-  } else {
-    message.error('没有可支付的订单，请重试')
+  const preopenedWindow = method.id === 0 ? null : preparePaymentWindow()
+
+  try {
+    await processPayment(paymentTradeNo.value, method, preopenedWindow)
+  } finally {
+    payingOrder.value = false
   }
 }
 
 // 处理支付
-const processPayment = async (tradeNo: string, method: any) => {
+const processPayment = async (tradeNo: string, method: any, preopenedWindow: Window | null = null) => {
   try {
     message.loading('正在处理支付...')
 
@@ -2312,6 +2344,7 @@ const processPayment = async (tradeNo: string, method: any) => {
 
     // 检查返回数据结构
     if (!paymentResult || typeof paymentResult.type === 'undefined') {
+      closePreopenedWindow(preopenedWindow)
       message.destroyAll()
       message.error('支付结果数据格式错误，请重试')
       return
@@ -2323,16 +2356,21 @@ const processPayment = async (tradeNo: string, method: any) => {
     if (paymentResult.type === 0) {
       // 二维码支付
       if (!paymentResult.data) {
+        closePreopenedWindow(preopenedWindow)
         message.error('二维码URL为空，请重试')
         return
       }
 
-      // 检测是否为移动端
-      if (shouldUseMobileLayout()) {
-        // 移动端直接跳转
-        window.location.href = paymentResult.data
+      // 检测是否为移动端或平板端
+      if (isMobileOrTabletBrowser() || shouldUseMobileLayout()) {
+        paymentTradeNo.value = tradeNo
+        paymentRedirectUrl.value = paymentResult.data
+        paymentRedirectBlocked.value = false
+        showPaymentRedirectModal.value = true
+        executePaymentRedirect(paymentResult.data, preopenedWindow)
         message.info('正在跳转到支付页面，请完成支付')
       } else {
+        closePreopenedWindow(preopenedWindow)
         // 桌面端显示二维码模态框
         paymentQrCode.value = paymentResult.data
         qrCodeError.value = false
@@ -2351,22 +2389,36 @@ const processPayment = async (tradeNo: string, method: any) => {
     } else if (paymentResult.type === 1) {
       // 跳转支付
       if (!paymentResult.data) {
+        closePreopenedWindow(preopenedWindow)
         message.error('跳转URL为空，请重试')
         return
       }
 
-      window.open(paymentResult.data, '_blank')
-      message.info('已打开支付页面，请完成支付')
-    } else if (paymentResult.type === -1) {
-      // 免费订单或余额支付成功
-      message.success('充值成功！')
+      paymentTradeNo.value = tradeNo
+      paymentRedirectUrl.value = paymentResult.data
+      const outcome = executePaymentRedirect(paymentResult.data, preopenedWindow)
+      paymentRedirectBlocked.value = !outcome.opened
+      showPaymentRedirectModal.value = true
 
-      // 刷新用户信息
-      await authStore.fetchUserInfo()
+      if (!outcome.opened) {
+        message.warning('浏览器已拦截自动跳转，请点击弹窗中的按钮前往支付')
+      } else if (outcome.mode === 'same-tab') {
+        message.info('正在跳转到支付页面，请完成支付')
+      } else {
+        message.info('已打开支付页面，请完成支付')
+      }
+    } else if (paymentResult.type === -1) {
+      closePreopenedWindow(preopenedWindow)
+      // 免费订单或余额支付成功
+      message.success('支付成功！')
+
+      // 刷新用户信息与订阅状态
+      await Promise.all([authStore.fetchUserInfo(), loadSubscribeInfo(), checkUnpaidOrders()])
 
       // 不跳转，留在当前页面
       return
     } else if (paymentResult.type === 2) {
+      closePreopenedWindow(preopenedWindow)
       // 余额部分支付，需要继续支付剩余金额
       message.success('已使用余额支付部分金额，请选择其他支付方式完成剩余支付')
 
@@ -2395,15 +2447,17 @@ const processPayment = async (tradeNo: string, method: any) => {
         }
       } else {
         // 余额已完全支付
-        message.success('充值成功！')
-        await authStore.fetchUserInfo()
+        message.success('支付成功！')
+        await Promise.all([authStore.fetchUserInfo(), loadSubscribeInfo(), checkUnpaidOrders()])
       }
     } else {
+      closePreopenedWindow(preopenedWindow)
       // 其他类型
       message.error('未知的支付类型，请重试')
     }
 
   } catch (error: any) {
+    closePreopenedWindow(preopenedWindow)
     message.destroyAll()
 
     let errorMessage = '支付处理失败，请稍后重试'
@@ -2456,21 +2510,31 @@ const retryQrCode = async () => {
   }
 }
 
-// 打开支付链接
+// 打开支付链接（兼容 Safari 与移动端）
 const openPaymentUrl = () => {
   if (!paymentQrCode.value) {
     message.error('支付链接为空')
     return
   }
 
-  window.open(paymentQrCode.value, '_blank')
-  message.info('已在新窗口打开支付链接')
+  if (isMobileOrTabletBrowser()) {
+    window.location.assign(paymentQrCode.value)
+    return
+  }
+
+  const opened = window.open(paymentQrCode.value, '_blank', 'noopener,noreferrer')
+  if (opened) {
+    message.info('已在新窗口打开支付链接')
+  } else {
+    window.location.assign(paymentQrCode.value)
+  }
 }
 
 // 检查支付状态
 const checkPaymentStatus = async () => {
-  if (!paymentTradeNo.value) return
+  if (!paymentTradeNo.value || checkingPaymentStatus.value) return
 
+  checkingPaymentStatus.value = true
   try {
     message.loading('正在检查支付状态...')
 
@@ -2482,16 +2546,18 @@ const checkPaymentStatus = async () => {
       // 支付成功
       message.success('支付成功！')
       showPaymentModal.value = false
+      showPaymentRedirectModal.value = false
 
-      // 刷新用户信息
-      await authStore.fetchUserInfo()
+      // 刷新用户信息、订阅与未支付订单
+      await Promise.all([authStore.fetchUserInfo(), loadSubscribeInfo(), checkUnpaidOrders()])
     } else if (status === 0) {
       // 仍未支付
-      message.warning('订单尚未支付，请继续扫码支付')
+      message.warning('订单尚未支付，请完成支付后再次核验')
     } else if (status === 2) {
       // 订单已取消
       message.error('订单已取消')
       showPaymentModal.value = false
+      showPaymentRedirectModal.value = false
     } else {
       message.info('订单状态未知，请稍后再试')
     }
@@ -2501,6 +2567,8 @@ const checkPaymentStatus = async () => {
 
     const errorMessage = error.response?.data?.message || error.message || '检查支付状态失败'
     message.error(`检查支付状态失败: ${errorMessage}`)
+  } finally {
+    checkingPaymentStatus.value = false
   }
 }
 
@@ -2963,10 +3031,10 @@ const getSupportedClients = (type: string) => {
 
 // 处理复制订阅链接
 const handleCopySubscription = async (url: string) => {
-  try {
-    await navigator.clipboard.writeText(url)
+  const ok = await copyText(url)
+  if (ok) {
     message.success('订阅链接已复制到剪贴板')
-  } catch (error) {
+  } else {
     message.error('复制失败，请手动复制')
   }
 }
@@ -2992,16 +3060,36 @@ const normalizeNoticeItem = (notice: Notice): NoticeWithPopup => normalizeNotice
 // 获取当前用户的本地记录隔离标识
 const getNoticeUserScope = () => authStore.user?.id ?? authStore.user?.email ?? null
 
-// 判断当前是否已有弹窗打开，避免自动弹窗与其他弹窗叠加冲突
+// 判断当前是否已有弹窗打开，避免自动弹窗与其他弹窗叠加冲突（含顶栏铃铛公告列表）
 const hasActiveModalOpen = () =>
   showNoticeModal.value ||
+  activeNoticeLayer.value === 'list' ||
   showSubscriptionModal.value ||
   showRechargeModal.value ||
   showPaymentMethodModal.value ||
   showPaymentModal.value ||
+  showPaymentRedirectModal.value ||
   showResetTrafficModal.value ||
   showMobileAccountModal.value ||
   showMobileSubLinksModal.value
+
+// 公告详情弹窗与移动端顶栏公告列表保持互斥
+watch(showNoticeModal, (visible) => {
+  if (visible) {
+    claimNoticeLayer('auto')
+  } else {
+    releaseNoticeLayer('auto')
+  }
+})
+
+watch(activeNoticeLayer, (layer) => {
+  if (layer === 'list') {
+    clearAutoPopupTimer()
+    if (showNoticeModal.value) {
+      showNoticeModal.value = false
+    }
+  }
+})
 
 const clearAutoPopupTimer = () => {
   if (autoPopupTimer !== null) {
@@ -3271,6 +3359,7 @@ const handleHomeTrendResize = () => {
 onUnmounted(() => {
   isDashboardUnmounted = true
   clearAutoPopupTimer()
+  releaseNoticeLayer('auto')
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('resize', handleHomeTrendResize)
   window.removeEventListener('keydown', handleMobileAccountKeydown)

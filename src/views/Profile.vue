@@ -135,8 +135,8 @@
             </div>
           </section>
 
-          <!-- 官方 Telegram 群组入口 -->
-          <section v-if="telegramInfo.url" class="profile-panel telegram-panel">
+          <!-- Telegram 账号绑定与官方群组入口 -->
+          <section v-if="telegramInfo.url || tgStatus?.enabled" class="profile-panel telegram-panel">
             <div class="panel-header">
               <div class="panel-icon is-telegram" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
@@ -150,8 +150,99 @@
               </div>
             </div>
 
-            <div class="panel-body">
+            <div class="panel-body tg-panel-stack">
+              <!-- 一键绑定 / 签到状态卡片 -->
+              <div v-if="tgStatus?.enabled" class="tg-bind-card">
+                <div v-if="tgStatus.bound" class="tg-bind-bound">
+                  <div class="tg-bind-head">
+                    <div class="tg-bind-badges">
+                      <span class="tg-status-pill is-bound">已绑定 Telegram</span>
+                      <span v-if="tgStatus.telegram_id" class="tg-id-badge">ID: {{ tgStatus.telegram_id }}</span>
+                      <span v-if="tgStatus.bot_username" class="tg-handle-badge">@{{ tgStatus.bot_username }}</span>
+                    </div>
+                    <div class="tg-bind-actions">
+                      <AppButton variant="ghost" size="sm" :loading="tgLoading" @click="refreshTelegramStatus(true)">
+                        刷新状态
+                      </AppButton>
+                      <AppButton
+                        v-if="!confirmUnbindTg"
+                        variant="ghost"
+                        size="sm"
+                        @click="confirmUnbindTg = true"
+                      >
+                        解除绑定
+                      </AppButton>
+                      <AppButton
+                        v-else
+                        variant="danger"
+                        size="sm"
+                        :loading="tgUnbinding"
+                        @click="handleUnbindTelegram"
+                      >
+                        确认解绑
+                      </AppButton>
+                    </div>
+                  </div>
+
+                  <div v-if="tgStatus.checkin_enabled" class="tg-checkin-grid">
+                    <div class="tg-checkin-item">
+                      <span class="tg-checkin-label">今日签到</span>
+                      <strong class="tg-checkin-val" :class="{ 'is-done': tgStatus.stats?.checked_in_today }">
+                        {{ tgStatus.stats?.checked_in_today ? `已签 (+${formatTrafficBytes(tgStatus.stats.today_bytes)})` : '未签到（进群发「签到」）' }}
+                      </strong>
+                    </div>
+                    <div class="tg-checkin-item">
+                      <span class="tg-checkin-label">连续签到</span>
+                      <strong class="tg-checkin-val">{{ tgStatus.stats?.current_streak || 0 }} 天</strong>
+                    </div>
+                    <div class="tg-checkin-item">
+                      <span class="tg-checkin-label">本周期获赠</span>
+                      <strong class="tg-checkin-val">{{ formatTrafficBytes(tgStatus.stats?.cycle_bonus_bytes || 0) }}</strong>
+                    </div>
+                    <div class="tg-checkin-item">
+                      <span class="tg-checkin-label">累计获赠</span>
+                      <strong class="tg-checkin-val">{{ formatTrafficBytes(tgStatus.stats?.total_reward_bytes || 0) }}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div v-else class="tg-bind-unbound">
+                  <div class="tg-bind-head">
+                    <div class="tg-group-info">
+                      <div class="tg-group-title-row">
+                        <span class="tg-group-title">绑定官方机器人账号</span>
+                        <span v-if="tgStatus.bot_username" class="tg-handle-badge">@{{ tgStatus.bot_username }}</span>
+                      </div>
+                      <div class="tg-group-desc">
+                        一键跳转 Telegram 点击「开始」即可自动完成绑定，无需复制订阅链接；绑定后可在官方群组每日签到领取流量。
+                      </div>
+                    </div>
+                    <AppButton
+                      variant="primary"
+                      size="sm"
+                      :loading="tgIssuing"
+                      @click="handleStartTelegramBind"
+                    >
+                      {{ tgBindToken ? '重新打开 TG 绑定' : '一键跳转 TG 绑定' }}
+                    </AppButton>
+                  </div>
+
+                  <div v-if="tgBindToken" class="tg-token-box">
+                    <div class="tg-token-meta">
+                      <span>已生成一次性绑定指令（剩余有效 <strong>{{ tgCountdownText }}</strong>，自动检测绑定状态中...）</span>
+                      <button type="button" class="tg-inline-link" @click="refreshTelegramStatus(true)">我已完成，立即刷新</button>
+                    </div>
+                    <div v-if="tgBindToken.command" class="tg-token-cmd-row">
+                      <code class="tg-token-cmd">{{ tgBindToken.command }}</code>
+                      <AppButton variant="ghost" size="sm" @click="copyTelegramBindCmd">复制指令</AppButton>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 官方群组入口 -->
               <a
+                v-if="telegramInfo.url"
                 :href="telegramInfo.url"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -303,14 +394,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useMessage } from '@/composables/useToast'
 import type { FormInst, FormRules } from 'naive-ui'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
-import { apiClient, type SubscribeInfo } from '@/api/client'
+import { apiClient, type SubscribeInfo, type TelegramBindStatus, type TelegramBindTokenResult } from '@/api/client'
 import { getGlobalConfig, getContactConfig, type AppConfig } from '@/utils/configLoader'
 import { normalizeTelegramLink, formatTelegramDisplay } from '@/utils/telegram'
+import { copyText } from '@/utils/clipboard'
+import { preparePaymentWindow, openExternalLinkSafely, closePreopenedWindow } from '@/utils/paymentRedirect'
 import AppButton from '@/components/ui/AppButton.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import { useGlobalI18n } from '@/i18n'
@@ -333,6 +426,17 @@ const appConfig = ref<AppConfig | null>(
   typeof window !== 'undefined' ? (window as any).V2BOARD_CONFIG || null : null
 )
 const backendTelegramLink = ref('')
+
+// Telegram 一键绑定与签到状态
+const tgStatus = ref<TelegramBindStatus | null>(null)
+const tgBindToken = ref<TelegramBindTokenResult | null>(null)
+const tgLoading = ref(false)
+const tgIssuing = ref(false)
+const tgUnbinding = ref(false)
+const confirmUnbindTg = ref(false)
+const tgRemainingSec = ref(0)
+let tgCountdownTimer: ReturnType<typeof setInterval> | null = null
+let tgPollTimer: ReturnType<typeof setInterval> | null = null
 
 // 表单引用
 const securityFormRef = ref<FormInst | null>(null)
@@ -560,6 +664,14 @@ const loadProfileData = async () => {
         subscribeInfo.value = info
       }).catch(() => {
         // 未订阅或接口失败时不阻断页面
+      }),
+      apiClient.getTelegramStatus().then((status) => {
+        tgStatus.value = status
+        if (status?.discuss_link && !backendTelegramLink.value) {
+          backendTelegramLink.value = status.discuss_link
+        }
+      }).catch(() => {
+        // 静默忽略可选 TG 状态异常
       })
     ]
 
@@ -598,9 +710,143 @@ const loadProfileData = async () => {
   }
 }
 
+const formatTrafficBytes = (bytes?: number | null) => {
+  const val = Math.max(0, Number(bytes || 0))
+  if (val >= 1073741824) return `${(val / 1073741824).toFixed(2).replace(/\.00$/, '')} GB`
+  if (val >= 1048576) return `${Math.round(val / 1048576)} MB`
+  if (val >= 1024) return `${Math.round(val / 1024)} KB`
+  return `${val} B`
+}
+
+const tgCountdownText = computed(() => {
+  const sec = Math.max(0, tgRemainingSec.value)
+  const m = String(Math.floor(sec / 60)).padStart(2, '0')
+  const s = String(sec % 60).padStart(2, '0')
+  return `${m}:${s}`
+})
+
+const stopTgBindTimers = () => {
+  if (tgCountdownTimer) {
+    clearInterval(tgCountdownTimer)
+    tgCountdownTimer = null
+  }
+  if (tgPollTimer) {
+    clearInterval(tgPollTimer)
+    tgPollTimer = null
+  }
+}
+
+const refreshTelegramStatus = async (notify = false) => {
+  tgLoading.value = true
+  try {
+    const status = await apiClient.getTelegramStatus()
+    tgStatus.value = status
+    if (status?.bound) {
+      stopTgBindTimers()
+      tgBindToken.value = null
+      confirmUnbindTg.value = false
+      if (notify) {
+        message.success('Telegram 绑定状态已更新')
+      }
+    } else if (notify) {
+      message.info('尚未检测到绑定完成，请在机器人私聊中点击「开始」')
+    }
+  } catch (error: any) {
+    if (notify) {
+      message.error(error?.response?.data?.message || '刷新 Telegram 状态失败')
+    }
+  } finally {
+    tgLoading.value = false
+  }
+}
+
+const handleStartTelegramBind = async () => {
+  if (tgIssuing.value) return
+  tgIssuing.value = true
+  // 在 await 前同步预开窗口（移动端自动返回 null 走当前页跳转，彻底规避 Safari 异步拦截）
+  const preopenedWindow = preparePaymentWindow()
+  try {
+    const res = await apiClient.createTelegramBindToken()
+    if (res.bound) {
+      closePreopenedWindow(preopenedWindow)
+      await refreshTelegramStatus(false)
+      message.success('当前账号已绑定 Telegram')
+      return
+    }
+    tgBindToken.value = res
+    tgRemainingSec.value = Number(res.expires_in || 600)
+    if (res.deep_link) {
+      const opened = openExternalLinkSafely(res.deep_link, preopenedWindow)
+      if (!opened) {
+        message.info('已生成绑定链接，请点击下方「打开 Telegram」按钮完成绑定')
+      }
+    } else {
+      closePreopenedWindow(preopenedWindow)
+    }
+    stopTgBindTimers()
+    tgCountdownTimer = setInterval(() => {
+      if (tgRemainingSec.value > 0) {
+        tgRemainingSec.value -= 1
+      } else {
+        stopTgBindTimers()
+        tgBindToken.value = null
+      }
+    }, 1000)
+    tgPollTimer = setInterval(async () => {
+      try {
+        const latest = await apiClient.getTelegramStatus()
+        if (latest?.bound) {
+          tgStatus.value = latest
+          stopTgBindTimers()
+          tgBindToken.value = null
+          message.success('Telegram 账号绑定成功！')
+        }
+      } catch {
+        // 轮询时忽略单次网络波动
+      }
+    }, 4000)
+  } catch (error: any) {
+    closePreopenedWindow(preopenedWindow)
+    message.error(error?.response?.data?.message || '生成 Telegram 绑定链接失败')
+  } finally {
+    tgIssuing.value = false
+  }
+}
+
+const copyTelegramBindCmd = async () => {
+  const cmd = tgBindToken.value?.command
+  if (!cmd) return
+  const ok = await copyText(cmd)
+  if (ok) {
+    message.success('绑定指令已复制')
+  } else {
+    message.warning('复制失败，请手动选中复制')
+  }
+}
+
+const handleUnbindTelegram = async () => {
+  tgUnbinding.value = true
+  try {
+    await apiClient.unbindTelegram()
+    confirmUnbindTg.value = false
+    stopTgBindTimers()
+    tgBindToken.value = null
+    await refreshTelegramStatus(false)
+    message.success('已解除 Telegram 账号绑定')
+  } catch (error: any) {
+    message.error(error?.response?.data?.message || '解除绑定失败')
+  } finally {
+    tgUnbinding.value = false
+  }
+}
+
 onMounted(() => {
   initNotificationSettings()
   loadProfileData()
+})
+
+onUnmounted(() => {
+  stopTgBindTimers()
 })
 </script>
 
@@ -998,7 +1244,150 @@ onMounted(() => {
   --n-rail-color-active: #298773;
 }
 
-/* 官方 Telegram 群组入口卡片 */
+/* 官方 Telegram 群组与绑定卡片 */
+.tg-panel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tg-bind-card {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.tg-bind-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tg-bind-badges,
+.tg-bind-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tg-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tg-status-pill.is-bound {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+}
+
+.tg-id-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+}
+
+.tg-checkin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.tg-checkin-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+}
+
+.tg-checkin-label {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.tg-checkin-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.tg-checkin-val.is-done {
+  color: #047857;
+}
+
+.tg-token-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tg-token-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #475569;
+}
+
+.tg-inline-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #0284c7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tg-inline-link:hover {
+  text-decoration: underline;
+}
+
+.tg-token-cmd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tg-token-cmd {
+  flex: 1;
+  min-width: 180px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+
 .tg-group-card {
   display: flex;
   align-items: center;

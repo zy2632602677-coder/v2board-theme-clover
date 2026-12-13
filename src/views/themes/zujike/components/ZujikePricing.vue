@@ -322,12 +322,7 @@ const buildFallbackPlanHtml = () => {
       : `<span class="p7-reg">全球多区域覆盖</span>`
 
   const protocolChipsHtml =
-    stats?.is_live_nodes && stats.protocols.length > 0
-      ? stats.protocols
-          .slice(0, 3)
-          .map((p, i) => `<span class="p7-line-chip${i === 1 ? ' c2' : i === 2 ? ' c3' : ''}">${p}</span>`)
-          .join('')
-      : `<span class="p7-line-chip">TLS 1.3</span><span class="p7-line-chip c2">加密专线</span><span class="p7-line-chip c3">智能分流</span>`
+    `<span class="p7-line-chip">TLS 1.3</span><span class="p7-line-chip c2">骨干加速</span><span class="p7-line-chip c3">智能调度</span>`
 
   return `<style>
 .p7-bento{display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:#334155;line-height:1.55}
@@ -371,11 +366,11 @@ const buildFallbackPlanHtml = () => {
   </div>
   <div class="p7-card">
     <div class="p7-hd">
-      <span class="p7-hd-l"><span class="p7-ico teal"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>加密传输架构</span>
+      <span class="p7-hd-l"><span class="p7-ico teal"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>传输加速架构</span>
       <span class="p7-tag vip">LOW LATENCY</span>
     </div>
     <div class="p7-lines">${protocolChipsHtml}</div>
-    <div class="p7-desc">严选高可用中转线路，智能择优路由，保障稳定低延迟的网络连接体验。</div>
+    <div class="p7-desc">严选高可用骨干线路，智能择优路径调度，保障稳定低延迟的云端互联体验。</div>
   </div>
   <div class="p7-card">
     <div class="p7-hd">
@@ -388,7 +383,7 @@ const buildFallbackPlanHtml = () => {
     <div class="p7-hd" style="margin-bottom:5px">
       <span class="p7-hd-l"><span class="p7-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>${brand} · 服务承诺</span>
     </div>
-    <div class="p7-desc">感谢选择 ${brand}！我们致力于以高可用中转节点与加密传输协议，守护您每一次稳定顺畅的网络连接。</div>
+    <div class="p7-desc">感谢选择 ${brand}！我们致力于以高可用骨干加速与标准安全传输，守护您每一次稳定顺畅的云端互联。</div>
     <div class="p7-seal"><span>品质线路</span><span>·</span><span>稳定连接</span><span>·</span><span>用心服务</span></div>
   </div>
 </div>`

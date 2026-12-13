@@ -338,6 +338,58 @@ export interface Server {
   parent_id?: number
 }
 
+export interface NodeTestStreamingItem {
+  service: string
+  status: 'unlocked' | 'restricted' | 'locked' | 'unknown'
+  region: string | null
+  rawLabel: string
+}
+
+export interface NodeTestResult {
+  serverId: number
+  serverType: string
+  online: boolean
+  latencyMs: number | null
+  adjusted: boolean
+  cached: boolean
+  checkedAt: number
+  source: 'probe' | 'tags'
+  streaming: NodeTestStreamingItem[]
+  message?: string
+}
+
+export interface TelegramCheckinUserStats {
+  checked_in_today: boolean
+  today_bytes: number
+  current_streak: number
+  max_streak: number
+  total_checkins: number
+  total_reward_bytes: number
+  cycle_bonus_bytes: number
+  last_checkin_date: string | null
+}
+
+export interface TelegramBindStatus {
+  enabled: boolean
+  bound: boolean
+  telegram_id: number | null
+  bot_username: string | null
+  discuss_link: string
+  checkin_enabled: boolean
+  stats: TelegramCheckinUserStats
+}
+
+export interface TelegramBindTokenResult {
+  bound: boolean
+  telegram_id: number | null
+  bot_username: string | null
+  code?: string
+  deep_link: string | null
+  command: string | null
+  expires_in: number
+  expires_at?: number
+}
+
 // 工单消息类型
 export interface TicketMessage {
   id: number
@@ -790,6 +842,36 @@ class ApiClient {
   async getServers(): Promise<Server[]> {
     const response = await this.instance.get<ApiResponse<Server[]>>('/api/v1/user/server/fetch')
     return response.data.data || []
+  }
+
+  // 测试优化节点实时延迟与流媒体解锁（服务端带缓存、限流与防滥用保护）
+  async testOptimizedNode(serverId: number, serverType: string): Promise<NodeTestResult> {
+    const response = await this.instance.post<ApiResponse<NodeTestResult>>('/api/node/test', {
+      serverId,
+      serverType
+    })
+    if (!response.data?.data) {
+      throw new Error(response.data?.message || '节点测试失败')
+    }
+    return response.data.data
+  }
+
+  // 获取 Telegram 绑定与签到状态
+  async getTelegramStatus(): Promise<TelegramBindStatus> {
+    const response = await this.instance.get<ApiResponse<TelegramBindStatus>>('/api/v1/user/telegram/status')
+    return response.data.data!
+  }
+
+  // 生成一次性 Telegram 一键绑定链接
+  async createTelegramBindToken(): Promise<TelegramBindTokenResult> {
+    const response = await this.instance.post<ApiResponse<TelegramBindTokenResult>>('/api/v1/user/telegram/bind-token')
+    return response.data.data!
+  }
+
+  // 解除当前账号的 Telegram 绑定
+  async unbindTelegram(): Promise<{ unbound: boolean; message?: string }> {
+    const response = await this.instance.post<ApiResponse<{ unbound: boolean; message?: string }>>('/api/v1/user/telegram/unbind')
+    return response.data.data!
   }
 
   // 邀请相关接口

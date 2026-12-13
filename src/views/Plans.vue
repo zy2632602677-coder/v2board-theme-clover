@@ -258,8 +258,10 @@
       :loading="creatingOrder"
       :is-mobile="shouldUseMobileLayout()"
       :is-renew="Boolean(activePurchasePlan && isCurrentPlan(activePurchasePlan))"
+      :initial-period="initialModalPeriod"
+      :initial-coupon-code="initialModalCoupon"
       @update:show="showPurchaseModal = $event"
-      @close="showPurchaseModal = false"
+      @close="handlePurchaseModalClose"
       @confirm="handlePurchaseConfirm"
     />
 
@@ -741,17 +743,80 @@
         </div>
       </template>
     </MobileSheet>
+
+    <!-- 跳转支付兜底与状态核验弹窗（Safari / 移动端返回与桌面拦截降级共用） -->
+    <PaymentRedirectModal
+      v-model:show="showPaymentRedirectModal"
+      :pay-url="paymentRedirectUrl"
+      :trade-no="paymentTradeNo"
+      :amount="paymentAmount"
+      :is-mobile="shouldUseMobileLayout()"
+      :blocked="paymentRedirectBlocked"
+      :checking="checkingPaymentStatus"
+      @check-status="checkPaymentStatus"
+      @go-orders="goToPendingOrders"
+    />
+
+    <!-- 未支付订单冲突引导弹窗 -->
+    <DesktopModal
+      v-if="showUnpaidConflictModal && !shouldUseMobileLayout()"
+      :show="true"
+      title="检测到待支付订单"
+      :show-close-button="true"
+      width="440px"
+      @update:show="showUnpaidConflictModal = false"
+      @close="showUnpaidConflictModal = false"
+    >
+      <div class="unpaid-conflict-body">
+        <p>{{ unpaidConflictMessage }}</p>
+        <p class="unpaid-conflict-tip">您可以前往「我的订单」继续支付或取消该笔未付款订单后再重新下单。</p>
+      </div>
+      <template #footer>
+        <div class="modal-actions">
+          <AppButton variant="secondary" size="md" @click="showUnpaidConflictModal = false">
+            稍后处理
+          </AppButton>
+          <AppButton variant="primary" size="md" @click="goToPendingOrders">
+            前往订单页处理
+          </AppButton>
+        </div>
+      </template>
+    </DesktopModal>
+
+    <MobileSheet
+      v-if="showUnpaidConflictModal && shouldUseMobileLayout()"
+      :show="true"
+      title="检测到待支付订单"
+      @update:show="showUnpaidConflictModal = false"
+      @close="showUnpaidConflictModal = false"
+    >
+      <div class="unpaid-conflict-body is-mobile">
+        <p>{{ unpaidConflictMessage }}</p>
+        <p class="unpaid-conflict-tip">您可以前往「我的订单」继续支付或取消该笔未付款订单后再重新下单。</p>
+      </div>
+      <template #footer>
+        <div class="mobile-sheet-footer-actions">
+          <AppButton variant="secondary" size="md" block @click="showUnpaidConflictModal = false">
+            稍后处理
+          </AppButton>
+          <AppButton variant="primary" size="md" block @click="goToPendingOrders">
+            前往订单页处理
+          </AppButton>
+        </div>
+      </template>
+    </MobileSheet>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import PlanNotice from '@/components/PlanNotice.vue'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
 import PlanPurchaseModal, { type PlanPurchaseSubmitPayload } from '@/components/PlanPurchaseModal.vue'
+import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -762,6 +827,13 @@ import { isXboardBackend, getPlansDisplayConfig, getFeatureFlags, getContactConf
 import { aggregateServerStats, getRegionDisplayName } from '@/utils/serverRegion'
 import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
 import { isCrispEnabled } from '@/utils/crisp'
+import { isMobileOrTabletBrowser } from '@/utils/deviceDetection'
+import {
+  preparePaymentWindow,
+  executePaymentRedirect,
+  closePreopenedWindow,
+  isUnpaidOrderConflictError
+} from '@/utils/paymentRedirect'
 import type { Server } from '@/api/client'
 
 const { tString, currentLocale } = useGlobalI18n()
@@ -885,6 +957,7 @@ const planAssurances = computed(() => {
 })
 
 const router = useRouter()
+const route = useRoute()
 const message = useMessage()
 const authStore = useAuthStore()
 
@@ -918,7 +991,11 @@ const showPurchaseWarningModal = ref(false)
 const pendingPurchase = ref<any>(null)
 const showPurchaseModal = ref(false)
 const activePurchasePlan = ref<Plan | null>(null)
+const initialModalPeriod = ref('')
+const initialModalCoupon = ref('')
 const creatingOrder = ref(false)
+const showUnpaidConflictModal = ref(false)
+const unpaidConflictMessage = ref('')
 
 // 套餐购买状态
 const planPurchaseStatus = ref<Record<number, {
@@ -1104,6 +1181,11 @@ const currentPlanInfo = computed(() => {
 // 支付相关状态
 const showPaymentMethodModal = ref(false) // 支付方式选择模态框
 const showPaymentModal = ref(false) // 二维码支付模态框
+const showPaymentRedirectModal = ref(false) // 跳转支付兜底与查单弹窗
+const paymentRedirectUrl = ref('')
+const paymentRedirectBlocked = ref(false)
+const checkingPaymentStatus = ref(false)
+const payingOrder = ref(false)
 const paymentMethods = ref<any[]>([]) // 可用支付方式
 const failedPaymentIcons = ref<Record<number, boolean>>({})
 const handlePaymentIconError = (id: number) => {
@@ -1213,12 +1295,52 @@ onMounted(async () => {
         plansGuestStats.value = stats
       })
     ])
+    applyAutoBuyQuery()
   } catch (error) {
     message.error('页面加载失败，请刷新重试')
   } finally {
     loading.value = false
   }
 })
+
+// 承接活动公告跳转参数（auto_buy / auto_buy_name / period / code）
+const applyAutoBuyQuery = () => {
+  const autoBuyId = String(route.query.auto_buy || '').trim()
+  const autoBuyName = String(route.query.auto_buy_name || '').trim()
+  if (!autoBuyId && !autoBuyName) return
+
+  let targetPlan: Plan | undefined
+  if (autoBuyId) {
+    const idNum = Number(autoBuyId)
+    if (Number.isFinite(idNum)) {
+      targetPlan = allPlans.value.find(p => p.id === idNum)
+    }
+  }
+  if (!targetPlan && autoBuyName) {
+    const lower = autoBuyName.toLowerCase()
+    targetPlan =
+      allPlans.value.find(p => p.name.toLowerCase() === lower) ||
+      allPlans.value.find(p => p.name.toLowerCase().includes(lower))
+  }
+
+  if (targetPlan && !isSoldOut(targetPlan)) {
+    initialModalPeriod.value = String(route.query.period || '').trim()
+    initialModalCoupon.value = String(route.query.code || '').trim()
+    goToPurchasePage(targetPlan)
+  }
+}
+
+const handlePurchaseModalClose = () => {
+  showPurchaseModal.value = false
+  initialModalPeriod.value = ''
+  initialModalCoupon.value = ''
+}
+
+const goToPendingOrders = () => {
+  showUnpaidConflictModal.value = false
+  showPaymentRedirectModal.value = false
+  router.push({ path: '/orders', query: { status: '0' } })
+}
 
 // 加载套餐列表
 const loadPlans = async () => {
@@ -1434,26 +1556,37 @@ const hasAnyPrice = (plan: Plan) => {
 //   }
 // }
 
-// 选择支付方式
+// 选择支付方式（在 await 之前同步预开窗口，彻底规避 Safari 异步 window.open 拦截）
 const selectPaymentMethod = async (method: any) => {
+  if (payingOrder.value) return
+
+  if (!paymentTradeNo.value) {
+    message.error('没有可支付的订单，请重试')
+    return
+  }
+
+  payingOrder.value = true
   selectedPaymentMethod.value = method
   showPaymentMethodModal.value = false
 
-  // 对现有订单进行支付（现在所有支付都是对现有订单的）
-  if (paymentTradeNo.value) {
-    await processPayment(paymentTradeNo.value, method)
-  } else {
-    message.error('没有可支付的订单，请重试')
+  // 必须在同步点击回调里预开窗口；移动端会自动返回 null 走当前页跳转
+  const preopenedWindow = method.id === 0 ? null : preparePaymentWindow()
+
+  try {
+    await processPayment(paymentTradeNo.value, method, preopenedWindow)
+  } finally {
+    payingOrder.value = false
   }
 }
 
 
 
 // 处理支付
-const processPayment = async (tradeNo: string, method: any) => {
+const processPayment = async (tradeNo: string, method: any, preopenedWindow: Window | null = null) => {
   try {
     // 特殊处理余额支付
     if (method.id === 0) {
+      closePreopenedWindow(preopenedWindow)
       message.loading('正在使用余额支付...')
 
       // 对于余额支付，我们需要先检查后端是否支持直接余额支付
@@ -1521,16 +1654,21 @@ const processPayment = async (tradeNo: string, method: any) => {
     if (paymentResult.type === 0) {
       // 二维码支付
       if (!paymentResult.data) {
+        closePreopenedWindow(preopenedWindow)
         message.error('二维码URL为空，请重试')
         return
       }
 
-      // 检测是否为移动端
-      if (shouldUseMobileLayout()) {
-        // 移动端直接跳转到支付宝
-        window.location.href = paymentResult.data
-        message.info('正在跳转到支付宝，请完成支付')
+      // 检测是否为移动端或平板端（兼容 iPadOS 13+）
+      if (isMobileOrTabletBrowser() || shouldUseMobileLayout()) {
+        paymentTradeNo.value = tradeNo
+        paymentRedirectUrl.value = paymentResult.data
+        paymentRedirectBlocked.value = false
+        showPaymentRedirectModal.value = true
+        executePaymentRedirect(paymentResult.data, preopenedWindow)
+        message.info('正在跳转到支付页面，请完成支付')
       } else {
+        closePreopenedWindow(preopenedWindow)
         // 桌面端显示二维码模态框
         paymentQrCode.value = paymentResult.data
         paymentTradeNo.value = tradeNo
@@ -1559,15 +1697,28 @@ const processPayment = async (tradeNo: string, method: any) => {
       }
 
     } else if (paymentResult.type === 1) {
-      // 跳转支付
+      // 跳转支付（EPay 等）
       if (!paymentResult.data) {
+        closePreopenedWindow(preopenedWindow)
         message.error('跳转URL为空，请重试')
         return
       }
 
-      window.open(paymentResult.data, '_blank')
-      message.info('已打开支付页面，请完成支付')
+      paymentTradeNo.value = tradeNo
+      paymentRedirectUrl.value = paymentResult.data
+      const outcome = executePaymentRedirect(paymentResult.data, preopenedWindow)
+      paymentRedirectBlocked.value = !outcome.opened
+      showPaymentRedirectModal.value = true
+
+      if (!outcome.opened) {
+        message.warning('浏览器已拦截自动跳转，请点击弹窗中的按钮前往支付')
+      } else if (outcome.mode === 'same-tab') {
+        message.info('正在跳转到支付页面，请完成支付')
+      } else {
+        message.info('已打开支付页面，请完成支付')
+      }
     } else if (paymentResult.type === -1) {
+      closePreopenedWindow(preopenedWindow)
       // 免费订单或余额支付成功
       if (method.id === 0) {
         message.success('余额支付成功！')
@@ -1579,6 +1730,7 @@ const processPayment = async (tradeNo: string, method: any) => {
       // 跳转到仪表板页面
       router.push('/dashboard')
     } else if (paymentResult.type === 2) {
+      closePreopenedWindow(preopenedWindow)
       // 余额部分支付，需要继续支付剩余金额
       message.success('已使用余额支付部分金额，请选择其他支付方式完成剩余支付')
 
@@ -1612,6 +1764,7 @@ const processPayment = async (tradeNo: string, method: any) => {
         router.push('/dashboard')
       }
     } else {
+      closePreopenedWindow(preopenedWindow)
       // 其他情况
       if (method.id === 0) {
         // 余额支付的其他情况，可能是余额不足
@@ -1622,6 +1775,7 @@ const processPayment = async (tradeNo: string, method: any) => {
     }
 
   } catch (error: any) {
+    closePreopenedWindow(preopenedWindow)
     message.destroyAll()
 
     const errorMessage = error.response?.data?.message || error.message || '支付失败'
@@ -1671,21 +1825,31 @@ const retryQrCode = async () => {
   }
 }
 
-// 打开支付链接
+// 打开支付链接（兼容 Safari 与移动端）
 const openPaymentUrl = () => {
   if (!paymentQrCode.value) {
     message.error('支付链接为空')
     return
   }
 
-  window.open(paymentQrCode.value, '_blank')
-  message.info('已在新窗口打开支付链接')
+  if (isMobileOrTabletBrowser()) {
+    window.location.assign(paymentQrCode.value)
+    return
+  }
+
+  const opened = window.open(paymentQrCode.value, '_blank', 'noopener,noreferrer')
+  if (opened) {
+    message.info('已在新窗口打开支付链接')
+  } else {
+    window.location.assign(paymentQrCode.value)
+  }
 }
 
 // 检查支付状态
 const checkPaymentStatus = async () => {
-  if (!paymentTradeNo.value) return
+  if (!paymentTradeNo.value || checkingPaymentStatus.value) return
 
+  checkingPaymentStatus.value = true
   try {
     message.loading('正在检查支付状态...')
 
@@ -1697,6 +1861,7 @@ const checkPaymentStatus = async () => {
       // 支付成功
       message.success('支付成功！')
       showPaymentModal.value = false
+      showPaymentRedirectModal.value = false
 
       // 刷新用户信息
       await authStore.fetchUserInfo()
@@ -1704,11 +1869,12 @@ const checkPaymentStatus = async () => {
       router.push('/dashboard')
     } else if (status === 0) {
       // 仍未支付
-      message.warning('订单尚未支付，请继续扫码支付')
+      message.warning('订单尚未支付，请完成支付后再次核验')
     } else if (status === 2) {
       // 订单已取消
       message.error('订单已取消')
       showPaymentModal.value = false
+      showPaymentRedirectModal.value = false
     } else {
       message.info('订单状态未知，请稍后再试')
     }
@@ -1718,6 +1884,8 @@ const checkPaymentStatus = async () => {
 
     const errorMessage = error.response?.data?.message || error.message || '检查支付状态失败'
     message.error(`检查支付状态失败: ${errorMessage}`)
+  } finally {
+    checkingPaymentStatus.value = false
   }
 }
 
@@ -1752,34 +1920,31 @@ const formatSpeed = (mbps: number) => {
   return `${mbps >= 10 ? mbps.toFixed(0) : mbps.toFixed(1)} Mbps`
 }
 
+// 获取首个有效价格项（严格判断非 null/undefined，完整支持两年/三年付及 0 元免费套餐）
+const getFirstAvailablePrice = (plan: Plan): { period: string; label: string; price: number } | null => {
+  const entries: Array<{ period: string; label: string; price: number | null | undefined }> = [
+    { period: 'month', label: tString('app.period.month_price'), price: plan.month_price },
+    { period: 'quarter', label: tString('app.period.quarter_price'), price: plan.quarter_price },
+    { period: 'half_year', label: tString('app.period.half_year_price'), price: plan.half_year_price },
+    { period: 'year', label: tString('app.period.year_price'), price: plan.year_price },
+    { period: 'two_year', label: tString('app.period.two_year_price'), price: plan.two_year_price },
+    { period: 'three_year', label: tString('app.period.three_year_price'), price: plan.three_year_price },
+    { period: 'onetime', label: tString('app.period.onetime_price'), price: plan.onetime_price }
+  ]
+  const found = entries.find(item => item.price !== null && item.price !== undefined)
+  return found ? { period: found.period, label: found.label, price: found.price as number } : null
+}
+
 // 获取主要价格标签
 const getMainPriceLabel = (plan: Plan) => {
-  if (plan.month_price !== null) return tString('app.period.month_price')
-  if (plan.quarter_price !== null) return tString('app.period.quarter_price')
-  if (plan.half_year_price !== null) return tString('app.period.half_year_price')
-  if (plan.year_price !== null) return tString('app.period.year_price')
-  if (plan.onetime_price !== null) return tString('app.period.onetime_price')
-  return tString('app.plans.price')
+  return getFirstAvailablePrice(plan)?.label || tString('app.plans.price')
 }
 
 // 获取主要价格值
 const getMainPriceValue = (plan: Plan) => {
-  if (plan.month_price !== null) {
-    return plan.month_price === 0 ? '免费' : '¥' + formatPrice(plan.month_price)
-  }
-  if (plan.quarter_price !== null) {
-    return plan.quarter_price === 0 ? '免费' : '¥' + formatPrice(plan.quarter_price)
-  }
-  if (plan.half_year_price !== null) {
-    return plan.half_year_price === 0 ? '免费' : '¥' + formatPrice(plan.half_year_price)
-  }
-  if (plan.year_price !== null) {
-    return plan.year_price === 0 ? '免费' : '¥' + formatPrice(plan.year_price)
-  }
-  if (plan.onetime_price !== null) {
-    return plan.onetime_price === 0 ? '免费' : '¥' + formatPrice(plan.onetime_price)
-  }
-  return '请联系客服'
+  const first = getFirstAvailablePrice(plan)
+  if (!first) return '请联系客服'
+  return first.price === 0 ? '免费' : '¥' + formatPrice(first.price)
 }
 
 // 打开页内套餐购买弹窗
@@ -1796,11 +1961,12 @@ const goToPurchasePage = (plan: Plan) => {
 
   // 如果用户有当前套餐且购买的不是当前套餐，先显示切换提醒弹窗
   if (hasCurrentPlan && !isCurrent) {
-    const basePrice = plan.month_price || plan.quarter_price || plan.year_price || plan.onetime_price || 0
+    const first = getFirstAvailablePrice(plan)
+    const basePrice = first ? first.price : 0
 
     pendingPurchase.value = {
       plan: plan,
-      period: 'month',
+      period: first?.period || 'month',
       originalPrice: basePrice,
       finalPrice: basePrice,
       couponCode: '',
@@ -1933,7 +2099,13 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
     showPaymentMethodModal.value = true
   } catch (error: any) {
     const errorMsg = error?.response?.data?.message || error?.message || '创建订单失败，请重试'
-    message.error(errorMsg)
+    if (isUnpaidOrderConflictError(errorMsg)) {
+      showPurchaseModal.value = false
+      unpaidConflictMessage.value = errorMsg
+      showUnpaidConflictModal.value = true
+    } else {
+      message.error(errorMsg)
+    }
   } finally {
     creatingOrder.value = false
   }
@@ -2166,6 +2338,36 @@ const formatMoney = (amount?: number) => {
   background: transparent;
   position: relative;
   overflow: visible;
+}
+
+.unpaid-conflict-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #1e293b;
+}
+
+.unpaid-conflict-body.is-mobile {
+  padding: 16px 18px 20px;
+}
+
+.unpaid-conflict-body p {
+  margin: 0;
+}
+
+.unpaid-conflict-tip {
+  font-size: 13px;
+  color: #64748b;
+}
+
+:global(html.dark) .unpaid-conflict-body {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .unpaid-conflict-tip {
+  color: #94a3b8;
 }
 
 .content {

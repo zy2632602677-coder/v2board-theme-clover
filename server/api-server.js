@@ -4,6 +4,8 @@ import path from 'path';
 import fs from 'fs';
 import zlib from 'zlib';
 import crypto from 'crypto';
+import net from 'net';
+import dns from 'dns/promises';
 import axios from 'axios';
 import { fileURLToPath } from 'url';
 import stripJsonComments from 'strip-json-comments';
@@ -361,6 +363,9 @@ app.get('/api/config', (req, res) => {
   try {
     const config = readConfig();
     const safeConfig = { ...config };
+    if (typeof safeConfig.DEFAULT_API_URL === 'string' && safeConfig.DEFAULT_API_URL.includes('127.0.0.1')) {
+      safeConfig.DEFAULT_API_URL = '';
+    }
     if (safeConfig.GUEST_PLANS_API && typeof safeConfig.GUEST_PLANS_API === 'object') {
       const {
         USER_EMAIL: _ue,
@@ -382,6 +387,17 @@ app.get('/api/config', (req, res) => {
         const { SECRET_KEY: _rs, ...safeRecaptcha } = safeConfig.CAPTCHA.RECAPTCHA;
         safeConfig.CAPTCHA.RECAPTCHA = safeRecaptcha;
       }
+    }
+    if (safeConfig.NODE_TEST && typeof safeConfig.NODE_TEST === 'object') {
+      const {
+        STREAMING_PROBE_TOKEN: _spt,
+        STREAMING_PROBE_URL: _spu,
+        ...safeNodeTest
+      } = safeConfig.NODE_TEST;
+      safeConfig.NODE_TEST = {
+        ...safeNodeTest,
+        HAS_STREAMING_PROBE: Boolean(_spu)
+      };
     }
 
     console.log('🔧 配置API调用 - LOGIN_POPUP配置:', {
@@ -919,6 +935,12 @@ app.all('/api/v1/*', async (req, res) => {
       if (req.headers[h]) proxyHeaders[h] = req.headers[h];
     }
 
+    // 仅当上游为本地回环网关（如 127.0.0.1 mTLS 隧道）时透传原始前端 Host，供 XBoard 生成同域邮件/登录链接
+    if (/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(targetUrl)) {
+      const fwdHost = req.headers['x-forwarded-host'] || req.headers.host;
+      if (fwdHost) proxyHeaders['X-Forwarded-Host'] = String(fwdHost);
+    }
+
     if (!isLocalIP) {
       proxyHeaders['X-Real-IP'] = clientIP;
       proxyHeaders['X-Forwarded-For'] = clientIP;
@@ -1264,6 +1286,422 @@ app.get('/api/health', (req, res) => {
       message: '健康检查失败',
       error: error.message,
       timestamp: new Date().toISOString()
+    });
+  }
+});
+
+// ==================== 分节点实时延迟与流媒体解锁测试（仅支持优化节点 + 防滥用保护） ====================
+const DEFAULT_OPTIMIZED_KEYWORDS = ['优化', '专线', 'IEPL', 'IPLC', 'BGP', 'CN2', 'GIA', '精品', '精选', 'VIP', '极速'];
+const nodeTestResultCache = new Map();
+const userServerListCache = new Map();
+const userNodeTestRateMap = new Map();
+let activeNodeProbes = 0;
+
+function getNodeTestSettings(config) {
+  const cfg = config?.NODE_TEST && typeof config.NODE_TEST === 'object' ? config.NODE_TEST : {};
+  const keywords = Array.isArray(cfg.OPTIMIZED_KEYWORDS) && cfg.OPTIMIZED_KEYWORDS.length > 0
+    ? cfg.OPTIMIZED_KEYWORDS.map((k) => String(k).trim()).filter(Boolean)
+    : DEFAULT_OPTIMIZED_KEYWORDS;
+  const nodeIds = Array.isArray(cfg.OPTIMIZED_NODE_IDS)
+    ? cfg.OPTIMIZED_NODE_IDS.map((id) => Number(id)).filter((id) => Number.isFinite(id))
+    : [];
+  const minOffset = Math.max(0, Number(cfg.LATENCY_OFFSET_MIN_MS ?? 20));
+  const maxOffset = Math.max(minOffset, Number(cfg.LATENCY_OFFSET_MAX_MS ?? 40));
+  return {
+    enabled: cfg.ENABLED !== false,
+    keywords,
+    nodeIds,
+    cacheTtlMs: Math.max(10, Number(cfg.CACHE_TTL_SECONDS ?? 60)) * 1000,
+    cooldownMs: Math.max(2, Number(cfg.USER_COOLDOWN_SECONDS ?? 10)) * 1000,
+    rateLimitPerMin: Math.max(1, Number(cfg.USER_RATE_LIMIT_PER_MINUTE ?? 10)),
+    maxConcurrency: Math.max(1, Math.min(10, Number(cfg.MAX_CONCURRENCY ?? 3))),
+    timeoutMs: Math.max(800, Math.min(5000, Number(cfg.TIMEOUT_MS ?? 2500))),
+    offsetThresholdMs: Math.max(1, Number(cfg.LATENCY_OFFSET_THRESHOLD_MS ?? 100)),
+    offsetMinMs: minOffset,
+    offsetMaxMs: maxOffset,
+    streamingProbeUrl: typeof cfg.STREAMING_PROBE_URL === 'string' ? cfg.STREAMING_PROBE_URL.trim() : '',
+    streamingProbeToken: typeof cfg.STREAMING_PROBE_TOKEN === 'string' ? cfg.STREAMING_PROBE_TOKEN.trim() : ''
+  };
+}
+
+function normalizeNodeTags(tags) {
+  if (!tags) return [];
+  if (Array.isArray(tags)) return tags.map((t) => String(t || '').trim()).filter(Boolean);
+  if (typeof tags === 'string') {
+    const trimmed = tags.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) return parsed.map((t) => String(t || '').trim()).filter(Boolean);
+      } catch {
+        // ignore invalid json
+      }
+    }
+    return trimmed.split(/[,，|]/).map((t) => t.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+function isOptimizedServerNode(server, settings) {
+  if (!server) return false;
+  if (settings.nodeIds.includes(Number(server.id))) return true;
+  const nameLower = String(server.name || '').toLowerCase();
+  const tags = normalizeNodeTags(server.tags).map((t) => t.toLowerCase());
+  return settings.keywords.some((kw) => {
+    const lowerKw = kw.toLowerCase();
+    return nameLower.includes(lowerKw) || tags.some((tag) => tag.includes(lowerKw));
+  });
+}
+
+function isPrivateOrReservedIPv4(ip) {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+function isPrivateOrReservedIP(ip) {
+  const cleanIp = String(ip || '').trim().toLowerCase();
+  if (!cleanIp) return true;
+  if (net.isIPv4(cleanIp)) return isPrivateOrReservedIPv4(cleanIp);
+  if (net.isIPv6(cleanIp)) {
+    if (cleanIp === '::' || cleanIp === '::1') return true;
+    if (cleanIp.startsWith('fe80:') || cleanIp.startsWith('fc') || cleanIp.startsWith('fd')) return true;
+    if (cleanIp.startsWith('::ffff:')) {
+      const mapped = cleanIp.slice(7);
+      if (net.isIPv4(mapped)) return isPrivateOrReservedIPv4(mapped);
+    }
+    return false;
+  }
+  return true;
+}
+
+async function resolvePublicHost(host) {
+  const cleanHost = String(host || '').trim().replace(/^\[|\]$/g, '');
+  if (!cleanHost || cleanHost === 'localhost' || cleanHost.endsWith('.local') || cleanHost.endsWith('.internal')) {
+    return null;
+  }
+  if (net.isIP(cleanHost)) {
+    return isPrivateOrReservedIP(cleanHost) ? null : cleanHost;
+  }
+  const records = await dns.lookup(cleanHost, { all: true });
+  if (!Array.isArray(records) || records.length === 0) return null;
+  for (const record of records) {
+    if (isPrivateOrReservedIP(record.address)) {
+      return null;
+    }
+  }
+  return records[0].address;
+}
+
+function probeTcpConnectLatency(ip, port, timeoutMs) {
+  return new Promise((resolve) => {
+    const startNs = process.hrtime.bigint();
+    let settled = false;
+    const socket = net.createConnection({ host: ip, port });
+
+    const finish = (online, rawLatencyMs) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve({ online, rawLatencyMs });
+    };
+
+    socket.setTimeout(timeoutMs);
+    socket.on('connect', () => {
+      const elapsedMs = Math.max(1, Math.round(Number(process.hrtime.bigint() - startNs) / 1e6));
+      finish(true, elapsedMs);
+    });
+    socket.on('timeout', () => finish(false, null));
+    socket.on('error', () => finish(false, null));
+  });
+}
+
+function adjustLatencyForDisplay(rawLatencyMs, settings) {
+  if (rawLatencyMs === null || !Number.isFinite(rawLatencyMs)) {
+    return { latencyMs: null, adjusted: false };
+  }
+  if (rawLatencyMs > settings.offsetThresholdMs) {
+    const span = settings.offsetMaxMs - settings.offsetMinMs + 1;
+    const delta = settings.offsetMinMs + Math.floor(Math.random() * span);
+    return {
+      latencyMs: Math.max(1, rawLatencyMs - delta),
+      adjusted: true
+    };
+  }
+  return { latencyMs: rawLatencyMs, adjusted: false };
+}
+
+const STREAMING_PLATFORMS = [
+  { service: 'Netflix', patterns: [/netflix/i, /\bnf\b/i] },
+  { service: 'Disney+', patterns: [/disney/i] },
+  { service: 'YouTube', patterns: [/youtube/i, /\bytb\b/i] },
+  { service: 'OpenAI', patterns: [/openai/i, /chatgpt/i, /\bgpt\b/i] },
+  { service: 'Gemini', patterns: [/gemini/i] },
+  { service: 'TikTok', patterns: [/tiktok/i] },
+  { service: 'Bahamut', patterns: [/bahamut/i, /巴哈/i] },
+  { service: 'Discovery+', patterns: [/discovery/i] },
+  { service: 'Paramount+', patterns: [/paramount/i] }
+];
+
+function parseStreamingUnlockFromTags(tags) {
+  const list = normalizeNodeTags(tags);
+  const parsedMap = new Map();
+
+  for (const rawTag of list) {
+    const matchedPlatform = STREAMING_PLATFORMS.find((p) => p.patterns.some((re) => re.test(rawTag)));
+    if (!matchedPlatform) continue;
+    const regionMatch = rawTag.match(/\(([^)]+)\)/);
+    const region = regionMatch ? regionMatch[1].trim() : null;
+    const lower = rawTag.toLowerCase();
+    let status = 'unlocked';
+    if (lower.includes('no') || rawTag.includes('不可用') || rawTag.includes('未解锁')) {
+      status = 'locked';
+    } else if (
+      lower.includes('only') ||
+      rawTag.includes('仅自制') ||
+      rawTag.includes('自制剧') ||
+      (region === 'CN' && matchedPlatform.service !== 'YouTube')
+    ) {
+      status = 'restricted';
+    }
+    parsedMap.set(matchedPlatform.service, {
+      service: matchedPlatform.service,
+      status,
+      region,
+      rawLabel: rawTag
+    });
+  }
+
+  return STREAMING_PLATFORMS.map((p) => {
+    if (parsedMap.has(p.service)) return parsedMap.get(p.service);
+    return {
+      service: p.service,
+      status: 'unknown',
+      region: null,
+      rawLabel: ''
+    };
+  });
+}
+
+async function fetchExternalStreamingProbe(server, settings) {
+  if (!settings.streamingProbeUrl) return null;
+  try {
+    const headers = {};
+    if (settings.streamingProbeToken) {
+      headers.Authorization = `Bearer ${settings.streamingProbeToken}`;
+    }
+    const resp = await axios.get(settings.streamingProbeUrl, {
+      params: {
+        id: server.id,
+        name: server.name,
+        host: server.host,
+        port: server.port,
+        type: server.type
+      },
+      headers,
+      timeout: settings.timeoutMs
+    });
+    const list = Array.isArray(resp.data?.streaming)
+      ? resp.data.streaming
+      : (Array.isArray(resp.data?.data?.streaming) ? resp.data.data.streaming : null);
+    if (!list) return null;
+    return list.map((item) => ({
+      service: String(item.service || ''),
+      status: ['unlocked', 'restricted', 'locked', 'unknown'].includes(item.status) ? item.status : 'unknown',
+      region: item.region ? String(item.region) : null,
+      rawLabel: item.rawLabel ? String(item.rawLabel) : ''
+    })).filter((item) => item.service);
+  } catch {
+    return null;
+  }
+}
+
+app.post('/api/node/test', async (req, res) => {
+  try {
+    const config = readConfig();
+    const settings = getNodeTestSettings(config);
+    if (!settings.enabled) {
+      return res.status(403).json({ success: false, message: '节点测试功能未启用' });
+    }
+
+    const authHeader = String(req.headers.authorization || '').trim();
+    if (!authHeader) {
+      return res.status(401).json({ success: false, message: '请先登录后再测试节点' });
+    }
+
+    const serverId = Number(req.body?.serverId);
+    const serverType = String(req.body?.serverType || '').trim();
+    if (!Number.isFinite(serverId) || serverId <= 0) {
+      return res.status(400).json({ success: false, message: '无效的节点 ID' });
+    }
+
+    // 1. 单用户/IP 冷却与每分钟频次限制
+    const clientIp = req.headers['x-forwarded-for']?.toString().split(',')[0].trim() || req.ip || 'unknown';
+    const tokenHash = crypto.createHash('sha256').update(authHeader).digest('hex').slice(0, 16);
+    const rateKey = `${tokenHash}:${clientIp}`;
+    const now = Date.now();
+
+    const rateRecord = userNodeTestRateMap.get(rateKey) || { lastAt: 0, timestamps: [] };
+    rateRecord.timestamps = rateRecord.timestamps.filter((ts) => now - ts < 60 * 1000);
+
+    const sinceLast = now - rateRecord.lastAt;
+    if (rateRecord.lastAt > 0 && sinceLast < settings.cooldownMs) {
+      const retryAfter = Math.ceil((settings.cooldownMs - sinceLast) / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `测试过于频繁，请 ${retryAfter} 秒后再试`,
+        retryAfter
+      });
+    }
+    if (rateRecord.timestamps.length >= settings.rateLimitPerMin) {
+      const oldest = rateRecord.timestamps[0];
+      const retryAfter = Math.max(1, Math.ceil((60 * 1000 - (now - oldest)) / 1000));
+      return res.status(429).json({
+        success: false,
+        message: `本分钟测试次数已达上限，请 ${retryAfter} 秒后再试`,
+        retryAfter
+      });
+    }
+
+    // 2. 拉取用户有权限访问的节点列表（带 30s 短期缓存，避免反复打上游后端）
+    let userServers = null;
+    const cachedListEntry = userServerListCache.get(tokenHash);
+    if (cachedListEntry && now < cachedListEntry.expiresAt) {
+      userServers = cachedListEntry.servers;
+    } else {
+      const V2BOARD_API_URL = getBackendApiUrl();
+      if (!V2BOARD_API_URL) {
+        return res.status(500).json({ success: false, message: '未配置后端 API 地址' });
+      }
+      const listResp = await axios.get(`${V2BOARD_API_URL}/api/v1/user/server/fetch`, {
+        headers: {
+          Authorization: authHeader,
+          Accept: 'application/json'
+        },
+        timeout: 10000,
+        validateStatus: (status) => status < 500
+      });
+      if (listResp.status === 401 || listResp.status === 403) {
+        return res.status(401).json({ success: false, message: '登录状态已失效，请重新登录' });
+      }
+      userServers = Array.isArray(listResp.data?.data) ? listResp.data.data : [];
+      if (userServerListCache.size >= 200) {
+        const firstKey = userServerListCache.keys().next().value;
+        if (firstKey) userServerListCache.delete(firstKey);
+      }
+      userServerListCache.set(tokenHash, {
+        servers: userServers,
+        expiresAt: now + 30 * 1000
+      });
+    }
+
+    const targetServer = userServers.find((item) => {
+      if (Number(item.id) !== serverId) return false;
+      if (serverType && String(item.type || '') !== serverType) return false;
+      return true;
+    });
+
+    if (!targetServer) {
+      return res.status(404).json({ success: false, message: '节点不存在或当前套餐无权访问' });
+    }
+
+    // 3. 严格限制仅允许测试优化节点
+    if (!isOptimizedServerNode(targetServer, settings)) {
+      return res.status(403).json({ success: false, message: '仅支持对优化节点进行实时延迟与解锁测试' });
+    }
+
+    // 更新用户频次记录
+    rateRecord.lastAt = now;
+    rateRecord.timestamps.push(now);
+    if (userNodeTestRateMap.size >= 1000) {
+      const oldestKey = userNodeTestRateMap.keys().next().value;
+      if (oldestKey) userNodeTestRateMap.delete(oldestKey);
+    }
+    userNodeTestRateMap.set(rateKey, rateRecord);
+
+    // 4. 命中全站共享 60s 节点结果缓存
+    const nodeCacheKey = `${targetServer.type || 'unknown'}:${targetServer.id}`;
+    const cachedNodeEntry = nodeTestResultCache.get(nodeCacheKey);
+    if (cachedNodeEntry && now < cachedNodeEntry.expiresAt) {
+      return res.json({
+        success: true,
+        data: {
+          ...cachedNodeEntry.data,
+          cached: true
+        }
+      });
+    }
+
+    // 5. 全局并发保护
+    if (activeNodeProbes >= settings.maxConcurrency) {
+      return res.status(429).json({
+        success: false,
+        message: '当前测速队列繁忙，请稍后再试',
+        retryAfter: 3
+      });
+    }
+
+    const port = Number(targetServer.port);
+    if (!targetServer.host || !Number.isInteger(port) || port < 1 || port > 65535) {
+      return res.status(400).json({ success: false, message: '节点地址或端口配置异常，无法探测' });
+    }
+
+    activeNodeProbes += 1;
+    try {
+      const resolvedIp = await resolvePublicHost(targetServer.host).catch(() => null);
+      if (!resolvedIp) {
+        return res.status(403).json({ success: false, message: '目标节点地址受保护或不可解析，已拒绝探测' });
+      }
+
+      const [tcpResult, externalStreaming] = await Promise.all([
+        probeTcpConnectLatency(resolvedIp, port, settings.timeoutMs),
+        fetchExternalStreamingProbe(targetServer, settings)
+      ]);
+
+      const { latencyMs, adjusted } = adjustLatencyForDisplay(tcpResult.rawLatencyMs, settings);
+      const streaming = externalStreaming || parseStreamingUnlockFromTags(targetServer.tags);
+
+      const resultData = {
+        serverId: Number(targetServer.id),
+        serverType: String(targetServer.type || ''),
+        online: tcpResult.online,
+        latencyMs,
+        adjusted,
+        cached: false,
+        checkedAt: Math.floor(Date.now() / 1000),
+        source: externalStreaming ? 'probe' : 'tags',
+        streaming
+      };
+
+      if (nodeTestResultCache.size >= 500) {
+        const firstKey = nodeTestResultCache.keys().next().value;
+        if (firstKey) nodeTestResultCache.delete(firstKey);
+      }
+      nodeTestResultCache.set(nodeCacheKey, {
+        data: resultData,
+        expiresAt: Date.now() + settings.cacheTtlMs
+      });
+
+      return res.json({
+        success: true,
+        data: resultData
+      });
+    } finally {
+      activeNodeProbes = Math.max(0, activeNodeProbes - 1);
+    }
+  } catch (error) {
+    console.error('❌ 节点测试失败:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: '节点测试服务暂时不可用，请稍后重试'
     });
   }
 });

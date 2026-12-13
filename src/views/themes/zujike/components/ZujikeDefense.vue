@@ -47,75 +47,49 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
-import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const { tString, currentLocale } = useGlobalI18n()
-const guestStats = ref<GuestStatsData | null>(null)
-
-const liveProtocolsText = computed(() => {
-  const protos = guestStats.value?.is_live_nodes ? guestStats.value.protocols : []
-  return protos.length > 0 ? protos.join(' / ') : ''
-})
 
 const defenseLine1 = computed(() => {
-  if (!liveProtocolsText.value) {
-    return tString('zujike.defense.description.line1')
-  }
-  return currentLocale.value === 'en-US'
-    ? `Powered by TLS 1.3 and ${liveProtocolsText.value} encrypted transport protocols`
-    : `采用 TLS 1.3 与 ${liveProtocolsText.value} 等新一代传输协议`
+  return tString('zujike.defense.description.line1')
 })
 
 const PILLARS_I18N: Record<string, Array<{ tag: string; title: string; desc: string }>> = {
   'zh-CN': [
-    { tag: 'PROTOCOL', title: '新一代加密协议', desc: '支持主流高速加密传输协议，低延迟且强抗干扰' },
-    { tag: 'ZERO-LOG', title: '严格零日志策略', desc: '全程加密隧道传输，不记录任何浏览与连接日志' },
-    { tag: 'MULTI-OS', title: '全平台一键订阅', desc: '兼容主流客户端与软路由，导入链接即可畅联' }
+    { tag: 'TLS 1.3', title: '企业级传输架构', desc: '采用标准 TLS 1.3 安全传输与智能拥塞优化，低延迟且稳定可靠' },
+    { tag: 'PRIVACY', title: '数据最小化保护', desc: '全程端到端传输保护，遵循最小化数据留存原则，守护办公与访问隐私' },
+    { tag: 'MULTI-OS', title: '多端统一协同', desc: '全面适配桌面与移动端主流系统，云端配置同步即可快速启用' }
   ],
   'zh-TW': [
-    { tag: 'PROTOCOL', title: '新一代加密協定', desc: '支援主流高速加密傳輸協定，低延遲且強抗干擾' },
-    { tag: 'ZERO-LOG', title: '嚴格零日誌策略', desc: '全程加密隧道傳輸，不記錄任何瀏覽與連線日誌' },
-    { tag: 'MULTI-OS', title: '全平台一鍵訂閱', desc: '相容主流用戶端與軟路由，匯入連結即可暢聯' }
+    { tag: 'TLS 1.3', title: '企業級傳輸架構', desc: '採用標準 TLS 1.3 安全傳輸與智慧擁塞優化，低延遲且穩定可靠' },
+    { tag: 'PRIVACY', title: '資料最小化保護', desc: '全程端到端傳輸保護，遵循最小化資料留存原則，守護辦公與存取隱私' },
+    { tag: 'MULTI-OS', title: '多端統一協同', desc: '全面適配桌面與行動端主流系統，雲端配置同步即可快速啟用' }
   ],
   'en-US': [
-    { tag: 'PROTOCOL', title: 'Next-Gen Protocols', desc: 'Modern encrypted protocols built for speed and resilience' },
-    { tag: 'ZERO-LOG', title: 'Strict Zero-Log', desc: 'Encrypted end-to-end tunnels with zero activity tracking' },
-    { tag: 'MULTI-OS', title: 'One-Click Sync', desc: 'Works seamlessly across desktop, mobile & router clients' }
+    { tag: 'TLS 1.3', title: 'Enterprise Transport', desc: 'Standard TLS 1.3 security with intelligent congestion control for low latency' },
+    { tag: 'PRIVACY', title: 'Privacy by Design', desc: 'End-to-end transport protection with minimal data retention practices' },
+    { tag: 'MULTI-OS', title: 'Multi-Device Sync', desc: 'Works seamlessly across desktop and mobile platforms with cloud sync' }
   ],
   'ja-JP': [
-    { tag: 'PROTOCOL', title: '次世代暗号化プロトコル', desc: '高速かつ安定した次世代暗号化プロトコルに対応' },
-    { tag: 'ZERO-LOG', title: '厳格なノーログ方針', desc: '全通信を暗号化し、閲覧・接続履歴を一切保存しません' },
-    { tag: 'MULTI-OS', title: '全端末ワンクリック対応', desc: '主要クライアントやルーターへURL一つで簡単登録' }
+    { tag: 'TLS 1.3', title: 'エンタープライズ伝送', desc: '標準 TLS 1.3 と最適化されたルーティングで低遅延・安定接続を実現' },
+    { tag: 'PRIVACY', title: 'データ最小化設計', desc: 'エンドツーエンド保護と最小限のデータ保持方針で業務プライバシーを保護' },
+    { tag: 'MULTI-OS', title: 'マルチプラットフォーム対応', desc: 'デスクトップからモバイルまでクラウド同期でスムーズに利用可能' }
   ],
   'ko-KR': [
-    { tag: 'PROTOCOL', title: '차세대 암호화 프로토콜', desc: '빠르고 안정적인 차세대 암호화 전송 프로토콜 지원' },
-    { tag: 'ZERO-LOG', title: '엄격한 노로그 정책', desc: '전 구간 암호화 터널로 어떠한 접속 기록도 남기지 않음' },
-    { tag: 'MULTI-OS', title: '원클릭 멀티 플랫폼', desc: '주요 클라이언트 및 라우터에서 링크 하나로 간편 설정' }
+    { tag: 'TLS 1.3', title: '엔터프라이즈 전송 아키텍처', desc: '표준 TLS 1.3 보안 전송과 지능형 라우팅으로 저지연 안정성 제공' },
+    { tag: 'PRIVACY', title: '데이터 최소화 보호', desc: '종단간 전송 보호와 최소 데이터 보관 원칙으로 업무 프라이버시 보호' },
+    { tag: 'MULTI-OS', title: '멀티 플랫폼 동기화', desc: '데스크톱 및 모바일 주요 환경을 클라우드 설정 동기화로 간편하게 지원' }
   ]
 }
 
 const securityPillars = computed(() => {
-  const base = PILLARS_I18N[currentLocale.value] || PILLARS_I18N['zh-CN']
-  if (!liveProtocolsText.value) return base
-  return base.map((item, idx) => {
-    if (idx !== 0) return item
-    return {
-      ...item,
-      desc: currentLocale.value === 'en-US'
-        ? `${liveProtocolsText.value} built for speed and resilience`
-        : `支持 ${liveProtocolsText.value}，高速且抗干扰`
-    }
-  })
-})
-
-onMounted(async () => {
-  guestStats.value = await fetchGuestStats()
+  return PILLARS_I18N[currentLocale.value] || PILLARS_I18N['zh-CN']
 })
 
 const handleStartUsing = () => {

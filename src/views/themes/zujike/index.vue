@@ -2,19 +2,13 @@
 <!-- 基于SSPanel-Metron zujike主题的完整移植 -->
 <template>
   <div class="zujike-theme" :step="currentStep">
-    <!-- 顶部永久防失联入口滚动横幅 -->
-    <PermanentDomainBanner />
-
     <!-- 首屏3D区域 -->
     <ZujikeHero />
     
     <!-- 技术优势区域 -->
     <ZujikeTechFeatures />
     
-    <!-- 服务购买区域 -->
-    <ZujikePricing />
-    
-    <!-- 硬件高防区域 -->
+    <!-- 安全传输区域 -->
     <ZujikeDefense />
     
     <!-- 页脚区域 -->
@@ -31,10 +25,8 @@
 <script setup lang="ts">
 // {{ AURA-X: Fix - 移除未使用的ref导入. Confirmed via zhi___(). }}
 // import { ref } from 'vue'
-import PermanentDomainBanner from '@/components/PermanentDomainBanner.vue'
 import ZujikeHero from './components/ZujikeHero.vue'
 import ZujikeTechFeatures from './components/ZujikeTechFeatures.vue'
-import ZujikePricing from './components/ZujikePricing.vue'
 import ZujikeDefense from './components/ZujikeDefense.vue'
 import ZujikeFooter from './components/ZujikeFooter.vue'
 import { useScrollStep } from './composables/useScrollStep'

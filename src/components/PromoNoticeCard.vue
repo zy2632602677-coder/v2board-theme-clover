@@ -70,6 +70,8 @@ import { useRouter } from 'vue-router'
 import { useMessage } from '@/composables/useToast'
 import type { Notice } from '@/api/client'
 import { getNoticeCountdownState } from '@/utils/noticePopup'
+import { copyText } from '@/utils/clipboard'
+import { openExternalLinkSafely } from '@/utils/paymentRedirect'
 
 type PromoTheme = 'gold' | 'red' | 'purple' | 'green' | 'blue' | 'orange' | 'pink' | 'dark'
 const VALID_THEMES = new Set<PromoTheme>(['gold', 'red', 'purple', 'green', 'blue', 'orange', 'pink', 'dark'])
@@ -139,38 +141,9 @@ onUnmounted(() => {
   }
 })
 
-// 复制文本（兼容 iOS Safari 降级）
-const copyTextSilently = async (text: string): Promise<boolean> => {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-  } catch {
-    // 降级到 execCommand
-  }
-
-  try {
-    const textarea = document.createElement('textarea')
-    textarea.value = text
-    textarea.readOnly = true
-    textarea.style.position = 'fixed'
-    textarea.style.left = '-9999px'
-    textarea.style.top = '0'
-    document.body.appendChild(textarea)
-    textarea.select()
-    textarea.setSelectionRange(0, text.length)
-    const ok = document.execCommand('copy')
-    document.body.removeChild(textarea)
-    return ok
-  } catch {
-    return false
-  }
-}
-
 const copyCode = async () => {
   if (!props.notice.code) return
-  const ok = await copyTextSilently(props.notice.code)
+  const ok = await copyText(props.notice.code)
   if (ok) {
     copied.value = true
     message.success('优惠券代码已复制')
@@ -198,14 +171,16 @@ const handleActionClick = () => {
     if (props.notice.period) query.period = props.notice.period
     router.push({ path: '/plans', query })
     if (code) {
-      copyTextSilently(code).catch(() => {})
+      copyText(code).catch(() => {})
     }
     emit('close')
     return
   }
 
   if (isExternal) {
-    window.open(targetPath, '_blank', 'noopener,noreferrer')
+    if (!openExternalLinkSafely(targetPath)) {
+      window.location.assign(targetPath)
+    }
     emit('close')
     return
   }
@@ -215,7 +190,7 @@ const handleActionClick = () => {
     query: code ? { code } : undefined
   })
   if (code) {
-    copyTextSilently(code).catch(() => {})
+    copyText(code).catch(() => {})
   }
   emit('close')
 }

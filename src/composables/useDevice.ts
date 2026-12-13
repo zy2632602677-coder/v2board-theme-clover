@@ -42,9 +42,10 @@ export function useDevice() {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0
   })
 
-  // 检测iOS设备
+  // 检测iOS / iPadOS设备（兼容 iPadOS 13+ 桌面模式 UA）
   const isIOS = computed(() => {
-    return /iPad|iPhone|iPod/.test(navigator.userAgent)
+    const ua = navigator.userAgent || ''
+    return /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
   })
 
   // 检测Android设备

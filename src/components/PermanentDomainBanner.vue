@@ -3,13 +3,13 @@
     <div class="perm-banner-track" @click="copyUrl" title="点击复制永久入口">
       <div class="perm-banner-marquee">
         <span class="perm-banner-item">
-          <span class="perm-pill">永久入口</span>
+          <span class="perm-pill">官方门户</span>
           <span class="perm-text">{{ entry.bannerText }}</span>
           <strong class="perm-domain">{{ entry.domain }}</strong>
           <span class="perm-copy-hint">{{ copied ? '已复制 ✓' : '点击复制' }}</span>
         </span>
         <span class="perm-banner-item" aria-hidden="true">
-          <span class="perm-pill">永久入口</span>
+          <span class="perm-pill">官方门户</span>
           <span class="perm-text">{{ entry.bannerText }}</span>
           <strong class="perm-domain">{{ entry.domain }}</strong>
           <span class="perm-copy-hint">{{ copied ? '已复制 ✓' : '点击复制' }}</span>
@@ -30,6 +30,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { getPermanentEntryConfig } from '@/utils/configLoader'
+import { copyText } from '@/utils/clipboard'
 
 const STORAGE_KEY = 'clover_perm_banner_dismissed'
 const dismissed = ref(typeof sessionStorage !== 'undefined' && sessionStorage.getItem(STORAGE_KEY) === '1')
@@ -39,12 +40,10 @@ const entry = computed(() => getPermanentEntryConfig())
 const visible = computed(() => entry.value.bannerEnabled && !dismissed.value)
 
 async function copyUrl() {
-  try {
-    await navigator.clipboard.writeText(entry.value.url)
+  const ok = await copyText(entry.value.url)
+  if (ok) {
     copied.value = true
     setTimeout(() => { copied.value = false }, 2000)
-  } catch {
-    // ignore clipboard errors
   }
 }
 

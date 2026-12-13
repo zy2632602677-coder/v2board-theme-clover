@@ -491,3 +491,86 @@ export function getRegionDisplayName(region: { code: string; name: string; enNam
   }
   return region.name
 }
+
+export const DEFAULT_OPTIMIZED_KEYWORDS = [
+  '优化',
+  '专线',
+  'IEPL',
+  'IPLC',
+  'BGP',
+  'CN2',
+  'GIA',
+  '精品',
+  '精选',
+  'VIP',
+  '极速'
+]
+
+export function normalizeServerTags(tags: unknown): string[] {
+  if (!tags) return []
+  if (Array.isArray(tags)) {
+    return tags.map(item => String(item || '').trim()).filter(Boolean)
+  }
+  if (typeof tags === 'string') {
+    const trimmed = tags.trim()
+    if (!trimmed) return []
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        if (Array.isArray(parsed)) {
+          return parsed.map(item => String(item || '').trim()).filter(Boolean)
+        }
+      } catch {
+        // ignore invalid JSON
+      }
+    }
+    return trimmed.split(/[,，|]/).map(item => item.trim()).filter(Boolean)
+  }
+  return []
+}
+
+export function isOptimizedServer(
+  server: Pick<Server, 'id' | 'name' | 'tags'>,
+  appConfig?: any
+): boolean {
+  if (!server) return false
+  const nodeTestCfg = appConfig?.NODE_TEST
+  if (nodeTestCfg?.ENABLED === false) return false
+
+  const configuredIds = Array.isArray(nodeTestCfg?.OPTIMIZED_NODE_IDS)
+    ? nodeTestCfg.OPTIMIZED_NODE_IDS.map((id: unknown) => Number(id)).filter((id: number) => Number.isFinite(id))
+    : []
+  if (configuredIds.includes(Number(server.id))) return true
+
+  const keywords: string[] =
+    Array.isArray(nodeTestCfg?.OPTIMIZED_KEYWORDS) && nodeTestCfg.OPTIMIZED_KEYWORDS.length > 0
+      ? nodeTestCfg.OPTIMIZED_KEYWORDS.map((k: unknown) => String(k).trim()).filter(Boolean)
+      : DEFAULT_OPTIMIZED_KEYWORDS
+
+  const nameLower = String(server.name || '').toLowerCase()
+  const tagsLower = normalizeServerTags(server.tags).map(t => t.toLowerCase())
+
+  return keywords.some(kw => {
+    const lowerKw = kw.toLowerCase()
+    return nameLower.includes(lowerKw) || tagsLower.some(tag => tag.includes(lowerKw))
+  })
+}
+
+export const STREAMING_PLATFORM_ICON_MAP: Record<string, string> = {
+  'Netflix': '/icons/streaming/netflix.png',
+  'Disney+': '/icons/streaming/Disney.svg',
+  'Disney': '/icons/streaming/Disney.svg',
+  'YouTube': '/icons/streaming/youtube.png',
+  'OpenAI': '/icons/streaming/OpenAI.png',
+  'Gemini': '/icons/streaming/Gemini.svg',
+  'TikTok': '/icons/streaming/TikTok.svg',
+  'Bahamut': '/icons/streaming/Bahamut.png',
+  'Discovery+': '/icons/streaming/Discovery.svg',
+  'Discovery': '/icons/streaming/Discovery.svg',
+  'Paramount+': '/icons/streaming/Paramount.png',
+  'Paramount': '/icons/streaming/Paramount.png'
+}
+
+export function getStreamingIconUrl(service: string): string {
+  return STREAMING_PLATFORM_ICON_MAP[service] || ''
+}

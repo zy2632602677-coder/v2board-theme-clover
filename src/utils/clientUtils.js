@@ -1,5 +1,41 @@
 // 客户端相关工具函数
 import { CLIENTS } from '@/config'
+import { getLogoConfig } from '@/utils/configLoader'
+
+/**
+ * 获取当前站点品牌名称（用于客户端一键导入备注，避免回退为硬编码 V2Board）
+ */
+function getSiteBrandName() {
+  try {
+    const logo = getLogoConfig(typeof window !== 'undefined' ? window.V2BOARD_CONFIG : undefined)
+    if (logo?.text && logo.text.trim()) {
+      return logo.text.trim()
+    }
+  } catch {
+    // ignore
+  }
+  return (typeof window !== 'undefined' && window.settings?.title) || '七号星球'
+}
+
+/**
+ * 安全拼接订阅参数（自动兼容已有 ? 参数或无参数订阅链接）
+ */
+function appendQueryFlag(url, flagValue) {
+  if (!url) return ''
+  const sep = url.includes('?') ? '&' : '?'
+  return `${url}${sep}flag=${encodeURIComponent(flagValue)}`
+}
+
+/**
+ * UTF-8 安全的 Base64 编码（用于 iOS Shadowrocket 一键订阅导入）
+ */
+function encodeBase64Utf8(str) {
+  try {
+    return window.btoa(unescape(encodeURIComponent(str)))
+  } catch {
+    return window.btoa(str)
+  }
+}
 
 // URL Schemes配置 - 基于V2Board原版umi.js扩展
 const URL_SCHEMES = {
@@ -59,25 +95,33 @@ export function generateClientUrl(clientName, subscribeUrl) {
   const scheme = getUrlScheme(clientName)
   if (!scheme) return null
 
-  // 根据客户端类型使用不同的URL格式（参考V2Board原版）
+  const siteName = getSiteBrandName()
+
+  // 根据客户端类型使用不同的URL格式（兼容 iOS Shadowrocket / Quantumult X / Clash Meta 等官方协议）
   switch (clientName) {
     case 'hiddify':
       // Hiddify: hiddify://import/订阅链接&flag=sing#应用名称
-      return `${scheme}${encodeURIComponent(subscribeUrl + '&flag=sing')}#${window.settings?.title || 'V2Board'}`
+      return `${scheme}${encodeURIComponent(appendQueryFlag(subscribeUrl, 'sing'))}#${encodeURIComponent(siteName)}`
 
-    case 'Shadowrocket':
-      // Shadowrocket: shadowrocket://add/订阅链接 (官方格式)
-      return `shadowrocket://add/${encodeURIComponent(subscribeUrl)}`
+    case 'Shadowrocket': {
+      // Shadowrocket 官方订阅导入格式：shadowrocket://add/sub://<base64>?remark=<站点名>
+      const encodedSub = encodeBase64Utf8(subscribeUrl)
+      return `shadowrocket://add/sub://${encodedSub}?remark=${encodeURIComponent(siteName)}`
+    }
 
     case 'ClashMeta':
     case 'NekoBox for Android':
     case 'ClashMeta For Android':
       // ClashMeta系列: clash://install-config?url=订阅链接&flag=meta&name=应用名称
-      return `${scheme}${encodeURIComponent(subscribeUrl + '&flag=meta')}&name=${encodeURIComponent(window.settings?.title || 'V2Board')}`
+      return `${scheme}${encodeURIComponent(appendQueryFlag(subscribeUrl, 'meta'))}&name=${encodeURIComponent(siteName)}`
 
-    case 'Quantumult X':
-      // QuantumultX: quantumult-x:///update-configuration?remote-resource=订阅链接
-      return `quantumult-x:///update-configuration?remote-resource=${encodeURIComponent(subscribeUrl)}`
+    case 'Quantumult X': {
+      // Quantumult X 官方 JSON 资源格式
+      const resourcePayload = JSON.stringify({
+        server_remote: [`${subscribeUrl}, tag=${siteName}`]
+      })
+      return `quantumult-x:///add-resource?remote-resource=${encodeURIComponent(resourcePayload)}`
+    }
 
     case 'Loon':
       // Loon: https://www.nsloon.com/openloon/import?nodelist=encode(订阅链接)
@@ -85,7 +129,7 @@ export function generateClientUrl(clientName, subscribeUrl) {
 
     default:
       // 其他客户端使用标准格式：scheme + encodeURIComponent(subscribeUrl) + &name=应用名称
-      return `${scheme}${encodeURIComponent(subscribeUrl)}&name=${encodeURIComponent(window.settings?.title || 'V2Board')}`
+      return `${scheme}${encodeURIComponent(subscribeUrl)}&name=${encodeURIComponent(siteName)}`
   }
 }
 

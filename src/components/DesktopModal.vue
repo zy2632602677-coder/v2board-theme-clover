@@ -63,7 +63,7 @@ const props = withDefaults(defineProps<Props>(), {
   showCloseButton: false,
   maskClosable: true,
   maxWidth: 'calc(100vw - 32px)',
-  maxHeight: '90vh'
+  maxHeight: '90dvh'
 })
 
 // Emits
@@ -143,16 +143,18 @@ const handleClose = () => {
 .desktop-modal-overlay {
   position: fixed;
   inset: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   background: rgba(15, 23, 42, 0.42);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
   z-index: 1000;
+  overscroll-behavior: contain;
   box-sizing: border-box;
 }
 

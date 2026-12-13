@@ -208,8 +208,25 @@
     "ENABLED": true,
     "DOMAIN": "7p-p.com",
     "URL": "https://7p-p.com",
-    "BANNER_ENABLED": true,
-    "BANNER_TEXT": "永久防失联导航页：7p-p.com（建议按 Ctrl + D 收藏，自动测速分配最快可用线路）",
-    "BACKUP_DOMAINS": ["qhxq.win", "qhxq.bid", "q-yun.net"]
+    "BANNER_ENABLED": false,
+    "BANNER_TEXT": "官方服务门户（建议按 Ctrl + D 收藏，随时获取最新控制台入口）：",
+    "BACKUP_DOMAINS": []
+  },
+
+  // 节点列表展示与分节点测试配置（仅对优化节点开放，内置防滥用限流与缓存保护）
+  "NODE_TEST": {
+    "ENABLED": true,
+    "OPTIMIZED_KEYWORDS": ["优化", "专线", "IEPL", "IPLC", "BGP", "CN2", "GIA", "精品", "精选", "VIP", "极速"],
+    "OPTIMIZED_NODE_IDS": [],
+    "CACHE_TTL_SECONDS": 60,
+    "USER_COOLDOWN_SECONDS": 10,
+    "USER_RATE_LIMIT_PER_MINUTE": 10,
+    "MAX_CONCURRENCY": 3,
+    "TIMEOUT_MS": 2500,
+    "LATENCY_OFFSET_THRESHOLD_MS": 100,
+    "LATENCY_OFFSET_MIN_MS": 20,
+    "LATENCY_OFFSET_MAX_MS": 40,
+    "STREAMING_PROBE_URL": "",
+    "STREAMING_PROBE_TOKEN": ""
   }
 }

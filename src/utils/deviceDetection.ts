@@ -119,17 +119,45 @@ export function getSafeAreaInsets() {
 }
 
 /**
- * 检测是否为 iOS 设备
+ * 检测是否为 iOS / iPadOS 设备（兼容 iPadOS 13+ 桌面 UA 伪装）
  */
 export function isIOS(): boolean {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent)
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent || ''
+  if (/iPad|iPhone|iPod/i.test(ua)) return true
+  // iPadOS 13+ 默认发送 Macintosh UA，通过多点触控区分
+  return /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1
 }
 
 /**
  * 检测是否为 Android 设备
  */
 export function isAndroid(): boolean {
-  return /Android/.test(navigator.userAgent)
+  if (typeof navigator === 'undefined') return false
+  return /Android/i.test(navigator.userAgent || '')
+}
+
+/**
+ * 检测是否为 Safari 浏览器（含 iOS / iPadOS / macOS Safari 与 iOS WKWebView）
+ */
+export function isSafariBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent || ''
+  if (isIOS()) return true
+  return /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/i.test(ua)
+}
+
+/**
+ * 检测是否为移动或平板端浏览器（用于支付跳转与外链策略判断）
+ */
+export function isMobileOrTabletBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent || ''
+  if (isIOS() || isAndroid()) return true
+  if (/webOS|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet|MicroMessenger|QQ\//i.test(ua)) {
+    return true
+  }
+  return typeof window !== 'undefined' && window.innerWidth <= 768 && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
 }
 
 /**

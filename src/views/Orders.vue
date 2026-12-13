@@ -750,16 +750,37 @@
       </div>
     </template>
   </MobileSheet>
+
+  <!-- 跳转支付兜底与状态核验弹窗 -->
+  <PaymentRedirectModal
+    v-model:show="showPaymentRedirectModal"
+    :pay-url="paymentRedirectUrl"
+    :trade-no="paymentOrderInfo?.trade_no || ''"
+    :amount="paymentOrderInfo ? getFinalAmount(paymentOrderInfo) : 0"
+    :is-mobile="shouldUseMobileLayout()"
+    :blocked="paymentRedirectBlocked"
+    :checking="checkingPaymentStatus"
+    @check-status="refreshPaymentStatus"
+    @go-orders="showPaymentRedirectModal = false"
+  />
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useMessage } from '@/composables/useToast'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Order, type Plan, type PaymentMethod } from '@/api/client'
-import { shouldUseMobileLayout } from '@/utils/deviceDetection'
+import { shouldUseMobileLayout, isMobileOrTabletBrowser } from '@/utils/deviceDetection'
+import { copyText } from '@/utils/clipboard'
+import {
+  preparePaymentWindow,
+  executePaymentRedirect,
+  closePreopenedWindow
+} from '@/utils/paymentRedirect'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
+import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
 import QRCode from 'qrcode'
@@ -767,6 +788,7 @@ import QRCode from 'qrcode'
 const { tString } = useGlobalI18n()
 const message = useMessage()
 const route = useRoute()
+const authStore = useAuthStore()
 
 // 页面与数据状态
 const initialLoading = ref(true)
@@ -791,6 +813,10 @@ const paymentMethods = ref<PaymentMethod[]>([])
 const paymentLoading = ref(false)
 const selectedPaymentMethod = ref<PaymentMethod | null>(null)
 const showQRCodeModal = ref(false)
+const showPaymentRedirectModal = ref(false)
+const paymentRedirectUrl = ref('')
+const paymentRedirectBlocked = ref(false)
+const checkingPaymentStatus = ref(false)
 const qrCodeDataUrl = ref('')
 const qrCodeError = ref(false)
 const paymentQrCode = ref('')
@@ -865,21 +891,13 @@ const applyStatusFilter = () => {
   }
 }
 
-// 一键复制订单号
+// 一键复制订单号（兼容 iOS Safari）
 const copyOrderNumber = async (tradeNo: string) => {
-  try {
-    await navigator.clipboard.writeText(tradeNo)
+  const ok = await copyText(tradeNo)
+  if (ok) {
     message.success(tString('app.orders.copiedOrderNo'))
-  } catch {
-    const input = document.createElement('textarea')
-    input.value = tradeNo
-    input.style.position = 'fixed'
-    input.style.opacity = '0'
-    document.body.appendChild(input)
-    input.select()
-    document.execCommand('copy')
-    document.body.removeChild(input)
-    message.success(tString('app.orders.copiedOrderNo'))
+  } else {
+    message.warning('复制失败，请手动选中订单号复制')
   }
 }
 
@@ -920,9 +938,11 @@ const handlePaymentMethodSelect = (method: PaymentMethod) => {
   selectedPaymentMethod.value = method
 }
 
-// 确认支付
+// 确认支付（同步预开窗口 + Safari / 移动端兜底跳转）
 const confirmPayment = async () => {
-  if (!paymentOrderInfo.value || !selectedPaymentMethod.value) return
+  if (!paymentOrderInfo.value || !selectedPaymentMethod.value || paymentLoading.value) return
+
+  const preopenedWindow = selectedPaymentMethod.value.id === 0 ? null : preparePaymentWindow()
 
   try {
     paymentLoading.value = true
@@ -931,33 +951,54 @@ const confirmPayment = async () => {
     const paymentResult = await apiClient.checkoutOrder(paymentOrderInfo.value.trade_no, selectedPaymentMethod.value.id)
     message.destroyAll()
 
-    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+    const isMobileDevice = isMobileOrTabletBrowser()
 
     if (paymentResult.type === 1) {
-      window.location.href = paymentResult.data
-      message.info('正在跳转到支付页面，请完成支付')
+      if (!paymentResult.data) {
+        closePreopenedWindow(preopenedWindow)
+        throw new Error('支付链接为空，请重试')
+      }
+      paymentRedirectUrl.value = paymentResult.data
+      const outcome = executePaymentRedirect(paymentResult.data, preopenedWindow)
+      paymentRedirectBlocked.value = !outcome.opened
+      showPaymentRedirectModal.value = true
+      if (!outcome.opened) {
+        message.warning('浏览器已拦截自动跳转，请点击弹窗中的按钮前往支付')
+      } else if (outcome.mode === 'same-tab') {
+        message.info('正在跳转到支付页面，请完成支付')
+      } else {
+        message.info('已打开支付页面，请完成支付')
+      }
     } else if (paymentResult.type === 0) {
       if (!paymentResult.data) {
+        closePreopenedWindow(preopenedWindow)
         throw new Error('支付链接为空，请重试')
       }
 
       if (isMobileDevice) {
-        window.location.href = paymentResult.data
+        paymentRedirectUrl.value = paymentResult.data
+        paymentRedirectBlocked.value = false
+        showPaymentRedirectModal.value = true
+        executePaymentRedirect(paymentResult.data, preopenedWindow)
         message.info('正在跳转到支付应用，请完成支付')
       } else {
+        closePreopenedWindow(preopenedWindow)
         await generatePaymentQRCode(paymentResult.data)
       }
     } else if (paymentResult.type === -1) {
-      // 免费 / 余额全额抵扣，后端已直接开通
+      closePreopenedWindow(preopenedWindow)
+      // 免费 / 余额全额抵扣，后端已直接开通，立即刷新用户订阅与节点权限
       message.success('订单已完成')
       updateLocalOrderStatus(paymentOrderInfo.value.trade_no, 3)
-      loadOrders()
+      await Promise.all([authStore.fetchUserInfo(), loadOrders()])
     } else {
+      closePreopenedWindow(preopenedWindow)
       message.error('未知的支付类型，请重试')
     }
 
     showPaymentModal.value = false
   } catch (error: any) {
+    closePreopenedWindow(preopenedWindow)
     console.error('支付处理失败:', error)
     message.destroyAll()
     message.error(translateError(error, '支付处理失败，请重试'))
@@ -1003,11 +1044,12 @@ const updateLocalOrderStatus = (tradeNo: string, nextStatus: number) => {
   }
 }
 
-// 刷新支付状态（先缓存 tradeNo，修复旧版先清空 paymentOrderInfo 导致的空指针问题）
+// 刷新支付状态（先缓存 tradeNo，支付成功后同步刷新用户信息与节点列表权限）
 const refreshPaymentStatus = async () => {
-  if (!paymentOrderInfo.value) return
+  if (!paymentOrderInfo.value || checkingPaymentStatus.value) return
   const currentTradeNo = paymentOrderInfo.value.trade_no
 
+  checkingPaymentStatus.value = true
   try {
     message.loading('正在检查支付状态...')
     const orderStatus = await apiClient.checkOrderStatus(currentTradeNo)
@@ -1016,18 +1058,24 @@ const refreshPaymentStatus = async () => {
     if (orderStatus === 3) {
       message.success('支付成功！订单已完成')
       showQRCodeModal.value = false
+      showPaymentRedirectModal.value = false
       paymentOrderInfo.value = null
       updateLocalOrderStatus(currentTradeNo, 3)
+      await authStore.fetchUserInfo()
     } else if (orderStatus === 2) {
       message.warning('订单已被取消')
       showQRCodeModal.value = false
+      showPaymentRedirectModal.value = false
       paymentOrderInfo.value = null
       updateLocalOrderStatus(currentTradeNo, 2)
     } else if (orderStatus === 0) {
-      message.info('订单仍在等待支付，请继续扫码支付')
+      message.info('订单仍在等待支付，请完成支付后再次核验')
     } else if (orderStatus === 1) {
       message.info('订单正在开通中，请稍候')
+      showQRCodeModal.value = false
+      showPaymentRedirectModal.value = false
       updateLocalOrderStatus(currentTradeNo, 1)
+      await authStore.fetchUserInfo()
     } else {
       message.info(`订单状态已更新: ${getStatusText(orderStatus)}`)
     }
@@ -1035,6 +1083,8 @@ const refreshPaymentStatus = async () => {
     console.error('刷新支付状态失败:', error)
     message.destroyAll()
     message.error(translateError(error, '刷新支付状态失败，请重试'))
+  } finally {
+    checkingPaymentStatus.value = false
   }
 }
 
@@ -1066,8 +1116,16 @@ const openPaymentUrl = () => {
     message.error('支付链接为空')
     return
   }
-  window.open(paymentQrCode.value, '_blank')
-  message.info('已在新窗口打开支付链接')
+  if (isMobileOrTabletBrowser()) {
+    window.location.assign(paymentQrCode.value)
+    return
+  }
+  const opened = window.open(paymentQrCode.value, '_blank', 'noopener,noreferrer')
+  if (opened) {
+    message.info('已在新窗口打开支付链接')
+  } else {
+    window.location.assign(paymentQrCode.value)
+  }
 }
 
 // 取消订单
@@ -1246,6 +1304,14 @@ const translateError = (error: any, defaultMessage: string = '操作失败，请
 }
 
 onMounted(async () => {
+  const queryStatus = route.query.status
+  if (queryStatus !== undefined && queryStatus !== null && String(queryStatus).trim() !== '') {
+    const parsedStatus = Number(queryStatus)
+    if (Number.isInteger(parsedStatus) && parsedStatus >= 0 && parsedStatus <= 4) {
+      statusFilter.value = parsedStatus
+    }
+  }
+
   await loadOrders()
 
   const tradeNo = route.query.trade_no as string
