@@ -48,7 +48,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { isCrispEnabled, openCrispChat, onCrispUnreadChange } from '@/utils/crisp'
+import { isSupportEnabled, openSupportChat, onSupportUnreadChange } from '@/utils/support'
 import { useGlobalI18n } from '@/i18n'
 
 withDefaults(defineProps<{
@@ -78,13 +78,13 @@ const supportLabel = computed(() => {
 const handleOpenSupport = () => {
   showTooltip.value = false
   unreadCount.value = 0
-  openCrispChat()
+  openSupportChat()
 }
 
 onMounted(() => {
-  visible.value = isCrispEnabled()
+  visible.value = isSupportEnabled()
   if (visible.value) {
-    stopUnreadListener = onCrispUnreadChange((count) => {
+    stopUnreadListener = onSupportUnreadChange((count) => {
       unreadCount.value = count
     })
   }

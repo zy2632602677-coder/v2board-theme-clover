@@ -8,7 +8,7 @@
           <div class="logo-section" @click="handleLogoClick">
             <!-- 收缩状态：显示完整APP标题 -->
             <div v-if="sidebarCollapsed" class="collapsed-logo">
-              <img src="/brand/planet7-mark.png?v=4" :alt="appTitle" class="collapsed-mark" />
+              <img src="/brand/planet7-mark.png?v=5" :alt="appTitle" class="collapsed-mark" />
             </div>
 
             <!-- 展开状态：全站统一Logo（图片URL自动显示图片，文字/字母显示文字Logo，SIZE控制大小） -->
@@ -27,7 +27,7 @@
                 class="logo-img"
               />
               <div v-else class="text-logo">
-                <img src="/brand/planet7-mark.png?v=4" alt="" class="text-logo-mark" />
+                <img src="/brand/planet7-mark.png?v=5" alt="" class="text-logo-mark" />
                 <div
                   class="text-logo-content"
                   :style="{

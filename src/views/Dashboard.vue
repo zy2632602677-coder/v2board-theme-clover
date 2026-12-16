@@ -785,6 +785,14 @@
     @refresh="() => refreshCurrentSubscriptionUrl(true)"
   />
 
+  <!-- 流量与套餐发放一次性变动提示弹窗（最高优先级，仅「知道了」按钮可关闭） -->
+  <TrafficGrantNoticeModal
+    :visible="showGrantNoticeModal"
+    :notices="pendingGrantNotices"
+    @acked="handleGrantNoticeAcked"
+    @finished="handleGrantNoticesFinished"
+  />
+
   <!-- 通知详情模态框 -->
   <NoticeDetailModal
     v-model:show="showNoticeModal"
@@ -1347,7 +1355,7 @@ import { useRouter } from 'vue-router'
 import echarts, { type ECharts } from '@/lib/echarts'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { apiClient, type Notice, type TrafficLog, type Server } from '@/api/client'
+import { apiClient, type Notice, type TrafficLog, type Server, type TrafficGrantNotice } from '@/api/client'
 import {
   isXboardBackend,
   getNoticePopupConfig,
@@ -1367,8 +1375,11 @@ import {
 } from '@/utils/paymentRedirect'
 import {
   activeNoticeLayer,
+  grantNoticeGateBusy,
   claimNoticeLayer,
-  releaseNoticeLayer
+  releaseNoticeLayer,
+  beginGrantNoticeGate,
+  finishGrantNoticeGate
 } from '@/composables/useNoticeModalSync'
 import {
   type NoticeWithPopup,
@@ -1380,6 +1391,7 @@ import {
 import { openClientApp, downloadClientApp } from '@/utils/clientUtils'
 
 import SubscriptionDialog from '@/components/SubscriptionDialog.vue'
+import TrafficGrantNoticeModal from '@/components/TrafficGrantNoticeModal.vue'
 import NoticeDetailModal from '@/components/NoticeDetailModal.vue'
 import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
@@ -3083,8 +3095,42 @@ const normalizeNoticeItem = (notice: Notice): NoticeWithPopup => normalizeNotice
 // 获取当前用户的本地记录隔离标识
 const getNoticeUserScope = () => authStore.user?.id ?? authStore.user?.email ?? null
 
+// 流量与套餐发放一次性变动提示状态
+const pendingGrantNotices = ref<TrafficGrantNotice[]>([])
+const showGrantNoticeModal = ref(false)
+
+const loadTrafficGrantNotices = async () => {
+  if (!isXboardBackend()) {
+    pendingGrantNotices.value = []
+    return
+  }
+  try {
+    pendingGrantNotices.value = await apiClient.getTrafficGrantNotices()
+  } catch {
+    pendingGrantNotices.value = []
+  }
+}
+
+const handleGrantNoticeAcked = (id: number) => {
+  pendingGrantNotices.value = pendingGrantNotices.value.filter((item) => item.id !== id)
+}
+
+const handleGrantNoticesFinished = () => {
+  showGrantNoticeModal.value = false
+  releaseNoticeLayer('grant')
+  finishGrantNoticeGate()
+  if (!isDashboardUnmounted) {
+    loadSubscribeInfo().catch(() => undefined)
+    scheduleAutoPopupNotice()
+  }
+}
+
 // 判断当前是否已有弹窗打开，避免自动弹窗与其他弹窗叠加冲突（含顶栏铃铛公告列表）
 const hasActiveModalOpen = () =>
+  showGrantNoticeModal.value ||
+  grantNoticeGateBusy.value ||
+  activeNoticeLayer.value === 'grant' ||
+  activeNoticeLayer.value === 'session' ||
   showNoticeModal.value ||
   activeNoticeLayer.value === 'list' ||
   showSubscriptionModal.value ||
@@ -3332,6 +3378,9 @@ onMounted(async () => {
     return
   }
 
+  // 优先占位最高优先级变动弹窗门禁，防止 SessionNotice 在首屏加载期间抢先弹出重叠
+  beginGrantNoticeGate()
+
   // 初始化响应式布局
   initResponsiveLayout()
 
@@ -3342,6 +3391,7 @@ onMounted(async () => {
       authStore.fetchUserInfo(),
       loadSubscribeInfo(),
       loadNotices(),
+      loadTrafficGrantNotices(),
       checkUnpaidOrders(),
       loadHomeTrafficLogs(),
       loadHomeServers()
@@ -3368,9 +3418,17 @@ onMounted(async () => {
   homeThemeObserver = new MutationObserver(() => renderHomeTrendChart())
   homeThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
-  // 首屏加载完成后按配置自动弹出最新公告
+  // 首屏加载完成后：优先弹出未读的「流量与套餐变动」提示，全部点击「知道了」后再放行其他公告
   if (!isDashboardUnmounted) {
-    scheduleAutoPopupNotice()
+    if (pendingGrantNotices.value.length > 0) {
+      claimNoticeLayer('grant')
+      showGrantNoticeModal.value = true
+    } else {
+      finishGrantNoticeGate()
+      scheduleAutoPopupNotice()
+    }
+  } else {
+    finishGrantNoticeGate()
   }
 })
 
@@ -3382,6 +3440,9 @@ const handleHomeTrendResize = () => {
 onUnmounted(() => {
   isDashboardUnmounted = true
   clearAutoPopupTimer()
+  showGrantNoticeModal.value = false
+  releaseNoticeLayer('grant')
+  finishGrantNoticeGate()
   releaseNoticeLayer('auto')
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('resize', handleHomeTrendResize)

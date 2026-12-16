@@ -19,7 +19,7 @@
           />
           <template v-else>
             <img
-              src="/brand/planet7-mark.png?v=4"
+              src="/brand/planet7-mark.png?v=5"
               :alt="logoInfo.text"
               class="brand-logo-mark"
               aria-hidden="true"

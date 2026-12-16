@@ -295,6 +295,31 @@ export interface NoticeCountdown {
   effectiveTime: number
 }
 
+// 流量与套餐发放变动一次性弹窗提示
+export interface TrafficGrantNoticeChanges {
+  kind?: 'plan_assign' | 'reward'
+  plan_name?: string | null
+  plan_gb?: number | null
+  assign_mode?: 'stack' | 'reset' | null
+  add_gb?: string | number | null
+  copies?: number | null
+  days?: number | null
+  reset_shifted_to?: string | null
+  after_total_gb?: string | null
+  after_expired_at?: string | null
+  summary_text?: string | null
+}
+
+export interface TrafficGrantNotice {
+  id: number
+  campaign_id: number
+  title: string
+  reason: string
+  changes: TrafficGrantNoticeChanges
+  created_at: number
+  created_at_text?: string
+}
+
 export interface Notice {
   id: number
   title: string
@@ -680,6 +705,12 @@ class ApiClient {
   async getConfig(): Promise<any> {
     const response = await this.instance.get<ApiResponse>('/api/v1/guest/comm/config')
     return response.data.data
+  }
+
+  // 获取 Chatwoot HMAC 身份与账号画像
+  async getChatwootIdentity(): Promise<any> {
+    const response = await this.instance.get<ApiResponse>('/api/v1/user/chatwoot-identity')
+    return response.data?.data ?? null
   }
 
   // 检查用户登录状态（三态返回，区分认证失效与网络抖动/超时，避免网络波动误踢出用户）
@@ -1110,6 +1141,17 @@ class ApiClient {
 
   async ackSessionNotice(id: number, session: string): Promise<void> {
     await this.instance.post('/api/v1/session-notice/ack', { id, session }).catch(() => undefined)
+  }
+
+  // 流量与套餐发放变动一次性提示（Xboard TrafficGrant）
+  async getTrafficGrantNotices(): Promise<TrafficGrantNotice[]> {
+    const response = await this.instance.get<ApiResponse<TrafficGrantNotice[]>>('/api/v1/user/traffic-grant/notices')
+    return Array.isArray(response.data.data) ? response.data.data : []
+  }
+
+  async ackTrafficGrantNotice(id: number): Promise<boolean> {
+    const response = await this.instance.post<ApiResponse<boolean>>('/api/v1/user/traffic-grant/notices/ack', { id })
+    return Boolean(response.data?.data ?? true)
   }
 
   // 登录相关接口

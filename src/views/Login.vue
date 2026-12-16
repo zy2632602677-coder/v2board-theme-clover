@@ -238,7 +238,7 @@
             <!-- 文字Logo区域：用星球标识替代纯文字，图内已含名称 -->
             <div v-else class="login-brand-lockup-wrap">
               <img
-                src="/brand/planet7-mark.png?v=4"
+                src="/brand/planet7-mark.png?v=5"
                 :alt="logoInfo.text"
                 class="login-brand-mark"
               />

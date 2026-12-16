@@ -51,7 +51,7 @@ import router, { initializeAdminRoute } from './router'
 import { useAuthStore } from './stores/auth'
 import { apiClient } from './api/client'
 import { initializeConfig, getLogoConfig, isXboardBackend } from './utils/configLoader'
-import { initCrisp } from './utils/crisp'
+import { initSupport } from './utils/support'
 import { initSessionNotice } from './utils/sessionNotice'
 import { exposeAppVersion } from './utils/appVersion'
 import { useGlobalI18n } from './i18n'
@@ -149,7 +149,7 @@ async function initApp() {
   app.use(router)
   app.use(naive)
   app.config.globalProperties.$isXboard = isXboardBackend()
-  initCrisp(router)
+  initSupport(router)
   initSessionNotice(router)
 
   // 仅非 Xboard 后端按需初始化管理员认证状态，减少首屏阻塞

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { apiClient, type LoginRequest, type UserInfo } from '@/api/client'
+import { resetSupportSession } from '@/utils/support'
 
 const TOKEN_KEY = 'v2board_token'
 const USER_KEY = 'v2board_user'
@@ -240,6 +241,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     // 清除API客户端的认证token
     apiClient.clearAuthToken()
+    resetSupportSession()
   }
 
   return {

@@ -4,6 +4,7 @@
  */
 import type { Router } from 'vue-router'
 import { apiClient } from '@/api/client'
+import { claimNoticeLayer, releaseNoticeLayer, waitForGrantNoticeGate } from '@/composables/useNoticeModalSync'
 import { isXboardBackend } from '@/utils/configLoader'
 import { openExternalLinkSafely } from '@/utils/paymentRedirect'
 
@@ -118,12 +119,25 @@ export function initSessionNotice(router: Router): void {
     const page = String(to.name || '').toLowerCase() === 'dashboard' ? 'dashboard' : 'other'
     running = true
     try {
+      // 仪表盘场景先让行最高优先级的「流量与套餐变动」一次性弹窗，避免双层遮罩重叠
+      if (page === 'dashboard') {
+        await new Promise((r) => setTimeout(r, 80))
+        await waitForGrantNoticeGate()
+      }
       const list = await apiClient.getSessionNotices(sessionId())
       for (const item of list) {
         if (!item || shown.has(item.id)) continue
         if (item.pages === 'dashboard' && page !== 'dashboard') continue
+        if (page === 'dashboard') {
+          await waitForGrantNoticeGate()
+        }
         shown.add(item.id)
-        await openNotice(item)
+        claimNoticeLayer('session')
+        try {
+          await openNotice(item)
+        } finally {
+          releaseNoticeLayer('session')
+        }
       }
     } catch {
       /* 公告失败不影响主流程 */
