@@ -112,7 +112,7 @@
         </div>
 
         <!-- 主要布局 -->
-        <div class="main-layout">
+        <div class="main-layout" :class="{ 'is-ios-visitor': visitorPlatform === 'ios' }">
         <!-- 左列 -->
         <div class="left-column">
           <!-- 移动端精简账户概览触发条（桌面端隐藏，点击弹出完整账户概览） -->
@@ -169,7 +169,10 @@
                   </svg>
                 </span>
                 <div class="mobile-quick-sub-copy">
-                  <div class="mobile-quick-sub-title">{{ tString('app.dashboard.subscriptionLinks') }}</div>
+                  <div class="mobile-quick-sub-title">
+                    <span>{{ tString('app.dashboard.subscriptionLinks') }}</span>
+                    <span v-if="visitorPlatform === 'ios'" class="mobile-quick-sub-ios-tag">iOS 推荐</span>
+                  </div>
                   <div class="mobile-quick-sub-desc">{{ trendCopy.universalDesc }}</div>
                 </div>
               </div>
@@ -664,7 +667,16 @@
               </div>
             </div>
 
-          <!-- 订阅链接容器 -->
+            <!-- 独立卡片：七号星球官方客户端下载（对接 XBoard 后台四端发版） -->
+            <OfficialClientCard
+              class="dashboard-official-client-card"
+              :release="appRelease"
+              :loading="appReleaseLoading"
+              :detected-platform="visitorPlatform"
+              :app-perk="subscribeInfo?.app_perk ?? null"
+            />
+
+          <!-- 独立卡片：订阅链接容器 -->
           <div class="subscription-container" v-if="subscribeInfo?.subscribe_url">
             <!-- 订阅链接标题（移动端可点击展开） -->
             <div class="subscription-header" @click="toggleSubscriptionExpanded">
@@ -1355,7 +1367,12 @@ import { useRouter } from 'vue-router'
 import echarts, { type ECharts } from '@/lib/echarts'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { apiClient, type Notice, type TrafficLog, type Server, type TrafficGrantNotice } from '@/api/client'
+import { apiClient, type Notice, type TrafficLog, type Server, type TrafficGrantNotice, type AppReleaseInfo } from '@/api/client'
+import {
+  detectVisitorPlatformSync,
+  detectVisitorPlatform,
+  type VisitorPlatform
+} from '@/utils/clientPlatform'
 import {
   isXboardBackend,
   getNoticePopupConfig,
@@ -1391,6 +1408,7 @@ import {
 import { openClientApp, downloadClientApp } from '@/utils/clientUtils'
 
 import SubscriptionDialog from '@/components/SubscriptionDialog.vue'
+import OfficialClientCard from '@/components/OfficialClientCard.vue'
 import TrafficGrantNoticeModal from '@/components/TrafficGrantNoticeModal.vue'
 import NoticeDetailModal from '@/components/NoticeDetailModal.vue'
 import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
@@ -1405,6 +1423,24 @@ const authStore = useAuthStore()
 const { tString, currentLocale } = useGlobalI18n()
 
 const permanentEntry = computed(() => getPermanentEntryConfig())
+
+// 官方客户端多端发布信息与访客操作系统识别（对接 XBoard getVersion）
+const appRelease = ref<AppReleaseInfo | null>(null)
+const appReleaseLoading = ref(true)
+const visitorPlatform = ref<VisitorPlatform>(detectVisitorPlatformSync())
+
+const loadAppRelease = async (fallbackToken?: string) => {
+  try {
+    const data = await apiClient.getAppRelease(fallbackToken)
+    if (data) {
+      appRelease.value = data
+    }
+  } catch {
+    // 静默降级，不阻塞仪表台主内容
+  } finally {
+    appReleaseLoading.value = false
+  }
+}
 
 async function copyPermanentEntry() {
   const ok = await copyText(permanentEntry.value.url)
@@ -3384,18 +3420,29 @@ onMounted(async () => {
   // 初始化响应式布局
   initResponsiveLayout()
 
+  // 异步精细判别访客系统（如 Chrome/Edge UA-CH 区分 Win10/11 与 Win7/32位）
+  detectVisitorPlatform().then((plat) => {
+    visitorPlatform.value = plat
+  })
+
   loading.value = true
   try {
     // 并行执行首屏所需数据加载（去除重复的 getSubscribe 请求）
     await Promise.all([
       authStore.fetchUserInfo(),
       loadSubscribeInfo(),
+      loadAppRelease(),
       loadNotices(),
       loadTrafficGrantNotices(),
       checkUnpaidOrders(),
       loadHomeTrafficLogs(),
       loadHomeServers()
     ])
+
+    // 若旧代理尚未部署 /api/app-release 导致首次返回空，携订阅 token 静默补拉一次
+    if (!appRelease.value && subscribeInfo.value?.token) {
+      loadAppRelease(subscribeInfo.value.token)
+    }
 
     // 所有首屏数据返回后统一计算提醒与开关状态，确保顶部提醒与主体同帧渲染
     initAutoRenewalStatus()
@@ -7403,8 +7450,12 @@ html.dark .permanent-entry-desc kbd {
     order: 1;
   }
 
-  .mobile-quick-sub-card {
+  .dashboard-official-client-card {
     order: 2;
+  }
+
+  .mobile-quick-sub-card {
+    order: 3;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -7413,6 +7464,35 @@ html.dark .permanent-entry-desc kbd {
     background: #ffffff;
     border: 1px solid rgba(41, 135, 115, 0.22);
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  }
+
+  /* iOS 访客优先将「订阅链接」卡片置顶于官方客户端卡片之前 */
+  .main-layout.is-ios-visitor .mobile-quick-sub-card {
+    order: 2;
+  }
+
+  .main-layout.is-ios-visitor .dashboard-official-client-card {
+    order: 3;
+  }
+
+  .mobile-quick-sub-ios-tag {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #b45309;
+    vertical-align: middle;
+  }
+
+  :global(html.dark) .mobile-quick-sub-ios-tag {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(251, 191, 36, 0.3);
+    color: #fcd34d;
   }
 
   .mobile-quick-sub-head {
@@ -7534,11 +7614,11 @@ html.dark .permanent-entry-desc kbd {
   }
 
   .dashboard-trend-card {
-    order: 3;
+    order: 4;
   }
 
   .network-hub-card {
-    order: 4;
+    order: 5;
   }
 
   /* 移动端公告已整合至顶栏工具胶囊铃铛入口，首页隐藏重复公告卡片（自动弹窗机制仍保留） */

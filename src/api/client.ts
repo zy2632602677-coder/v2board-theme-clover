@@ -206,6 +206,27 @@ export interface Plan {
   updated_at: number
 }
 
+// 官方客户端专享权益摘要
+export interface AppPerkInfo {
+  active: boolean
+  title: string
+  cycle_id: number
+  bonus_mode: 'fixed_gb' | 'plan_percent' | string
+  bonus_gb: number
+  bonus_percent: number
+  bonus_enable: number
+  bonus_used: number
+  bonus_remaining: number
+  device_mode: 'none' | 'add' | 'override' | 'unlimited' | string
+  device_value: number
+  base_device_limit: number
+  app_device_limit: number
+  device_boosted: boolean
+  campaign_end_at: number | null
+  web_banner_enabled?: boolean
+  web_banner_text?: string
+}
+
 // 订阅信息类型
 export interface SubscribeInfo {
   subscribe_expire?: {
@@ -225,6 +246,7 @@ export interface SubscribeInfo {
   u?: number
   d?: number
   allow_new_period?: number | boolean | string
+  app_perk?: AppPerkInfo | null
 }
 
 // 创建订单请求类型
@@ -382,6 +404,23 @@ export interface NodeTestResult {
   source: 'probe' | 'tags'
   streaming: NodeTestStreamingItem[]
   message?: string
+}
+
+export interface AppReleaseInfo {
+  windows_version: string
+  windows_download_url: string
+  windows_sha256: string
+  windows_win7_version: string
+  windows_win7_download_url: string
+  windows_win7_sha256: string
+  macos_version: string
+  macos_download_url: string
+  macos_sha256: string
+  android_version: string
+  android_download_url: string
+  android_sha256: string
+  release_notes: string
+  force_update: boolean
 }
 
 export interface TelegramCheckinUserStats {
@@ -912,6 +951,59 @@ class ApiClient {
       throw new Error(response.data?.message || '节点测试失败')
     }
     return response.data.data
+  }
+
+  // 获取七号星球官方客户端多端发布信息（优先走 Node 聚合缓存接口，未升级代理时兼容回退 XBoard getVersion）
+  async getAppRelease(fallbackSubscribeToken?: string, options?: { refresh?: boolean }): Promise<AppReleaseInfo | null> {
+    const normalize = (raw: any): AppReleaseInfo => {
+      const src = raw && typeof raw === 'object' ? raw : {}
+      const winVersion = String(src.windows_version || '').trim()
+      const win7Version = String(src.windows_win7_version || '').trim() || winVersion
+      return {
+        windows_version: winVersion,
+        windows_download_url: String(src.windows_download_url || '').trim(),
+        windows_sha256: String(src.windows_sha256 || '').trim(),
+        windows_win7_version: win7Version,
+        windows_win7_download_url: String(src.windows_win7_download_url || '').trim(),
+        windows_win7_sha256: String(src.windows_win7_sha256 || '').trim(),
+        macos_version: String(src.macos_version || '').trim(),
+        macos_download_url: String(src.macos_download_url || '').trim(),
+        macos_sha256: String(src.macos_sha256 || '').trim(),
+        android_version: String(src.android_version || '').trim(),
+        android_download_url: String(src.android_download_url || '').trim(),
+        android_sha256: String(src.android_sha256 || '').trim(),
+        release_notes: String(src.release_notes || '').trim(),
+        force_update: Boolean(src.force_update)
+      }
+    }
+
+    try {
+      const params = options?.refresh ? { refresh: '1' } : undefined
+      const response = await this.instance.get<ApiResponse<AppReleaseInfo>>('/api/app-release', {
+        params,
+        timeout: 8000
+      })
+      if (response.data?.data) {
+        return normalize(response.data.data)
+      }
+    } catch (err: any) {
+      const status = err?.response?.status
+      // 仅在旧代理未部署 /api/app-release（404/405）且已知订阅 token 时静默降级直连 XBoard 接口
+      if ((status === 404 || status === 405) && fallbackSubscribeToken) {
+        try {
+          const fallbackResp = await this.instance.get<ApiResponse<AppReleaseInfo>>('/api/v1/client/app/getVersion', {
+            params: { token: fallbackSubscribeToken },
+            timeout: 8000
+          })
+          if (fallbackResp.data?.data) {
+            return normalize(fallbackResp.data.data)
+          }
+        } catch {
+          return null
+        }
+      }
+    }
+    return null
   }
 
   // 获取 Telegram 绑定与签到状态

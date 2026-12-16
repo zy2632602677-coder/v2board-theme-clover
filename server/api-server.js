@@ -1863,6 +1863,172 @@ app.post('/api/node/test', async (req, res) => {
   }
 });
 
+// ==================== 官方客户端版本发布聚合接口（对接 XBoard getVersion + 60s 共享缓存） ====================
+const appReleaseCache = {
+  data: null,
+  expiresAt: 0
+};
+const appReleaseAuthCache = new Map();
+
+function sanitizeReleaseUrl(rawUrl) {
+  const val = String(rawUrl || '').trim();
+  if (!val) return '';
+  try {
+    const parsed = new URL(val);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return '';
+}
+
+function sanitizeReleaseString(rawVal, maxLen = 128) {
+  return String(rawVal ?? '').trim().slice(0, maxLen);
+}
+
+function normalizeAppReleasePayload(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const winVersion = sanitizeReleaseString(src.windows_version, 64);
+  const win7Version = sanitizeReleaseString(src.windows_win7_version, 64) || winVersion;
+  return {
+    windows_version: winVersion,
+    windows_download_url: sanitizeReleaseUrl(src.windows_download_url),
+    windows_sha256: sanitizeReleaseString(src.windows_sha256, 128),
+    windows_win7_version: win7Version,
+    windows_win7_download_url: sanitizeReleaseUrl(src.windows_win7_download_url),
+    windows_win7_sha256: sanitizeReleaseString(src.windows_win7_sha256, 128),
+    macos_version: sanitizeReleaseString(src.macos_version, 64),
+    macos_download_url: sanitizeReleaseUrl(src.macos_download_url),
+    macos_sha256: sanitizeReleaseString(src.macos_sha256, 128),
+    android_version: sanitizeReleaseString(src.android_version, 64),
+    android_download_url: sanitizeReleaseUrl(src.android_download_url),
+    android_sha256: sanitizeReleaseString(src.android_sha256, 128),
+    release_notes: sanitizeReleaseString(src.release_notes, 4000),
+    force_update: Boolean(src.force_update)
+  };
+}
+
+app.get('/api/app-release', async (req, res) => {
+  try {
+    const authHeader = String(req.headers.authorization || '').trim();
+    if (!authHeader) {
+      return res.status(401).json({ success: false, message: '请先登录后再获取客户端发布信息' });
+    }
+
+    const config = readConfig();
+    const V2BOARD_API_URL = getBackendApiUrl(config);
+    if (!V2BOARD_API_URL) {
+      return res.status(500).json({ success: false, message: '未配置有效的后端 API 地址' });
+    }
+
+    const now = Date.now();
+    const forceRefresh = req.query?.refresh === '1' || req.query?.refresh === 'true';
+    const tokenHash = crypto.createHash('sha256').update(authHeader).digest('hex').slice(0, 16);
+
+    // 1. 校验用户会话并获取订阅 token（60s 短期缓存，避免暴露明文 token 至浏览器 URL）
+    let subscribeToken = '';
+    const cachedAuth = appReleaseAuthCache.get(tokenHash);
+    if (cachedAuth && now < cachedAuth.expiresAt) {
+      subscribeToken = cachedAuth.subscribeToken;
+    } else {
+      let subResp;
+      try {
+        subResp = await axios.get(`${V2BOARD_API_URL}/api/v1/user/getSubscribe`, {
+          headers: {
+            Authorization: authHeader,
+            Accept: 'application/json',
+            'User-Agent': req.headers['user-agent'] || 'V2Board-Frontend-Proxy/1.0',
+            Origin: V2BOARD_API_URL,
+            Referer: `${V2BOARD_API_URL}/`
+          },
+          timeout: 10000,
+          validateStatus: (status) => status < 500
+        });
+      } catch (upstreamErr) {
+        console.error('❌ 获取用户订阅 token 失败:', upstreamErr.message);
+        return res.status(502).json({ success: false, message: '无法连接后端服务，请稍后重试' });
+      }
+      if (subResp.status === 401 || subResp.status === 403) {
+        return res.status(401).json({ success: false, message: '登录状态已失效，请重新登录' });
+      }
+      subscribeToken = String(subResp.data?.data?.token || '').trim();
+      if (appReleaseAuthCache.size >= 200) {
+        const firstKey = appReleaseAuthCache.keys().next().value;
+        if (firstKey) appReleaseAuthCache.delete(firstKey);
+      }
+      appReleaseAuthCache.set(tokenHash, {
+        subscribeToken,
+        expiresAt: now + 60 * 1000
+      });
+    }
+
+    // 2. 命中 60s 全站共享发布缓存
+    if (!forceRefresh && appReleaseCache.data && now < appReleaseCache.expiresAt) {
+      return res.json({
+        success: true,
+        cached: true,
+        data: appReleaseCache.data
+      });
+    }
+
+    if (!subscribeToken) {
+      return res.json({
+        success: true,
+        cached: false,
+        data: normalizeAppReleasePayload({})
+      });
+    }
+
+    // 3. 拉取 XBoard /api/v1/client/app/getVersion 全平台发布元数据
+    let verResp;
+    try {
+      verResp = await axios.get(`${V2BOARD_API_URL}/api/v1/client/app/getVersion`, {
+        params: { token: subscribeToken },
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'SevenPlanet-WebDashboard/1.0',
+          Origin: V2BOARD_API_URL,
+          Referer: `${V2BOARD_API_URL}/`
+        },
+        timeout: 10000,
+        validateStatus: (status) => status < 500
+      });
+    } catch (verErr) {
+      console.error('❌ 拉取客户端发布版本失败:', verErr.message);
+      if (appReleaseCache.data) {
+        return res.json({ success: true, cached: true, data: appReleaseCache.data });
+      }
+      return res.status(502).json({ success: false, message: '无法获取客户端版本信息，请稍后重试' });
+    }
+
+    if (verResp.status >= 400) {
+      return res.json({
+        success: true,
+        cached: false,
+        data: normalizeAppReleasePayload({})
+      });
+    }
+
+    const normalized = normalizeAppReleasePayload(verResp.data?.data || verResp.data);
+    appReleaseCache.data = normalized;
+    appReleaseCache.expiresAt = Date.now() + 60 * 1000;
+
+    return res.json({
+      success: true,
+      cached: false,
+      data: normalized
+    });
+  } catch (error) {
+    console.error('❌ 获取客户端发布信息异常:', error?.stack || error?.message || error);
+    return res.status(500).json({
+      success: false,
+      message: '客户端发布服务暂时不可用，请稍后重试'
+    });
+  }
+});
+
 // V2Board API 代理转发（处理登录、注册等所有 V2Board 后端请求）
 app.all('/api/*', async (req, res) => {
   try {
