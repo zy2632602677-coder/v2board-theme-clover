@@ -23,6 +23,19 @@
             </div>
           </div>
 
+          <!-- 多订阅配额状态条 -->
+          <div v-if="activeSubCount > 0" class="plans-multi-sub-banner" :class="{ 'is-limit': activeSubCount >= maxSubCount }">
+            <span>
+              当前有效订阅 <strong>{{ activeSubCount }} / {{ maxSubCount }}</strong>
+              <template v-if="activeSubCount >= maxSubCount">
+                · 已达上限，可继续续费已有订阅或待任一订阅到期/耗尽后再新增
+              </template>
+              <template v-else>
+                · 同套餐同计费自动续费，不同套餐自动新增独立订阅（不会覆盖已有订阅）
+              </template>
+            </span>
+          </div>
+
           <!-- 套餐类型筛选 -->
           <div v-if="allPlans.length > 0" class="plan-type-filter">
             <div class="plan-type-tabs" role="tablist">
@@ -197,19 +210,16 @@
                     size="lg"
                     block
                     :class="{
-                      'current-plan-button': isCurrentPlan(plan),
-                      'disabled-button': planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase,
+                      'current-plan-button': getPlanActionMeta(plan).mode === 'renew',
+                      'disabled-button': getPlanActionMeta(plan).disabled || (planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase),
                       'sold-out-button': isSoldOut(plan)
                     }"
                     @click="goToPurchasePage(plan)"
-                    :disabled="!hasAnyPrice(plan) || (isCurrentPlan(plan) && !plan.renew) || (planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase) || isSoldOut(plan)"
+                    :disabled="!hasAnyPrice(plan) || getPlanActionMeta(plan).disabled || (planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase) || isSoldOut(plan)"
                   >
                     <span v-if="isSoldOut(plan)">{{ tString('app.plans.soldOut') }}</span>
-                    <span v-else-if="isCurrentPlan(plan) && plan.renew">{{ tString('app.plans.renewPlan') }}</span>
-                    <span v-else-if="isCurrentPlan(plan)">{{ tString('app.plans.currentPlan') }}</span>
                     <span v-else-if="planPurchaseStatus[plan.id] && !planPurchaseStatus[plan.id].canPurchase">{{ tString('app.plans.alreadyOwned') }}</span>
-                    <span v-else-if="planPurchaseStatus[plan.id] && planPurchaseStatus[plan.id].hasActivePlan">{{ tString('app.plans.repurchase') }}</span>
-                    <span v-else>{{ tString('app.plans.buyNow') }}</span>
+                    <span v-else>{{ getPlanActionMeta(plan).label }}</span>
                   </AppButton>
                 </div>
               </div>
@@ -258,6 +268,8 @@
       :loading="creatingOrder"
       :is-mobile="shouldUseMobileLayout()"
       :is-renew="Boolean(activePurchasePlan && isCurrentPlan(activePurchasePlan))"
+      :active-subscriptions="userActiveSubscriptions"
+      :max-subscriptions="maxSubCount"
       :initial-period="initialModalPeriod"
       :initial-coupon-code="initialModalCoupon"
       @update:show="showPurchaseModal = $event"
@@ -821,7 +833,7 @@ import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
-import { apiClient, type Plan } from '@/api/client'
+import { apiClient, type Plan, type SubscribeInfo, type UserSubscriptionItem } from '@/api/client'
 import QRCode from 'qrcode'
 import { isXboardBackend, getPlansDisplayConfig, getFeatureFlags, getContactConfig } from '@/utils/configLoader'
 import { aggregateServerStats, getRegionDisplayName } from '@/utils/serverRegion'
@@ -840,6 +852,12 @@ const { tString, currentLocale } = useGlobalI18n()
 
 const plansServers = ref<Server[]>([])
 const plansGuestStats = ref<GuestStatsData | null>(null)
+const userSubscribeInfo = ref<SubscribeInfo | null>(null)
+const userActiveSubscriptions = computed<UserSubscriptionItem[]>(() => {
+  return (userSubscribeInfo.value?.subscriptions || []).filter(s => Boolean(s.is_active))
+})
+const activeSubCount = computed(() => userActiveSubscriptions.value.length)
+const maxSubCount = computed(() => Number(userSubscribeInfo.value?.max_subscriptions || 3))
 const plansDisplayCfg = computed(() => getPlansDisplayConfig())
 
 // 顶部核心权益条与底部保障条多语言文案（优先读取 config.PLANS.HIGHLIGHTS，否则联动真实节点与地区）
@@ -1105,6 +1123,35 @@ const planBadgeStyles = `
   border: 1px solid #ffeaa7;
 }
 
+.plans-multi-sub-banner {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: rgba(13, 148, 136, 0.08);
+  border: 1px solid rgba(13, 148, 136, 0.22);
+  color: #0f766e;
+}
+
+.plans-multi-sub-banner.is-limit {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #b45309;
+}
+
+html.dark .plans-multi-sub-banner {
+  background: rgba(13, 148, 136, 0.16);
+  border-color: rgba(45, 212, 191, 0.28);
+  color: #5eead4;
+}
+
+html.dark .plans-multi-sub-banner.is-limit {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #fcd34d;
+}
+
 /* 已售罄按钮样式 - 使用最高优先级 */
 button.purchase-button.sold-out-button,
 .purchase-button.sold-out-button {
@@ -1284,9 +1331,12 @@ onMounted(async () => {
 
   loading.value = true
   try {
-    // 并行执行用户信息刷新和套餐加载，避免延迟
+    // 并行执行用户信息刷新、多订阅状态和套餐加载，避免延迟
     await Promise.all([
       authStore.fetchUserInfo(),
+      apiClient.getSubscribe().then(sub => {
+        userSubscribeInfo.value = sub
+      }).catch(() => {}),
       loadPlans(),
       apiClient.getServers().then(list => {
         plansServers.value = Array.isArray(list) ? list : []
@@ -1379,10 +1429,41 @@ const checkPlansPurchaseStatus = async () => {
   }
 }
 
-// 判断是否为当前套餐
+// 判断是否已持有该套餐（支持多订阅）
 const isCurrentPlan = (plan: Plan) => {
+  if (userActiveSubscriptions.value.length > 0) {
+    return userActiveSubscriptions.value.some(s => Number(s.plan_id) === Number(plan.id))
+  }
   const userPlanId = authStore.user?.plan_id
   return userPlanId === plan.id
+}
+
+// 计算套餐卡片上的操作状态与文案（续费 / 新增独立订阅 / 已达上限）
+const getPlanActionMeta = (plan: Plan): { mode: 'renew' | 'add' | 'limit' | 'buy'; label: string; disabled: boolean } => {
+  const activeSubs = userActiveSubscriptions.value
+  const matched = activeSubs.filter(s => Number(s.plan_id) === Number(plan.id))
+  const hasPeriodic = isRegularPlan(plan)
+  const hasOnetime = plan.onetime_price !== null
+
+  if (matched.length > 0) {
+    if (hasPeriodic && hasOnetime && matched.length === 1 && activeSubs.length < maxSubCount.value) {
+      return { mode: 'renew', label: '续费 / 新增计费类型', disabled: false }
+    }
+    if (!plan.renew) {
+      return { mode: 'renew', label: tString('app.plans.currentPlan'), disabled: true }
+    }
+    return { mode: 'renew', label: '续费当前订阅', disabled: false }
+  }
+
+  if (activeSubs.length >= maxSubCount.value) {
+    return { mode: 'limit', label: `已达 ${maxSubCount.value} 个订阅上限`, disabled: true }
+  }
+
+  if (activeSubs.length > 0) {
+    return { mode: 'add', label: `新增独立订阅 (${activeSubs.length}/${maxSubCount.value})`, disabled: false }
+  }
+
+  return { mode: 'buy', label: tString('app.plans.buyNow'), disabled: false }
 }
 
 // 判断套餐是否为热销主推（由 config.json -> PLANS.HOT_KEYWORDS 控制）
@@ -1955,6 +2036,16 @@ const openPurchaseModal = (plan: Plan) => {
 
 // 处理购买按钮点击
 const goToPurchasePage = (plan: Plan) => {
+  if (getPlanActionMeta(plan).disabled) {
+    return
+  }
+
+  // Xboard 多订阅模式：购买不同套餐会自动新增独立订阅（不覆盖旧订阅），直接弹出购买窗口展示清晰提示
+  if (isXboardBackend()) {
+    openPurchaseModal(plan)
+    return
+  }
+
   // 检查是否是购买其他套餐（不是当前套餐）
   const isCurrent = authStore.user?.plan_id === plan.id
   const hasCurrentPlan = authStore.user?.plan_id && authStore.user?.plan_id > 0
@@ -2026,12 +2117,15 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
   creatingOrder.value = true
 
   try {
-    const orderPayload: { plan_id: number; period: string; coupon_code?: string } = {
+    const orderPayload: { plan_id: number; period: string; coupon_code?: string; subscription_id?: number } = {
       plan_id: payload.plan.id,
       period: payload.cycle
     }
     if (payload.couponCode) {
       orderPayload.coupon_code = payload.couponCode
+    }
+    if (payload.subscriptionId) {
+      orderPayload.subscription_id = payload.subscriptionId
     }
 
     const tradeNo = await apiClient.createOrder(orderPayload)
@@ -2042,7 +2136,10 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
         await apiClient.checkoutOrder(tradeNo, 0)
         showPurchaseModal.value = false
         message.success(payload.couponCode ? '优惠券订单已激活！' : '免费套餐已激活！')
-        await authStore.fetchUserInfo()
+        await Promise.all([
+          authStore.fetchUserInfo(),
+          apiClient.getSubscribe().then(sub => { userSubscribeInfo.value = sub }).catch(() => {})
+        ])
         return
       } catch {
         const methods = await apiClient.getPaymentMethods()
@@ -2050,7 +2147,10 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
           await apiClient.checkoutOrder(tradeNo, methods[0].id)
           showPurchaseModal.value = false
           message.success(payload.couponCode ? '优惠券订单已激活！' : '免费套餐已激活！')
-          await authStore.fetchUserInfo()
+          await Promise.all([
+            authStore.fetchUserInfo(),
+            apiClient.getSubscribe().then(sub => { userSubscribeInfo.value = sub }).catch(() => {})
+          ])
           return
         }
         showPurchaseModal.value = false
@@ -2068,7 +2168,10 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
       await apiClient.checkoutOrder(tradeNo, 0)
       showPurchaseModal.value = false
       message.success(`余额支付成功！已使用余额 ¥${formatMoney(balanceUsed)}`)
-      await authStore.fetchUserInfo()
+      await Promise.all([
+        authStore.fetchUserInfo(),
+        apiClient.getSubscribe().then(sub => { userSubscribeInfo.value = sub }).catch(() => {})
+      ])
       return
     }
 

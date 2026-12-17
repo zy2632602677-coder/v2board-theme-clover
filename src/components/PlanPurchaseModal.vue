@@ -144,6 +144,15 @@
         </div>
       </div>
 
+      <!-- 多订阅规则提示条（续费 / 新增独立订阅 / 已达 3 个上限） -->
+      <div
+        v-if="multiSubNotice"
+        class="multi-sub-modal-notice"
+        :class="`is-${multiSubAction.mode}`"
+      >
+        {{ multiSubNotice }}
+      </div>
+
       <!-- 价格摘要 -->
       <div class="price-summary-card">
         <div class="summary-row">
@@ -289,6 +298,15 @@
         </div>
       </div>
 
+      <!-- 多订阅规则提示条（续费 / 新增独立订阅 / 已达 3 个上限） -->
+      <div
+        v-if="multiSubNotice"
+        class="multi-sub-modal-notice"
+        :class="`is-${multiSubAction.mode}`"
+      >
+        {{ multiSubNotice }}
+      </div>
+
       <!-- 价格摘要 -->
       <div class="price-summary-card">
         <div class="summary-row">
@@ -340,7 +358,7 @@ import { computed, ref, watch } from 'vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import { apiClient, type Plan, type CouponCheckResponse } from '@/api/client'
+import { apiClient, type Plan, type CouponCheckResponse, type UserSubscriptionItem } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
 
@@ -361,6 +379,7 @@ export interface PlanPurchaseSubmitPayload {
   originalPrice: number
   discountAmount: number
   finalPrice: number
+  subscriptionId?: number
 }
 
 const props = withDefaults(defineProps<{
@@ -371,12 +390,16 @@ const props = withDefaults(defineProps<{
   isRenew?: boolean
   initialPeriod?: string
   initialCouponCode?: string
+  activeSubscriptions?: UserSubscriptionItem[]
+  maxSubscriptions?: number
 }>(), {
   loading: false,
   isMobile: false,
   isRenew: false,
   initialPeriod: '',
-  initialCouponCode: ''
+  initialCouponCode: '',
+  activeSubscriptions: () => [],
+  maxSubscriptions: 3
 })
 
 const emit = defineEmits<{
@@ -455,14 +478,68 @@ const userBalance = computed(() => Math.max(0, authStore.user?.balance || 0))
 const estimatedUsedBalance = computed(() => Math.min(userBalance.value, finalPrice.value))
 const estimatedPayablePrice = computed(() => Math.max(0, finalPrice.value - estimatedUsedBalance.value))
 
-const canSubmit = computed(() => Boolean(props.plan && selectedPeriod.value && !props.loading))
+const multiSubAction = computed<{
+  mode: 'new' | 'renew' | 'add' | 'limit'
+  matchedSub: UserSubscriptionItem | null
+  blocked: boolean
+}>(() => {
+  const plan = props.plan
+  const subs = Array.isArray(props.activeSubscriptions) ? props.activeSubscriptions : []
+  const maxSubs = props.maxSubscriptions || 3
+  if (!plan || !selectedPeriod.value) {
+    return { mode: 'new', matchedSub: null, blocked: false }
+  }
+  const billingType = selectedPeriod.value === 'onetime' ? 'onetime' : 'periodic'
+  const matched = subs.find(s => Number(s.plan_id) === Number(plan.id) && s.billing_type === billingType) || null
+  if (matched) {
+    return { mode: 'renew', matchedSub: matched, blocked: !plan.renew }
+  }
+  if (subs.length >= maxSubs) {
+    return { mode: 'limit', matchedSub: null, blocked: true }
+  }
+  if (subs.length > 0) {
+    return { mode: 'add', matchedSub: null, blocked: false }
+  }
+  return { mode: 'new', matchedSub: null, blocked: false }
+})
+
+const multiSubNotice = computed(() => {
+  const plan = props.plan
+  const subs = Array.isArray(props.activeSubscriptions) ? props.activeSubscriptions : []
+  const maxSubs = props.maxSubscriptions || 3
+  if (!plan || !selectedPeriod.value) return ''
+  const action = multiSubAction.value
+  if (action.mode === 'renew') {
+    if (!plan.renew) return '该套餐已关闭续费，无法继续续费。'
+    return selectedPeriod.value === 'onetime'
+      ? `续费当前一次性订阅「${plan.name}」：当前剩余流量将自动累计叠加，不清零。`
+      : `续费当前周期订阅「${plan.name}」：仅顺延到期时间，保留当前剩余流量不变（下次定时重置日恢复配额）。`
+  }
+  if (action.mode === 'limit') {
+    return `您当前已持有 ${subs.length}/${maxSubs} 个有效订阅，已达上限。可续费已有订阅，或待任一订阅到期/耗尽后再新增。`
+  }
+  if (action.mode === 'add') {
+    return `不会覆盖您已有的订阅！将为账号新增一条独立订阅（有效订阅 ${subs.length}/${maxSubs}），各自独立计算流量与节点。`
+  }
+  return ''
+})
+
+const canSubmit = computed(() => Boolean(props.plan && selectedPeriod.value && !props.loading && !multiSubAction.value.blocked))
 
 const confirmButtonText = computed(() => {
   if (props.loading) return tString('app.purchase.creatingOrder')
+  const action = multiSubAction.value
+  const subs = Array.isArray(props.activeSubscriptions) ? props.activeSubscriptions : []
+  const maxSubs = props.maxSubscriptions || 3
+  if (action.mode === 'limit') return `已达 ${maxSubs} 个订阅上限`
+  if (action.mode === 'renew') return planRenewLabel()
+  if (action.mode === 'add') return `新增独立订阅 (${subs.length + 1}/${maxSubs})`
   if (finalPrice.value === 0) return tString('app.purchase.freeGet')
   if (props.isRenew) return tString('app.purchase.confirmRenew')
   return tString('app.purchase.confirmPurchase')
 })
+
+const planRenewLabel = () => (props.plan && !props.plan.renew ? '该套餐不可续费' : tString('app.purchase.confirmRenew'))
 
 const formatPrice = (cents: number) => ((cents || 0) / 100).toFixed(2)
 
@@ -555,7 +632,7 @@ const handleClose = () => {
 }
 
 const handleConfirm = () => {
-  if (!props.plan || !selectedPeriod.value || props.loading) return
+  if (!props.plan || !selectedPeriod.value || props.loading || multiSubAction.value.blocked) return
   emit('confirm', {
     plan: props.plan,
     period: selectedPeriod.value,
@@ -563,7 +640,8 @@ const handleConfirm = () => {
     couponCode: couponApplied.value ? couponCode.value.trim() : '',
     originalPrice: originalPrice.value,
     discountAmount: couponDiscount.value,
-    finalPrice: finalPrice.value
+    finalPrice: finalPrice.value,
+    subscriptionId: multiSubAction.value.matchedSub?.id
   })
 }
 </script>
@@ -578,6 +656,34 @@ const handleConfirm = () => {
 .purchase-modal-body.is-mobile {
   padding: 14px 18px 18px;
   gap: 14px;
+}
+
+.multi-sub-modal-notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  border: 1px solid rgba(13, 148, 136, 0.25);
+  background: rgba(13, 148, 136, 0.08);
+  color: #0f766e;
+}
+
+.multi-sub-modal-notice.is-limit {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
+}
+
+:global(html.dark) .multi-sub-modal-notice {
+  background: rgba(13, 148, 136, 0.16);
+  border-color: rgba(45, 212, 191, 0.3);
+  color: #5eead4;
+}
+
+:global(html.dark) .multi-sub-modal-notice.is-limit {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #fcd34d;
 }
 
 /* 三列紧凑规格条 */

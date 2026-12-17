@@ -187,6 +187,15 @@
           </div>
         </div>
 
+        <!-- 多订阅购买/续费提示 -->
+        <div
+          v-if="purchaseMultiSubNotice"
+          class="purchase-multi-sub-notice"
+          :class="{ 'is-limit': purchaseMultiSubAction.mode === 'limit' }"
+        >
+          {{ purchaseMultiSubNotice }}
+        </div>
+
         <!-- 购买按钮 -->
         <div class="purchase-actions">
           <AppButton
@@ -194,10 +203,12 @@
             size="lg"
             block
             :loading="purchasing"
-            :disabled="!selectedPeriod || !hasAnyPrice(selectedPlan)"
+            :disabled="!selectedPeriod || !hasAnyPrice(selectedPlan) || purchaseMultiSubAction.blocked"
             @click="confirmPurchase"
           >
-            <span v-if="isCurrentPlan(selectedPlan) && selectedPlan.renew">{{ tString('app.purchase.confirmRenew') }}</span>
+            <span v-if="purchaseMultiSubAction.mode === 'limit'">已达 {{ maxSubCount }} 个订阅上限</span>
+            <span v-else-if="purchaseMultiSubAction.mode === 'renew'">{{ tString('app.purchase.confirmRenew') }}</span>
+            <span v-else-if="purchaseMultiSubAction.mode === 'add'">新增独立订阅 ({{ userActiveSubscriptions.length + 1 }}/{{ maxSubCount }})</span>
             <span v-else>{{ tString('app.purchase.confirmPurchase') }}</span>
           </AppButton>
         </div>
@@ -610,7 +621,10 @@ onMounted(async () => {
   }
 
   try {
-    await loadPlan(planId)
+    await Promise.all([
+      loadPlan(planId),
+      apiClient.getSubscribe().then(sub => { userSubscribeInfo.value = sub }).catch(() => {})
+    ])
   } catch (error: any) {
     message.error(getChineseErrorMessage(error, '加载套餐失败，请重试'))
   } finally {
@@ -652,8 +666,59 @@ const goBack = () => {
   router.push('/plans')
 }
 
-// 判断是否为当前套餐
+// 判断是否为当前套餐（支持多订阅）
+const userSubscribeInfo = ref<any>(null)
+const userActiveSubscriptions = computed<any[]>(() =>
+  (userSubscribeInfo.value?.subscriptions || []).filter((s: any) => Boolean(s.is_active))
+)
+const maxSubCount = computed(() => Number(userSubscribeInfo.value?.max_subscriptions || 3))
+
+const purchaseMultiSubAction = computed(() => {
+  const plan = selectedPlan.value
+  const subs = userActiveSubscriptions.value
+  const maxSubs = maxSubCount.value
+  if (!plan || !selectedPeriod.value) {
+    return { mode: 'new' as const, matchedSub: null as any, blocked: false }
+  }
+  const billingType = selectedPeriod.value === 'onetime' ? 'onetime' : 'periodic'
+  const matched = subs.find((s: any) => Number(s.plan_id) === Number(plan.id) && s.billing_type === billingType) || null
+  if (matched) {
+    return { mode: 'renew' as const, matchedSub: matched, blocked: !plan.renew }
+  }
+  if (subs.length >= maxSubs) {
+    return { mode: 'limit' as const, matchedSub: null, blocked: true }
+  }
+  if (subs.length > 0) {
+    return { mode: 'add' as const, matchedSub: null, blocked: false }
+  }
+  return { mode: 'new' as const, matchedSub: null, blocked: false }
+})
+
+const purchaseMultiSubNotice = computed(() => {
+  const plan = selectedPlan.value
+  const subs = userActiveSubscriptions.value
+  const maxSubs = maxSubCount.value
+  if (!plan || !selectedPeriod.value) return ''
+  const action = purchaseMultiSubAction.value
+  if (action.mode === 'renew') {
+    if (!plan.renew) return '该套餐已关闭续费。'
+    return selectedPeriod.value === 'onetime'
+      ? `续费当前一次性订阅「${plan.name}」：当前剩余流量自动累计叠加，不清零。`
+      : `续费当前周期订阅「${plan.name}」：仅顺延到期时间，保留当前剩余流量不变。`
+  }
+  if (action.mode === 'limit') {
+    return `您当前已持有 ${subs.length}/${maxSubs} 个有效订阅，已达上限，请先续费已有订阅或等待到期后再新增。`
+  }
+  if (action.mode === 'add') {
+    return `不会覆盖已有订阅，将新增一条独立订阅（当前 ${subs.length}/${maxSubs}）。`
+  }
+  return ''
+})
+
 const isCurrentPlan = (plan: Plan) => {
+  if (userActiveSubscriptions.value.length > 0) {
+    return userActiveSubscriptions.value.some((s: any) => Number(s.plan_id) === Number(plan.id))
+  }
   const userPlanId = authStore.user?.plan_id
   return userPlanId === plan.id
 }
@@ -1067,10 +1132,13 @@ const purchasePlan = async (plan: Plan, period: string) => {
     ? Math.max(0, price - couponDiscount.value)
     : price
 
-  const orderData = {
+  const orderData: any = {
     plan_id: plan.id,
     period: cycle,
     coupon_code: couponApplied.value ? couponCode.value.trim() : undefined
+  }
+  if (purchaseMultiSubAction.value.matchedSub?.id) {
+    orderData.subscription_id = purchaseMultiSubAction.value.matchedSub.id
   }
 
   message.loading('正在创建订单...')
@@ -2236,5 +2304,22 @@ const purchasePlan = async (plan: Plan, period: string) => {
     gap: 10px;
     padding: 0;
   }
+}
+
+.purchase-multi-sub-notice {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  border: 1px solid rgba(13, 148, 136, 0.25);
+  background: rgba(13, 148, 136, 0.08);
+  color: #0f766e;
+}
+
+.purchase-multi-sub-notice.is-limit {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
 }
 </style>

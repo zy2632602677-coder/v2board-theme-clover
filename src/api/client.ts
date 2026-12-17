@@ -227,6 +227,45 @@ export interface AppPerkInfo {
   web_banner_text?: string
 }
 
+// 单条多订阅项
+export interface UserSubscriptionItem {
+  id: number
+  node_uid?: number
+  plan_id: number
+  plan_name?: string
+  plan: Plan | null
+  group_id?: number | null
+  billing_type: 'periodic' | 'onetime' | string
+  status: 'active' | 'expired' | 'exhausted' | 'archived' | string
+  is_primary: boolean
+  is_active: boolean
+  u: number
+  d: number
+  transfer_enable: number
+  remaining_traffic?: number
+  expired_at: number | null
+  next_reset_at?: number | null
+  last_reset_at?: number | null
+  reset_count?: number
+  reset_day: number | null
+  speed_limit?: number | null
+  device_limit?: number | null
+  token?: string
+  uuid?: string
+  subscribe_url: string
+  subscribe_expire?: SubscribeInfo['subscribe_expire']
+  app_perk?: AppPerkInfo | null
+  created_at?: number | null
+  updated_at?: number | null
+}
+
+export interface UserSubscriptionsResponse {
+  active_subscription_count: number
+  max_subscriptions: number
+  subscriptions: UserSubscriptionItem[]
+  primary_subscription_id?: number
+}
+
 // 订阅信息类型
 export interface SubscribeInfo {
   subscribe_expire?: {
@@ -239,14 +278,23 @@ export interface SubscribeInfo {
     updates_after_import?: boolean
     [key: string]: any
   }
+  plan_id?: number | null
   plan: Plan | null
   subscribe_url: string
   subscribe_urls?: string[]
   reset_day: number | null
   u?: number
   d?: number
+  transfer_enable?: number
+  expired_at?: number | null
+  device_limit?: number | null
+  speed_limit?: number | null
   allow_new_period?: number | boolean | string
   app_perk?: AppPerkInfo | null
+  active_subscription_id?: number | null
+  active_subscription_count?: number
+  max_subscriptions?: number
+  subscriptions?: UserSubscriptionItem[]
 }
 
 // 创建订单请求类型
@@ -254,6 +302,7 @@ export interface CreateOrderRequest {
   plan_id: number
   period: string
   coupon_code?: string
+  subscription_id?: number
   deposit_amount?: number // 充值金额（分）
 }
 
@@ -793,9 +842,34 @@ class ApiClient {
   }
 
   // 获取订阅信息
-  async getSubscribe(options?: { refresh?: boolean }): Promise<SubscribeInfo> {
-    const params = options?.refresh ? { refresh: 1, t: Date.now() } : undefined
-    const response = await this.instance.get<ApiResponse<SubscribeInfo>>('/api/v1/user/getSubscribe', { params })
+  async getSubscribe(options?: { refresh?: boolean; subscription_id?: number }): Promise<SubscribeInfo> {
+    const params: Record<string, any> = {}
+    if (options?.refresh) {
+      params.refresh = 1
+      params.t = Date.now()
+    }
+    if (options?.subscription_id) {
+      params.subscription_id = options.subscription_id
+    }
+    const response = await this.instance.get<ApiResponse<SubscribeInfo>>(
+      '/api/v1/user/getSubscribe',
+      { params: Object.keys(params).length > 0 ? params : undefined }
+    )
+    return response.data.data!
+  }
+
+  // 获取用户全部多订阅列表
+  async getUserSubscriptions(): Promise<UserSubscriptionsResponse> {
+    const response = await this.instance.get<ApiResponse<UserSubscriptionsResponse>>('/api/v1/user/subscriptions')
+    return response.data.data!
+  }
+
+  // 切换默认主订阅
+  async setPrimarySubscription(subscriptionId: number): Promise<UserSubscriptionsResponse> {
+    const response = await this.instance.post<ApiResponse<UserSubscriptionsResponse>>(
+      '/api/v1/user/subscriptions/setPrimary',
+      { subscription_id: subscriptionId }
+    )
     return response.data.data!
   }
 
@@ -829,9 +903,13 @@ class ApiClient {
     }
   }
 
-  // 重置订阅链接（兼容 V2Board 对象返回与 Xboard 字符串返回）
-  async resetSubscribe(): Promise<string> {
-    const response = await this.instance.get<ApiResponse<{ subscribe_url?: string } | string>>('/api/v1/user/resetSecurity')
+  // 重置订阅链接（兼容 V2Board 对象返回与 Xboard 字符串返回，支持定向 subscription_id）
+  async resetSubscribe(subscriptionId?: number): Promise<string> {
+    const params = subscriptionId ? { subscription_id: subscriptionId } : undefined
+    const response = await this.instance.get<ApiResponse<{ subscribe_url?: string } | string>>(
+      '/api/v1/user/resetSecurity',
+      { params }
+    )
     const data = response.data.data
     if (typeof data === 'string') {
       return data
@@ -936,8 +1014,9 @@ class ApiClient {
   }
 
   // 获取服务器列表
-  async getServers(): Promise<Server[]> {
-    const response = await this.instance.get<ApiResponse<Server[]>>('/api/v1/user/server/fetch')
+  async getServers(subscriptionId?: number): Promise<Server[]> {
+    const params = subscriptionId ? { subscription_id: subscriptionId } : undefined
+    const response = await this.instance.get<ApiResponse<Server[]>>('/api/v1/user/server/fetch', { params })
     return response.data.data || []
   }
 

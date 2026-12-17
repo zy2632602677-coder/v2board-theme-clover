@@ -140,7 +140,7 @@
                     'is-empty': !subscribeInfo?.plan
                   }"
                 >
-                  {{ subscribeInfo?.plan ? formatExpireDays(authStore.user?.expired_at) : tString('app.dashboard.noSubscription') }}
+                  {{ subscribeInfo?.plan ? formatExpireDays(effectiveExpiredAt) : tString('app.dashboard.noSubscription') }}
                 </span>
               </div>
               <div class="mobile-account-trigger__sub">
@@ -156,6 +156,27 @@
               </svg>
             </div>
           </button>
+
+          <!-- 移动端多订阅快捷切换条（持有多条订阅时显示） -->
+          <div v-if="activeDashboardSubs.length > 1" class="mobile-multi-sub-bar">
+            <div class="mobile-multi-sub-head">
+              <span>切换订阅</span>
+              <span class="multi-sub-count-pill">{{ activeDashboardSubs.length }} / {{ maxDashboardSubs }}</span>
+            </div>
+            <div class="mobile-multi-sub-pills">
+              <button
+                v-for="(sub, idx) in activeDashboardSubs"
+                :key="sub.id"
+                type="button"
+                class="mobile-multi-sub-pill"
+                :class="{ 'is-active': selectedDashboardSub?.id === sub.id }"
+                @click="selectDashboardSubscription(sub)"
+              >
+                <span>订阅{{ idx + 1 }} · {{ sub.plan?.name || sub.plan_name || ('套餐#' + sub.plan_id) }}</span>
+                <em v-if="sub.is_primary" class="multi-sub-default-tag">默认</em>
+              </button>
+            </div>
+          </div>
 
           <!-- 移动端首屏快速获取订阅卡片（紧贴账户条下方，零滑动即可复制或导入客户端） -->
           <div class="mobile-quick-sub-card">
@@ -311,6 +332,108 @@
               </div>
             </div>
 
+            <!-- 多订阅切换栏（支持最多 3 个独立订阅） -->
+            <div v-if="allDashboardSubs.length > 0" class="multi-sub-bar">
+              <div class="multi-sub-bar-head">
+                <div class="multi-sub-bar-title">
+                  <span>我的订阅</span>
+                  <span
+                    class="multi-sub-count-pill"
+                    :class="{ 'is-full': activeDashboardSubs.length >= maxDashboardSubs }"
+                  >
+                    有效订阅 {{ activeDashboardSubs.length }} / {{ maxDashboardSubs }}
+                  </span>
+                </div>
+                <div class="multi-sub-bar-actions">
+                  <button
+                    v-if="selectedDashboardSub && selectedDashboardSub.is_active && !selectedDashboardSub.is_primary"
+                    type="button"
+                    class="multi-sub-action-btn"
+                    :disabled="settingPrimarySub"
+                    @click="handleSetPrimarySub(selectedDashboardSub.id)"
+                  >
+                    {{ settingPrimarySub ? '设置中...' : '设为默认' }}
+                  </button>
+                  <button
+                    v-if="selectedDashboardSub"
+                    type="button"
+                    class="multi-sub-action-btn"
+                    :disabled="resettingSubLink"
+                    @click="handleResetSelectedSubLink"
+                  >
+                    {{ resettingSubLink ? '重置中...' : '重置此订阅链接' }}
+                  </button>
+                  <button
+                    v-if="selectedDashboardSub?.plan_id"
+                    type="button"
+                    class="multi-sub-action-btn is-primary"
+                    @click="$router.push(`/plans?auto_buy=${selectedDashboardSub.plan_id}`)"
+                  >
+                    续费此订阅
+                  </button>
+                  <button
+                    v-if="activeDashboardSubs.length < maxDashboardSubs"
+                    type="button"
+                    class="multi-sub-action-btn is-accent"
+                    @click="$router.push('/plans')"
+                  >
+                    + 新增订阅
+                  </button>
+                </div>
+              </div>
+
+              <div v-if="activeDashboardSubs.length > 0" class="multi-sub-tabs">
+                <button
+                  v-for="(sub, idx) in activeDashboardSubs"
+                  :key="sub.id"
+                  type="button"
+                  class="multi-sub-tab"
+                  :class="{ 'is-selected': selectedDashboardSub?.id === sub.id }"
+                  @click="selectDashboardSubscription(sub)"
+                >
+                  <div class="multi-sub-tab-top">
+                    <span class="multi-sub-tab-name">订阅 {{ idx + 1 }} · {{ sub.plan?.name || sub.plan_name || ('套餐 #' + sub.plan_id) }}</span>
+                    <span v-if="sub.is_primary" class="multi-sub-default-tag">默认</span>
+                    <span class="multi-sub-type-tag">{{ sub.billing_type === 'onetime' ? '一次性' : '周期' }}</span>
+                  </div>
+                  <div class="multi-sub-tab-meta">
+                    <span>剩余 {{ formatTrafficShort(Math.max(0, (sub.transfer_enable || 0) - ((sub.u || 0) + (sub.d || 0)))) }}</span>
+                    <span>·</span>
+                    <span>{{ sub.billing_type === 'onetime' ? '长期有效' : formatExpireDays(sub.expired_at) }}</span>
+                  </div>
+                </button>
+              </div>
+
+              <div v-if="historicalDashboardSubs.length > 0" class="multi-sub-history-wrap">
+                <button
+                  type="button"
+                  class="multi-sub-history-toggle"
+                  @click="showExpiredSubs = !showExpiredSubs"
+                >
+                  {{ showExpiredSubs ? '收起历史订阅' : `查看历史已过期/已耗尽订阅 (${historicalDashboardSubs.length})` }}
+                </button>
+                <div v-if="showExpiredSubs" class="multi-sub-history-list">
+                  <div
+                    v-for="sub in historicalDashboardSubs"
+                    :key="sub.id"
+                    class="multi-sub-history-item"
+                    :class="{ 'is-selected': selectedDashboardSub?.id === sub.id }"
+                    @click="selectDashboardSubscription(sub)"
+                  >
+                    <span class="history-name">{{ sub.plan?.name || sub.plan_name || ('套餐 #' + sub.plan_id) }}</span>
+                    <span class="history-status">{{ sub.status === 'exhausted' ? '已耗尽' : '已过期' }}</span>
+                    <button
+                      type="button"
+                      class="history-rebuy-btn"
+                      @click.stop="$router.push(`/plans?auto_buy=${sub.plan_id}`)"
+                    >
+                      重新购买
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- 下层：通栏 4 格订阅元数据条 -->
             <div class="subscription-items" :class="{ 'has-auto-renewal': !!subscribeInfo?.plan }">
               <div class="user-subscription-item">
@@ -346,7 +469,7 @@
                   <span class="subscription-label">{{ tString('app.dashboard.expireTime') }}</span>
                 </div>
                 <div class="subscription-value-text subscription-value-mono">
-                  {{ formatExpireTime(authStore.user?.expired_at) }}
+                  {{ formatExpireTime(effectiveExpiredAt) }}
                 </div>
               </div>
 
@@ -1251,7 +1374,7 @@
                   <span class="clover-mobile-account-meta-label">{{ tString('app.dashboard.expireTime') }}</span>
                 </div>
                 <div class="clover-mobile-account-meta-value is-mono">
-                  {{ formatExpireTime(authStore.user?.expired_at) }}
+                  {{ formatExpireTime(effectiveExpiredAt) }}
                 </div>
               </div>
 
@@ -1955,10 +2078,119 @@ const openSubscriptionFromMobileModal = (type: string) => {
 }
 
 const isSubscriptionExpired = computed(() => {
-  const expiredAt = authStore.user?.expired_at
+  const expiredAt = effectiveExpiredAt.value
   if (!expiredAt) return false
   return expiredAt * 1000 <= Date.now()
 })
+
+// 多订阅状态与选择逻辑
+const selectedSubscriptionId = ref<number | null>(null)
+const showExpiredSubs = ref(false)
+const settingPrimarySub = ref(false)
+const resettingSubLink = ref(false)
+
+const allDashboardSubs = computed<any[]>(() => {
+  return Array.isArray(subscribeInfo.value?.subscriptions) ? subscribeInfo.value.subscriptions : []
+})
+
+const activeDashboardSubs = computed<any[]>(() => {
+  return allDashboardSubs.value.filter((s: any) => Boolean(s.is_active))
+})
+
+const historicalDashboardSubs = computed<any[]>(() => {
+  return allDashboardSubs.value.filter((s: any) => !s.is_active)
+})
+
+const maxDashboardSubs = computed<number>(() => {
+  return Number(subscribeInfo.value?.max_subscriptions || 3)
+})
+
+const selectedDashboardSub = computed<any | null>(() => {
+  if (!allDashboardSubs.value.length) return null
+  if (selectedSubscriptionId.value) {
+    const matched = allDashboardSubs.value.find((s: any) => Number(s.id) === selectedSubscriptionId.value)
+    if (matched) return matched
+  }
+  const activeId = subscribeInfo.value?.active_subscription_id
+  if (activeId) {
+    const matched = allDashboardSubs.value.find((s: any) => Number(s.id) === Number(activeId))
+    if (matched) return matched
+  }
+  return activeDashboardSubs.value.find((s: any) => s.is_primary)
+    || activeDashboardSubs.value[0]
+    || allDashboardSubs.value[0]
+})
+
+const effectiveExpiredAt = computed<number | null | undefined>(() => {
+  if (selectedDashboardSub.value) {
+    return selectedDashboardSub.value.expired_at ?? null
+  }
+  if (subscribeInfo.value && 'expired_at' in subscribeInfo.value) {
+    return subscribeInfo.value.expired_at
+  }
+  return authStore.user?.expired_at
+})
+
+const applyProjectedSubToInfo = (sub: any) => {
+  if (!sub || !subscribeInfo.value) return
+  subscribeInfo.value = {
+    ...subscribeInfo.value,
+    active_subscription_id: sub.id,
+    plan_id: sub.plan_id,
+    plan: sub.plan ?? subscribeInfo.value.plan,
+    u: sub.u ?? 0,
+    d: sub.d ?? 0,
+    transfer_enable: sub.transfer_enable ?? 0,
+    expired_at: sub.expired_at ?? null,
+    device_limit: sub.device_limit ?? null,
+    speed_limit: sub.speed_limit ?? null,
+    reset_day: sub.reset_day ?? null,
+    subscribe_url: sub.subscribe_url || '',
+    subscribe_expire: sub.subscribe_expire,
+    app_perk: sub.app_perk ?? null,
+  }
+}
+
+const selectDashboardSubscription = (sub: any) => {
+  if (!sub) return
+  selectedSubscriptionId.value = Number(sub.id)
+  applyProjectedSubToInfo(sub)
+}
+
+const handleSetPrimarySub = async (subId: number) => {
+  if (settingPrimarySub.value) return
+  settingPrimarySub.value = true
+  try {
+    await apiClient.setPrimarySubscription(subId)
+    message.success('已切换为默认主订阅')
+    await Promise.all([loadSubscribeInfo(), authStore.fetchUserInfo()])
+  } catch (error: any) {
+    message.error(error?.response?.data?.message || '设置默认主订阅失败')
+  } finally {
+    settingPrimarySub.value = false
+  }
+}
+
+const handleResetSelectedSubLink = async () => {
+  if (resettingSubLink.value) return
+  const targetId = selectedDashboardSub.value?.id
+  resettingSubLink.value = true
+  try {
+    const newUrl = await apiClient.resetSubscribe(targetId)
+    if (selectedDashboardSub.value) {
+      selectedDashboardSub.value.subscribe_url = newUrl
+    }
+    if (subscribeInfo.value) {
+      subscribeInfo.value.subscribe_url = newUrl
+    }
+    message.success('当前订阅链接已重置，原链接已失效')
+    await loadSubscribeInfo()
+  } catch (error: any) {
+    message.error(error?.response?.data?.message || '重置订阅链接失败')
+  } finally {
+    resettingSubLink.value = false
+  }
+}
 
 const openMobileAccountModal = () => {
   showMobileAccountModal.value = true
@@ -2209,7 +2441,8 @@ const showResetTrafficButton = computed(() => {
   if (!user || !plan) return false
 
   const trafficUsageRate = trafficPercentage.value
-  const isNotExpired = !user.expired_at || user.expired_at > Date.now() / 1000
+  const exp = effectiveExpiredAt.value
+  const isNotExpired = !exp || exp > Date.now() / 1000
 
   return trafficUsageRate >= trafficResetThreshold.value && isNotExpired && canResetTraffic.value
 })
@@ -2731,7 +2964,11 @@ const getPlatformApps = (platform: string) => {
 const loadSubscribeInfo = async () => {
   subscriptionLoading.value = true
   try {
-    subscribeInfo.value = await apiClient.getSubscribe()
+    const opts = selectedSubscriptionId.value ? { subscription_id: selectedSubscriptionId.value } : undefined
+    subscribeInfo.value = await apiClient.getSubscribe(opts)
+    if (subscribeInfo.value?.active_subscription_id && !selectedSubscriptionId.value) {
+      selectedSubscriptionId.value = Number(subscribeInfo.value.active_subscription_id)
+    }
 
     // 初始化自动续费状态
     initAutoRenewalStatus()
@@ -2846,7 +3083,8 @@ const confirmResetTraffic = async () => {
     return
   }
 
-  if (!user?.plan_id) {
+  const targetPlanId = selectedDashboardSub.value?.plan_id || subscribeInfo.value?.plan?.id || user?.plan_id
+  if (!targetPlanId) {
     message.error('未找到有效订阅信息')
     return
   }
@@ -2855,10 +3093,12 @@ const confirmResetTraffic = async () => {
     resettingTraffic.value = true
     message.loading('正在创建重置流量订单...')
 
-    // 按照umi.js的方式创建重置流量订单
-    const orderData = {
+    const orderData: any = {
       period: 'reset_price',
-      plan_id: user.plan_id  // 使用user.plan_id，与umi.js保持一致
+      plan_id: targetPlanId
+    }
+    if (selectedDashboardSub.value?.id) {
+      orderData.subscription_id = selectedDashboardSub.value.id
     }
 
     const response = await apiClient.createOrder(orderData)
@@ -2916,7 +3156,10 @@ const openClientAppHandler = (app: any) => {
 const refreshCurrentSubscriptionUrl = async (force = false) => {
   try {
     subscriptionLoading.value = true
-    subscribeInfo.value = await apiClient.getSubscribe(force ? { refresh: true } : undefined)
+    subscribeInfo.value = await apiClient.getSubscribe({
+      refresh: force || undefined,
+      subscription_id: selectedSubscriptionId.value || undefined,
+    })
     if (currentSubscriptionType.value) {
       currentSubscriptionUrl.value = getSubscriptionUrlByType(currentSubscriptionType.value)
     }
@@ -9573,5 +9816,280 @@ html.dark .other-clients-toggle-btn:hover,
 html.dark .subscription-item-compact:hover {
   color: #5eead4;
   border-color: rgba(45, 212, 191, 0.35);
+}
+
+/* ==================== 多订阅切换栏 ==================== */
+.multi-sub-bar {
+  margin: 14px 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(13, 148, 136, 0.04);
+  border: 1px solid rgba(13, 148, 136, 0.16);
+}
+
+.multi-sub-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.multi-sub-bar-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.multi-sub-count-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(13, 148, 136, 0.14);
+  color: #0f766e;
+}
+
+.multi-sub-count-pill.is-full {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.multi-sub-bar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.multi-sub-action-btn {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.multi-sub-action-btn:hover:not(:disabled) {
+  border-color: #0d9488;
+  color: #0f766e;
+}
+
+.multi-sub-action-btn.is-primary {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #ffffff;
+}
+
+.multi-sub-action-btn.is-accent {
+  background: rgba(13, 148, 136, 0.1);
+  border-color: rgba(13, 148, 136, 0.32);
+  color: #0f766e;
+}
+
+.multi-sub-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.multi-sub-tab {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.multi-sub-tab:hover {
+  border-color: rgba(13, 148, 136, 0.45);
+}
+
+.multi-sub-tab.is-selected {
+  border-color: #0d9488;
+  background: rgba(13, 148, 136, 0.08);
+  box-shadow: 0 0 0 1px rgba(13, 148, 136, 0.25);
+}
+
+.multi-sub-tab-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.multi-sub-tab-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.multi-sub-default-tag {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(13, 148, 136, 0.16);
+  color: #0f766e;
+}
+
+.multi-sub-type-tag {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  color: #475569;
+}
+
+.multi-sub-tab-meta {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.multi-sub-history-wrap {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+}
+
+.multi-sub-history-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.multi-sub-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.multi-sub-history-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.multi-sub-history-item .history-status {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+.multi-sub-history-item .history-rebuy-btn {
+  border: none;
+  background: rgba(13, 148, 136, 0.12);
+  color: #0f766e;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobile-multi-sub-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-multi-sub-bar {
+    display: block;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(13, 148, 136, 0.06);
+    border: 1px solid rgba(13, 148, 136, 0.18);
+  }
+  .mobile-multi-sub-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .mobile-multi-sub-pills {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .mobile-multi-sub-pill {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+  }
+  .mobile-multi-sub-pill.is-active {
+    border-color: #0d9488;
+    background: rgba(13, 148, 136, 0.12);
+    color: #0f766e;
+  }
+}
+
+html.dark .multi-sub-bar {
+  background: rgba(15, 23, 35, 0.72);
+  border-color: rgba(45, 212, 191, 0.22);
+}
+
+html.dark .multi-sub-bar-title,
+html.dark .multi-sub-tab-name {
+  color: #f1f5f9;
+}
+
+html.dark .multi-sub-tab,
+html.dark .multi-sub-action-btn,
+html.dark .multi-sub-history-item,
+html.dark .mobile-multi-sub-pill {
+  background: rgba(30, 41, 59, 0.78);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+html.dark .multi-sub-tab.is-selected,
+html.dark .mobile-multi-sub-pill.is-active {
+  border-color: #2dd4bf;
+  background: rgba(13, 148, 136, 0.22);
+  color: #5eead4;
+}
+
+html.dark .multi-sub-count-pill,
+html.dark .multi-sub-default-tag {
+  background: rgba(45, 212, 191, 0.18);
+  color: #5eead4;
 }
 </style>

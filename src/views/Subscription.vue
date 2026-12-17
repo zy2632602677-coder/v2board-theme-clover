@@ -30,11 +30,89 @@
         </div>
 
         <template v-else>
+        <!-- 多订阅切换栏 -->
+        <n-card v-if="allSubscriptions.length > 0" class="subscription-card multi-sub-switcher-card">
+          <div class="multi-sub-header">
+            <div class="multi-sub-title-row">
+              <strong>我的多订阅槽位</strong>
+              <n-tag :type="activeSubscriptions.length >= maxSubscriptions ? 'warning' : 'success'" size="small">
+                有效订阅 {{ activeSubscriptions.length }} / {{ maxSubscriptions }}
+              </n-tag>
+            </div>
+            <n-space size="small">
+              <n-button
+                v-if="selectedSub && selectedSub.is_active && !selectedSub.is_primary"
+                size="small"
+                :loading="settingPrimary"
+                @click="handleSetPrimary(selectedSub.id)"
+              >
+                设为默认主订阅
+              </n-button>
+              <n-button
+                v-if="activeSubscriptions.length < maxSubscriptions"
+                size="small"
+                type="primary"
+                secondary
+                @click="$router.push('/plans')"
+              >
+                + 新增订阅
+              </n-button>
+            </n-space>
+          </div>
+          <div class="multi-sub-tabs">
+            <button
+              v-for="(sub, idx) in activeSubscriptions"
+              :key="sub.id"
+              type="button"
+              class="multi-sub-tab"
+              :class="{ 'is-selected': selectedSub?.id === sub.id }"
+              @click="selectSub(sub)"
+            >
+              <div class="multi-sub-tab-top">
+                <span class="multi-sub-tab-name">订阅 {{ idx + 1 }} · {{ sub.plan?.name || sub.plan_name || ('套餐 #' + sub.plan_id) }}</span>
+                <span v-if="sub.is_primary" class="multi-sub-tag primary">默认</span>
+                <span class="multi-sub-tag">{{ sub.billing_type === 'onetime' ? '一次性' : '周期' }}</span>
+              </div>
+              <div class="multi-sub-tab-meta">
+                剩余 {{ formatTraffic(Math.max(0, (sub.transfer_enable || 0) - ((sub.u || 0) + (sub.d || 0)))) }}
+                · {{ sub.billing_type === 'onetime' ? '长期有效' : formatExpireDate(sub.expired_at) }}
+              </div>
+            </button>
+          </div>
+          <div v-if="historicalSubscriptions.length > 0" class="multi-sub-history">
+            <button type="button" class="history-toggle-btn" @click="showHistory = !showHistory">
+              {{ showHistory ? '收起历史订阅' : `查看历史已过期/已耗尽订阅 (${historicalSubscriptions.length})` }}
+            </button>
+            <div v-if="showHistory" class="history-list">
+              <div
+                v-for="sub in historicalSubscriptions"
+                :key="sub.id"
+                class="history-item"
+                :class="{ 'is-selected': selectedSub?.id === sub.id }"
+                @click="selectSub(sub)"
+              >
+                <span>{{ sub.plan?.name || sub.plan_name || ('套餐 #' + sub.plan_id) }}</span>
+                <n-tag size="small" :type="sub.status === 'exhausted' ? 'error' : 'warning'">
+                  {{ sub.status === 'exhausted' ? '已耗尽' : '已过期' }}
+                </n-tag>
+              </div>
+            </div>
+          </div>
+        </n-card>
+
         <!-- 当前套餐信息 -->
         <n-card :title="tString('app.subscription.currentSubscription')" class="subscription-card">
           <template #header-extra>
             <n-space>
-              <n-button @click="$router.push('/plans')" size="small" type="primary">
+              <n-button
+                v-if="activePlan"
+                @click="$router.push(`/plans?auto_buy=${activePlan.id}`)"
+                size="small"
+                type="primary"
+              >
+                续费当前订阅
+              </n-button>
+              <n-button @click="$router.push('/plans')" size="small">
                 {{ tString('app.subscription.selectPlan') }}
               </n-button>
               <n-button @click="refreshSubscription" :loading="loading" size="small">
@@ -45,34 +123,35 @@
 
           <div v-if="subscribeInfo">
             <!-- 套餐信息 -->
-            <div v-if="subscribeInfo.plan" class="plan-info">
+            <div v-if="activePlan" class="plan-info">
               <n-descriptions :column="2" bordered>
                 <n-descriptions-item :label="tString('app.purchase.planName')">
-                  <n-text strong>{{ subscribeInfo.plan.name }}</n-text>
+                  <n-text strong>{{ activePlan.name }}</n-text>
+                  <n-tag v-if="selectedSub?.is_primary" type="info" size="small" style="margin-left: 8px;">默认主订阅</n-tag>
                 </n-descriptions-item>
                 <n-descriptions-item :label="tString('app.purchase.trafficQuota')">
-                  {{ formatTraffic(subscribeInfo.plan.transfer_enable) }}
+                  {{ formatTraffic(activeTransferEnable) }}
                 </n-descriptions-item>
                 <n-descriptions-item :label="tString('app.purchase.deviceLimit')">
-                  {{ subscribeInfo.plan.device_limit || tString('app.common.unlimited') }}
+                  {{ activeDeviceLimit || tString('app.common.unlimited') }}
                 </n-descriptions-item>
                 <n-descriptions-item :label="tString('app.purchase.speedLimit')">
-                  {{ subscribeInfo.plan.speed_limit ? formatSpeed(subscribeInfo.plan.speed_limit) : tString('app.common.noSpeedLimit') }}
+                  {{ activeSpeedLimit ? formatSpeed(activeSpeedLimit) : tString('app.common.noSpeedLimit') }}
                 </n-descriptions-item>
                 <n-descriptions-item :label="tString('app.subscription.resetDate')">
-                  {{ subscribeInfo.reset_day ? tString('app.subscription.monthlyDay', { day: subscribeInfo.reset_day }) : tString('app.dashboard.noReset') }}
+                  {{ activeResetDay ? tString('app.subscription.monthlyDay', { day: activeResetDay }) : tString('app.dashboard.noReset') }}
                 </n-descriptions-item>
                 <n-descriptions-item :label="tString('app.subscription.planStatus')">
-                  <n-tag :type="authStore.user?.expired_at && authStore.user.expired_at > Date.now() / 1000 ? 'success' : 'error'">
-                    {{ authStore.user?.expired_at && authStore.user.expired_at > Date.now() / 1000 ? tString('app.invite.statusActive') : tString('app.dashboard.expired') }}
+                  <n-tag :type="isActiveSubValid ? 'success' : 'error'">
+                    {{ isActiveSubValid ? tString('app.invite.statusActive') : (selectedSub?.status === 'exhausted' ? '已耗尽' : tString('app.dashboard.expired')) }}
                   </n-tag>
                 </n-descriptions-item>
               </n-descriptions>
 
               <!-- 套餐描述 -->
-              <div v-if="subscribeInfo.plan.content" class="plan-content">
+              <div v-if="activePlan.content" class="plan-content">
                 <n-divider title-placement="left">{{ tString('app.purchase.planIntro') }}</n-divider>
-                <PlanContentRenderer :content="subscribeInfo.plan.content" :plan="subscribeInfo.plan" />
+                <PlanContentRenderer :content="activePlan.content" :plan="activePlan" />
               </div>
             </div>
 
@@ -97,7 +176,7 @@
         </n-card>
 
         <!-- 订阅链接 -->
-        <n-card :title="tString('app.subscription.subscribeUrl')" class="subscription-url-card" v-if="subscribeInfo?.subscribe_url">
+        <n-card :title="tString('app.subscription.subscribeUrl')" class="subscription-url-card" v-if="activeSubscribeUrl">
           <template #header-extra>
             <n-space>
               <n-button @click="copySubscribeUrl" size="small" type="primary">
@@ -110,7 +189,7 @@
           </template>
 
           <n-input
-            :value="subscribeInfo.subscribe_url"
+            :value="activeSubscribeUrl"
             readonly
             type="textarea"
             :autosize="{ minRows: 2, maxRows: 4 }"
@@ -165,17 +244,17 @@
               :height="24"
             />
             <div class="traffic-details">
-              <span>{{ tString('app.subscription.usedPrefix') }}{{ formatTraffic((authStore.user.u || 0) + (authStore.user.d || 0)) }}</span>
-              <span>{{ tString('app.traffic.totalPrefix') }}{{ formatTraffic(authStore.user.transfer_enable || 0) }}</span>
+              <span>{{ tString('app.subscription.usedPrefix') }}{{ formatTraffic(activeUpload + activeDownload) }}</span>
+              <span>{{ tString('app.traffic.totalPrefix') }}{{ formatTraffic(activeTransferEnable) }}</span>
             </div>
           </div>
 
           <n-grid :cols="3" :x-gap="12" class="traffic-stats">
             <n-grid-item>
-              <n-statistic :label="tString('app.traffic.uploadTraffic')" :value="formatTraffic(authStore.user.u || 0)" />
+              <n-statistic :label="tString('app.traffic.uploadTraffic')" :value="formatTraffic(activeUpload)" />
             </n-grid-item>
             <n-grid-item>
-              <n-statistic :label="tString('app.traffic.downloadTraffic')" :value="formatTraffic(authStore.user.d || 0)" />
+              <n-statistic :label="tString('app.traffic.downloadTraffic')" :value="formatTraffic(activeDownload)" />
             </n-grid-item>
             <n-grid-item>
               <n-statistic :label="tString('app.traffic.remainingTraffic')" :value="formatTraffic(remainingTraffic)" />
@@ -196,7 +275,7 @@ import { useRouter } from 'vue-router'
 import { useMessage } from '@/composables/useToast'
 import { ArrowBackOutline, LogOutOutline } from '@vicons/ionicons5'
 import { useAuthStore } from '@/stores/auth'
-import { apiClient, type SubscribeInfo } from '@/api/client'
+import { apiClient, type SubscribeInfo, type UserSubscriptionItem } from '@/api/client'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
 import { copyText } from '@/utils/clipboard'
 import { useGlobalI18n } from '@/i18n'
@@ -210,13 +289,46 @@ const authStore = useAuthStore()
 // 状态
 const loading = ref(true)
 const resetting = ref(false)
+const settingPrimary = ref(false)
+const showHistory = ref(false)
 const subscribeInfo = ref<SubscribeInfo | null>(null)
+const selectedSubId = ref<number | null>(null)
+
+const allSubscriptions = computed<UserSubscriptionItem[]>(() => subscribeInfo.value?.subscriptions || [])
+const activeSubscriptions = computed(() => allSubscriptions.value.filter(s => s.is_active))
+const historicalSubscriptions = computed(() => allSubscriptions.value.filter(s => !s.is_active))
+const maxSubscriptions = computed(() => subscribeInfo.value?.max_subscriptions ?? 3)
+
+const selectedSub = computed<UserSubscriptionItem | null>(() => {
+  if (!allSubscriptions.value.length) return null
+  if (selectedSubId.value) {
+    const found = allSubscriptions.value.find(s => s.id === selectedSubId.value)
+    if (found) return found
+  }
+  return activeSubscriptions.value.find(s => s.is_primary)
+    || activeSubscriptions.value[0]
+    || allSubscriptions.value[0]
+})
+
+const activePlan = computed(() => selectedSub.value?.plan ?? subscribeInfo.value?.plan ?? null)
+const activeUpload = computed(() => selectedSub.value ? (selectedSub.value.u || 0) : (subscribeInfo.value?.u ?? authStore.user?.u ?? 0))
+const activeDownload = computed(() => selectedSub.value ? (selectedSub.value.d || 0) : (subscribeInfo.value?.d ?? authStore.user?.d ?? 0))
+const activeTransferEnable = computed(() => selectedSub.value ? (selectedSub.value.transfer_enable || 0) : (subscribeInfo.value?.transfer_enable ?? authStore.user?.transfer_enable ?? 0))
+const activeDeviceLimit = computed(() => selectedSub.value ? (selectedSub.value.device_limit ?? selectedSub.value.plan?.device_limit ?? null) : (subscribeInfo.value?.plan?.device_limit ?? null))
+const activeSpeedLimit = computed(() => selectedSub.value ? (selectedSub.value.speed_limit ?? selectedSub.value.plan?.speed_limit ?? null) : (subscribeInfo.value?.plan?.speed_limit ?? null))
+const activeResetDay = computed(() => selectedSub.value ? selectedSub.value.reset_day : (subscribeInfo.value?.reset_day ?? null))
+const activeSubscribeUrl = computed(() => selectedSub.value?.subscribe_url || subscribeInfo.value?.subscribe_url || '')
+const isActiveSubValid = computed(() => {
+  if (selectedSub.value) return Boolean(selectedSub.value.is_active)
+  if (!authStore.user?.expired_at) return Boolean(subscribeInfo.value?.plan)
+  return authStore.user.expired_at > Date.now() / 1000
+})
 
 // 计算属性
 const trafficPercentage = computed(() => {
-  if (!authStore.user?.transfer_enable) return 0
-  const used = (authStore.user.u || 0) + (authStore.user.d || 0)
-  return Math.min((used / authStore.user.transfer_enable) * 100, 100)
+  if (!activeTransferEnable.value) return 0
+  const used = activeUpload.value + activeDownload.value
+  return Math.min((used / activeTransferEnable.value) * 100, 100)
 })
 
 const trafficColor = computed(() => {
@@ -227,10 +339,33 @@ const trafficColor = computed(() => {
 })
 
 const remainingTraffic = computed(() => {
-  if (!authStore.user?.transfer_enable) return 0
-  const used = (authStore.user.u || 0) + (authStore.user.d || 0)
-  return Math.max(authStore.user.transfer_enable - used, 0)
+  if (!activeTransferEnable.value) return 0
+  const used = activeUpload.value + activeDownload.value
+  return Math.max(activeTransferEnable.value - used, 0)
 })
+
+const formatExpireDate = (ts?: number | null) => {
+  if (!ts) return '长期有效'
+  const d = new Date(ts * 1000)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} 到期`
+}
+
+const selectSub = (sub: UserSubscriptionItem) => {
+  selectedSubId.value = sub.id
+}
+
+const handleSetPrimary = async (subId: number) => {
+  settingPrimary.value = true
+  try {
+    await apiClient.setPrimarySubscription(subId)
+    message.success('已切换为默认主订阅')
+    await refreshSubscription()
+  } catch (error: any) {
+    message.error(error?.response?.data?.message || '设置默认主订阅失败')
+  } finally {
+    settingPrimary.value = false
+  }
+}
 
 // 初始化
 onMounted(async () => {
@@ -282,9 +417,9 @@ const refreshSubscription = async () => {
 
 // 复制订阅链接（兼容 iOS Safari）
 const copySubscribeUrl = async () => {
-  if (!subscribeInfo.value?.subscribe_url) return
+  if (!activeSubscribeUrl.value) return
 
-  const ok = await copyText(subscribeInfo.value.subscribe_url)
+  const ok = await copyText(activeSubscribeUrl.value)
   if (ok) {
     message.success('订阅链接已复制到剪贴板')
   } else {
@@ -292,15 +427,19 @@ const copySubscribeUrl = async () => {
   }
 }
 
-// 重置订阅链接
+// 重置订阅链接（定向重置当前选中订阅）
 const resetSubscribeUrl = async () => {
   resetting.value = true
   try {
-    const newUrl = await apiClient.resetSubscribe()
-    if (subscribeInfo.value) {
+    const targetId = selectedSub.value?.id
+    const newUrl = await apiClient.resetSubscribe(targetId)
+    if (selectedSub.value) {
+      selectedSub.value.subscribe_url = newUrl
+    }
+    if (subscribeInfo.value && (!selectedSub.value || selectedSub.value.is_primary)) {
       subscribeInfo.value.subscribe_url = newUrl
     }
-    message.success('订阅链接已重置')
+    message.success('当前订阅链接已重置')
   } catch (error) {
     message.error('重置订阅链接失败')
     console.error('重置失败:', error)
@@ -311,9 +450,9 @@ const resetSubscribeUrl = async () => {
 
 // 打开订阅链接
 const openSubscribeUrl = (client: string) => {
-  if (!subscribeInfo.value?.subscribe_url) return
+  if (!activeSubscribeUrl.value) return
   
-  let url = subscribeInfo.value.subscribe_url
+  let url = activeSubscribeUrl.value
   
   // 根据客户端类型添加参数
   const params = new URLSearchParams()
@@ -347,6 +486,109 @@ const openSubscribeUrl = (client: string) => {
   align-items: center;
   justify-content: space-between;
   height: 64px;
+}
+
+.multi-sub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.multi-sub-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.multi-sub-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.multi-sub-tab {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #fafafa;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.multi-sub-tab.is-selected {
+  border-color: #18a058;
+  background: rgba(24, 160, 88, 0.08);
+}
+
+.multi-sub-tab-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.multi-sub-tab-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.multi-sub-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.multi-sub-tag.primary {
+  background: rgba(24, 160, 88, 0.15);
+  color: #18a058;
+}
+
+.multi-sub-tab-meta {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+}
+
+.multi-sub-history {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #e5e7eb;
+}
+
+.history-toggle-btn {
+  background: none;
+  border: none;
+  color: #666;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.history-item.is-selected {
+  border-color: #f0a020;
 }
 
 .page-title {
