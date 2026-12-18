@@ -88,6 +88,13 @@
 
       <!-- 购买选项 -->
       <div class="purchase-options">
+        <!-- 订阅购买规则精简提示 -->
+        <SubscriptionRulesStrip
+          :active-count="userActiveSubscriptions.length"
+          :max-count="maxSubCount"
+          compact
+        />
+
         <!-- 订阅周期选择 -->
         <div class="option-section">
           <h3>{{ tString('app.purchase.selectPeriod') }}</h3>
@@ -468,6 +475,7 @@ import {
 } from '@/utils/paymentRedirect'
 import PurchaseConfirmDialog from '@/components/PurchaseConfirmDialog.vue'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
+import SubscriptionRulesStrip from '@/components/SubscriptionRulesStrip.vue'
 import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'

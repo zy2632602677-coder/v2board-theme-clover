@@ -23,18 +23,11 @@
             </div>
           </div>
 
-          <!-- 多订阅配额状态条 -->
-          <div v-if="activeSubCount > 0" class="plans-multi-sub-banner" :class="{ 'is-limit': activeSubCount >= maxSubCount }">
-            <span>
-              当前有效订阅 <strong>{{ activeSubCount }} / {{ maxSubCount }}</strong>
-              <template v-if="activeSubCount >= maxSubCount">
-                · 已达上限，可继续续费已有订阅或待任一订阅到期/耗尽后再新增
-              </template>
-              <template v-else>
-                · 同套餐同计费自动续费，不同套餐自动新增独立订阅（不会覆盖已有订阅）
-              </template>
-            </span>
-          </div>
+          <!-- 订阅购买规则速览条（全用户可见，合并展示老用户多订阅配额；手机端默认单行折叠） -->
+          <SubscriptionRulesStrip
+            :active-count="activeSubCount"
+            :max-count="maxSubCount"
+          />
 
           <!-- 套餐类型筛选 -->
           <div v-if="allPlans.length > 0" class="plan-type-filter">
@@ -826,6 +819,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import PlanNotice from '@/components/PlanNotice.vue'
+import SubscriptionRulesStrip from '@/components/SubscriptionRulesStrip.vue'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
 import PlanPurchaseModal, { type PlanPurchaseSubmitPayload } from '@/components/PlanPurchaseModal.vue'
 import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
@@ -1121,35 +1115,6 @@ const planBadgeStyles = `
   background-color: #fff3cd;
   color: #856404;
   border: 1px solid #ffeaa7;
-}
-
-.plans-multi-sub-banner {
-  margin: 0 0 14px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.5;
-  background: rgba(13, 148, 136, 0.08);
-  border: 1px solid rgba(13, 148, 136, 0.22);
-  color: #0f766e;
-}
-
-.plans-multi-sub-banner.is-limit {
-  background: rgba(245, 158, 11, 0.1);
-  border-color: rgba(245, 158, 11, 0.32);
-  color: #b45309;
-}
-
-html.dark .plans-multi-sub-banner {
-  background: rgba(13, 148, 136, 0.16);
-  border-color: rgba(45, 212, 191, 0.28);
-  color: #5eead4;
-}
-
-html.dark .plans-multi-sub-banner.is-limit {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(251, 191, 36, 0.32);
-  color: #fcd34d;
 }
 
 /* 已售罄按钮样式 - 使用最高优先级 */
@@ -3400,7 +3365,7 @@ const formatMoney = (amount?: number) => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 14px;
 }
 
 .highlight-pill {
