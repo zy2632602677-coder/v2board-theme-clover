@@ -198,12 +198,12 @@
                 </div>
               </div>
               <div class="mobile-quick-sub-actions">
-                <button type="button" class="mobile-quick-sub-primary" @click="copyUniversalDirect">
+                <button type="button" class="mobile-quick-sub-primary" :disabled="copyingUniversalDirect" @click="copyUniversalDirect">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                   </svg>
-                  <span>{{ trendCopy.copyUrl }}</span>
+                  <span>{{ copyingUniversalDirect ? '刷新中…' : trendCopy.copyUrl }}</span>
                 </button>
                 <button type="button" class="mobile-quick-sub-secondary" @click="openMobileSubLinksModal">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -838,12 +838,12 @@
                 </div>
 
                 <div class="universal-sub-actions" @click.stop>
-                  <button type="button" class="universal-copy-btn" @click="copyUniversalDirect">
+                  <button type="button" class="universal-copy-btn" :disabled="copyingUniversalDirect" @click="copyUniversalDirect">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
                       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                     </svg>
-                    <span>{{ trendCopy.copyUrl }}</span>
+                    <span>{{ copyingUniversalDirect ? '刷新中…' : trendCopy.copyUrl }}</span>
                   </button>
                   <button type="button" class="universal-qr-btn" @click="openSubscriptionModal('general')" :title="tString('app.subscription.oneClickImport')">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1494,6 +1494,8 @@ import { apiClient, type Notice, type TrafficLog, type Server, type TrafficGrant
 import {
   detectVisitorPlatformSync,
   detectVisitorPlatform,
+  extractSubscribeToken,
+  hasValidReleaseDownload,
   type VisitorPlatform
 } from '@/utils/clientPlatform'
 import {
@@ -1552,16 +1554,20 @@ const appRelease = ref<AppReleaseInfo | null>(null)
 const appReleaseLoading = ref(true)
 const visitorPlatform = ref<VisitorPlatform>(detectVisitorPlatformSync())
 
-const loadAppRelease = async (fallbackToken?: string) => {
+const loadAppRelease = async (fallbackToken?: string, options?: { keepLoadingIfEmpty?: boolean }) => {
   try {
     const data = await apiClient.getAppRelease(fallbackToken)
-    if (data) {
+    if (data && hasValidReleaseDownload(data)) {
+      appRelease.value = data
+    } else if (data && !appRelease.value) {
       appRelease.value = data
     }
   } catch {
     // 静默降级，不阻塞仪表台主内容
   } finally {
-    appReleaseLoading.value = false
+    if (!options?.keepLoadingIfEmpty || hasValidReleaseDownload(appRelease.value)) {
+      appReleaseLoading.value = false
+    }
   }
 }
 
@@ -1971,9 +1977,51 @@ const loadHomeTrafficLogs = async () => {
   }
 }
 
+const copyingUniversalDirect = ref(false)
+
+// 判断 Xboard SubscribeExpire 模式下的待用订阅链接是否已过期或临期（默认剩余不足 90 秒即需刷新）
+const isSubscribeGrantStale = (bufferSeconds = 90): boolean => {
+  if (!isXboard.value) return false
+  const expireMeta = subscribeInfo.value?.subscribe_expire
+  if (expireMeta?.never_expire) return false
+  let exp = Number(expireMeta?.expires_at || 0)
+  if (!exp) {
+    const rawUrl = String(subscribeInfo.value?.subscribe_url || '')
+    const match = rawUrl.match(/[?&]exp=(\d+)/)
+    if (match && match[1]) exp = Number(match[1])
+  }
+  if (!exp) return false
+  const unusedMins = Number(expireMeta?.unused_minutes || expireMeta?.minutes || 0)
+  const effectiveBuffer =
+    bufferSeconds <= 0
+      ? 0
+      : unusedMins > 0
+        ? Math.min(bufferSeconds, Math.max(30, Math.floor(unusedMins * 30)))
+        : bufferSeconds
+  return Math.floor(Date.now() / 1000) + effectiveBuffer >= exp
+}
+
 const copyUniversalDirect = async () => {
-  const url = subscribeInfo.value?.subscribe_url
+  if (copyingUniversalDirect.value) return
+  let url = subscribeInfo.value?.subscribe_url
   if (!url) return
+
+  // 若内存中缓存的限时订阅链接已过期或临期，先静默拉取最新有效链接再复制，避免复制过期链接导致导入 403
+  if (isSubscribeGrantStale(90)) {
+    copyingUniversalDirect.value = true
+    try {
+      await refreshCurrentSubscriptionUrl(false)
+      url = subscribeInfo.value?.subscribe_url || ''
+    } finally {
+      copyingUniversalDirect.value = false
+    }
+    if (!url) return
+    if (isSubscribeGrantStale(0)) {
+      openSubscriptionModal('general')
+      return
+    }
+  }
+
   const ok = await copyText(url)
   if (ok) {
     message.success(trendCopy.value.copied)
@@ -2155,6 +2203,9 @@ const selectDashboardSubscription = (sub: any) => {
   if (!sub) return
   selectedSubscriptionId.value = Number(sub.id)
   applyProjectedSubToInfo(sub)
+  if (isSubscribeGrantStale(90)) {
+    refreshCurrentSubscriptionUrl(false)
+  }
 }
 
 const handleSetPrimarySub = async (subId: number) => {
@@ -3345,7 +3396,14 @@ const getSupportedClients = (type: string) => {
 
 // 处理复制订阅链接
 const handleCopySubscription = async (url: string) => {
-  const ok = await copyText(url)
+  let targetUrl = url
+  if (isSubscribeGrantStale(30)) {
+    await refreshCurrentSubscriptionUrl(false)
+    targetUrl = currentSubscriptionType.value
+      ? getSubscriptionUrlByType(currentSubscriptionType.value)
+      : (subscribeInfo.value?.subscribe_url || targetUrl)
+  }
+  const ok = await copyText(targetUrl)
   if (ok) {
     message.success('订阅链接已复制到剪贴板')
   } else {
@@ -3354,8 +3412,15 @@ const handleCopySubscription = async (url: string) => {
 }
 
 // 处理导入到客户端
-const handleImportToClient = (client: any, url: string) => {
-  openClientApp(client, url, (config: any) => {
+const handleImportToClient = async (client: any, url: string) => {
+  let targetUrl = url
+  if (isSubscribeGrantStale(30)) {
+    await refreshCurrentSubscriptionUrl(false)
+    targetUrl = currentSubscriptionType.value
+      ? getSubscriptionUrlByType(currentSubscriptionType.value)
+      : (subscribeInfo.value?.subscribe_url || targetUrl)
+  }
+  openClientApp(client, targetUrl, (config: any) => {
     // 如果需要手动导入，更新模态框为手动模式
     modalTitle.value = config.title
     modalSubtitle.value = config.subtitle
@@ -3674,7 +3739,7 @@ onMounted(async () => {
     await Promise.all([
       authStore.fetchUserInfo(),
       loadSubscribeInfo(),
-      loadAppRelease(),
+      loadAppRelease(undefined, { keepLoadingIfEmpty: true }),
       loadNotices(),
       loadTrafficGrantNotices(),
       checkUnpaidOrders(),
@@ -3682,15 +3747,23 @@ onMounted(async () => {
       loadHomeServers()
     ])
 
-    // 若旧代理尚未部署 /api/app-release 导致首次返回空，携订阅 token 静默补拉一次
-    if (!appRelease.value && subscribeInfo.value?.token) {
-      loadAppRelease(subscribeInfo.value.token)
+    // 若前置网关未反代 /api/app-release（返回 SPA HTML 或空配置），自动提取订阅 token 静默直连 XBoard getVersion 补拉
+    if (!hasValidReleaseDownload(appRelease.value)) {
+      const fallbackToken = extractSubscribeToken(subscribeInfo.value)
+      if (fallbackToken) {
+        loadAppRelease(fallbackToken)
+      } else {
+        appReleaseLoading.value = false
+      }
+    } else {
+      appReleaseLoading.value = false
     }
 
     // 所有首屏数据返回后统一计算提醒与开关状态，确保顶部提醒与主体同帧渲染
     initAutoRenewalStatus()
     checkTrafficAlert()
   } catch (error) {
+    appReleaseLoading.value = false
     message.error('页面加载失败，请刷新重试')
   } finally {
     loading.value = false
@@ -3699,6 +3772,7 @@ onMounted(async () => {
   await nextTick()
   renderHomeTrendChart()
   window.addEventListener('resize', handleHomeTrendResize)
+  document.addEventListener('visibilitychange', handleDashboardVisibilityChange)
   if (typeof ResizeObserver !== 'undefined' && homeTrendChartRef.value) {
     homeTrendResizeObserver = new ResizeObserver(() => {
       homeTrendChart?.resize()
@@ -3726,6 +3800,19 @@ const handleHomeTrendResize = () => {
   homeTrendChart?.resize()
 }
 
+// 用户切回面板页签（如支付完成或下载完客户端后返回）时，若限时订阅链接已过期或临期，后台静默刷新，确保点击直接复制可同步完成
+const handleDashboardVisibilityChange = () => {
+  if (
+    document.visibilityState === 'visible' &&
+    !isDashboardUnmounted &&
+    !subscriptionLoading.value &&
+    !copyingUniversalDirect.value &&
+    isSubscribeGrantStale(90)
+  ) {
+    refreshCurrentSubscriptionUrl(false)
+  }
+}
+
 // 清理事件监听器
 onUnmounted(() => {
   isDashboardUnmounted = true
@@ -3737,6 +3824,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('resize', handleHomeTrendResize)
   window.removeEventListener('keydown', handleMobileAccountKeydown)
+  document.removeEventListener('visibilitychange', handleDashboardVisibilityChange)
   homeTrendResizeObserver?.disconnect()
   homeTrendResizeObserver = null
   homeThemeObserver?.disconnect()

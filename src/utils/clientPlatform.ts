@@ -20,6 +20,13 @@ export interface ReleasePlatformItem {
 export function sanitizeHttpUrl(rawUrl?: string | null): string {
   const val = String(rawUrl || '').trim()
   if (!val) return ''
+  // 允许安全的同域根相对路径（如 /downloads/SevenPlanet-Setup.exe），拒绝协议相对 // 与空白/注入字符
+  if (val.startsWith('/')) {
+    if (!val.startsWith('//') && !/[\s"'<>\\]/.test(val)) {
+      return val
+    }
+    return ''
+  }
   try {
     const parsed = new URL(val)
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -27,6 +34,68 @@ export function sanitizeHttpUrl(rawUrl?: string | null): string {
     }
   } catch {
     // ignore invalid URL
+  }
+  return ''
+}
+
+export function hasValidReleaseDownload(release: AppReleaseInfo | null | undefined): boolean {
+  if (!release) return false
+  return Boolean(
+    sanitizeHttpUrl(release.windows_download_url) ||
+      sanitizeHttpUrl(release.windows_win7_download_url) ||
+      sanitizeHttpUrl(release.macos_download_url) ||
+      sanitizeHttpUrl(release.android_download_url)
+  )
+}
+
+const HEX_TOKEN_RE = /^[a-f0-9]{32}$/i
+
+export function extractTokenFromSubscribeUrl(rawUrl?: string | null): string {
+  const val = String(rawUrl || '').trim()
+  if (!val) return ''
+  try {
+    const parsed = new URL(val, 'https://placeholder.local')
+    const queryToken = String(parsed.searchParams.get('token') || '').trim()
+    if (queryToken && HEX_TOKEN_RE.test(queryToken)) {
+      return queryToken
+    }
+    const segments = parsed.pathname.split('/').filter(Boolean)
+    for (let i = segments.length - 1; i >= 0; i--) {
+      if (HEX_TOKEN_RE.test(segments[i])) {
+        return segments[i]
+      }
+    }
+    if (queryToken) {
+      return queryToken
+    }
+  } catch {
+    const m = val.match(/(?:[?&]token=|\/)([a-f0-9]{32})(?:[&#/?]|$)/i)
+    if (m && m[1]) return m[1]
+  }
+  return ''
+}
+
+export function extractSubscribeToken(
+  subscribeInfo?: {
+    token?: string | null
+    subscribe_url?: string | null
+    subscriptions?: Array<{ token?: string | null; subscribe_url?: string | null }> | null
+  } | null
+): string {
+  if (!subscribeInfo) return ''
+  const direct = String(subscribeInfo.token || '').trim()
+  if (direct) return direct
+
+  const fromUrl = extractTokenFromSubscribeUrl(subscribeInfo.subscribe_url)
+  if (fromUrl) return fromUrl
+
+  if (Array.isArray(subscribeInfo.subscriptions)) {
+    for (const sub of subscribeInfo.subscriptions) {
+      const subTok = String(sub?.token || '').trim()
+      if (subTok) return subTok
+      const subUrlTok = extractTokenFromSubscribeUrl(sub?.subscribe_url)
+      if (subUrlTok) return subUrlTok
+    }
   }
   return ''
 }

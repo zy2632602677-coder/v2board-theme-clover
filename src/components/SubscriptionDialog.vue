@@ -34,13 +34,19 @@
         <div v-if="mode === 'normal'">
           <!-- 复制订阅链接按钮 -->
           <div class="subscription-copy-section">
-            <AppButton variant="primary" size="lg" @click="copySubscriptionUrl">
+            <AppButton
+              variant="primary"
+              size="lg"
+              :loading="refreshing"
+              :disabled="refreshing || !subscriptionUrl"
+              @click="copySubscriptionUrl"
+            >
               <template #icon>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
                 </svg>
               </template>
-              {{ tString('app.subscription.copyUrl') }}
+              {{ refreshing ? '刷新链接中…' : tString('app.subscription.copyUrl') }}
             </AppButton>
           </div>
 
@@ -65,6 +71,7 @@
                 :key="client.name"
                 variant="secondary"
                 size="md"
+                :disabled="refreshing || !subscriptionUrl"
                 :title="tString('app.subscription.importToClient', { client: client.name })"
                 @click="importToClient(client)"
               >
@@ -85,13 +92,19 @@
 
           <!-- 复制订阅链接按钮 -->
           <div class="subscription-copy-section">
-            <AppButton variant="primary" size="lg" @click="copySubscriptionUrl">
+            <AppButton
+              variant="primary"
+              size="lg"
+              :loading="refreshing"
+              :disabled="refreshing || !subscriptionUrl"
+              @click="copySubscriptionUrl"
+            >
               <template #icon>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/>
                 </svg>
               </template>
-              {{ tString('app.subscription.copyUrl') }}
+              {{ refreshing ? '刷新链接中…' : tString('app.subscription.copyUrl') }}
             </AppButton>
           </div>
 
@@ -246,10 +259,12 @@ const handleClose = () => {
 }
 
 const copySubscriptionUrl = () => {
+  if (props.refreshing || !props.subscriptionUrl) return
   emit('copy', props.subscriptionUrl)
 }
 
 const importToClient = (client: any) => {
+  if (props.refreshing || !props.subscriptionUrl) return
   emit('import', client, props.subscriptionUrl)
 }
 

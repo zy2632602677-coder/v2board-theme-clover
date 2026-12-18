@@ -3,6 +3,7 @@ import { normalizeApiError } from '@/utils/apiError'
 import { getBackendType, type BackendType } from '@/utils/configLoader'
 import { resolveCaptchaConfig } from '@/utils/captchaConfig'
 import { resolvePurposeFromUrl, attachCaptchaHeaders } from '@/utils/imageCaptchaChallenge'
+import { hasValidReleaseDownload } from '@/utils/clientPlatform'
 
 // API响应类型
 export interface ApiResponse<T = any> {
@@ -280,6 +281,7 @@ export interface SubscribeInfo {
   }
   plan_id?: number | null
   plan: Plan | null
+  token?: string
   subscribe_url: string
   subscribe_urls?: string[]
   reset_day: number | null
@@ -564,6 +566,8 @@ export interface TrafficLog {
 class ApiClient {
   private instance: AxiosInstance
   private baseURL: string = ''
+  private appReleaseCache: { data: AppReleaseInfo; expiresAt: number } | null = null
+  private appReleaseEndpointUnsupported: boolean = false
 
   constructor() {
     this.instance = axios.create({
@@ -736,14 +740,18 @@ class ApiClient {
         // 处理未授权 - 仅 401 或明确携带认证失效语义的 403 才触发全局登出，避免业务权限/限流 403 误清登录态
         const requestUrl = String(error.config?.url || '')
         const isPassportAuthRequest = requestUrl.includes('/passport/')
+        const isOptionalReleaseRequest =
+          requestUrl.includes('/api/app-release') ||
+          requestUrl.includes('/api/v1/client/app/getVersion')
         const status = error.response?.status
         const errMsg = String(error.response?.data?.message || '').toLowerCase()
         const isAuthExpired403 =
           status === 403 &&
           !requestUrl.includes('/api/node/test') &&
+          !isOptionalReleaseRequest &&
           /未登录|登录已过期|请重新登录|unauthenticated|token\s*(invalid|expired)|unauthorized/.test(errMsg)
 
-        if (!isPassportAuthRequest && (status === 401 || isAuthExpired403)) {
+        if (!isPassportAuthRequest && !isOptionalReleaseRequest && (status === 401 || isAuthExpired403)) {
           console.log('🔒 检测到认证失效，状态码:', status)
 
           // 清除对应的token
@@ -1032,8 +1040,13 @@ class ApiClient {
     return response.data.data
   }
 
-  // 获取七号星球官方客户端多端发布信息（优先走 Node 聚合缓存接口，未升级代理时兼容回退 XBoard getVersion）
+  // 获取七号星球官方客户端多端发布信息（优先走 Node 聚合缓存接口；若前置 Nginx 返回 SPA HTML 或 404/错误则自动无缝降级直连 XBoard getVersion）
   async getAppRelease(fallbackSubscribeToken?: string, options?: { refresh?: boolean }): Promise<AppReleaseInfo | null> {
+    const now = Date.now()
+    if (!options?.refresh && this.appReleaseCache && now < this.appReleaseCache.expiresAt) {
+      return this.appReleaseCache.data
+    }
+
     const normalize = (raw: any): AppReleaseInfo => {
       const src = raw && typeof raw === 'object' ? raw : {}
       const winVersion = String(src.windows_version || '').trim()
@@ -1056,33 +1069,74 @@ class ApiClient {
       }
     }
 
-    try {
-      const params = options?.refresh ? { refresh: '1' } : undefined
-      const response = await this.instance.get<ApiResponse<AppReleaseInfo>>('/api/app-release', {
-        params,
-        timeout: 8000
-      })
-      if (response.data?.data) {
-        return normalize(response.data.data)
+    const extractJsonData = (response: AxiosResponse<any>): Record<string, any> | null => {
+      const contentType = String(response.headers?.['content-type'] || '').toLowerCase()
+      if (contentType.includes('text/html')) {
+        return null
       }
-    } catch (err: any) {
-      const status = err?.response?.status
-      // 仅在旧代理未部署 /api/app-release（404/405）且已知订阅 token 时静默降级直连 XBoard 接口
-      if ((status === 404 || status === 405) && fallbackSubscribeToken) {
-        try {
-          const fallbackResp = await this.instance.get<ApiResponse<AppReleaseInfo>>('/api/v1/client/app/getVersion', {
-            params: { token: fallbackSubscribeToken },
-            timeout: 8000
-          })
-          if (fallbackResp.data?.data) {
-            return normalize(fallbackResp.data.data)
+      const body = response.data
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return null
+      }
+      const data = body.data
+      if (data && typeof data === 'object' && !Array.isArray(data)) {
+        return data
+      }
+      return null
+    }
+
+    let primaryNormalized: AppReleaseInfo | null = null
+
+    // 1. 优先尝试 Node 聚合接口 /api/app-release（若已确认当前网关未反代该路径返回 SPA HTML 或 404/405 则跳过省一次 RTT）
+    if (!this.appReleaseEndpointUnsupported || options?.refresh) {
+      try {
+        const params = options?.refresh ? { refresh: '1' } : undefined
+        const response = await this.instance.get<ApiResponse<AppReleaseInfo>>('/api/app-release', {
+          params,
+          timeout: 8000
+        })
+        const dataObj = extractJsonData(response)
+        if (dataObj) {
+          primaryNormalized = normalize(dataObj)
+          this.appReleaseEndpointUnsupported = false
+          if (hasValidReleaseDownload(primaryNormalized)) {
+            this.appReleaseCache = { data: primaryNormalized, expiresAt: Date.now() + 60 * 1000 }
+            return primaryNormalized
           }
-        } catch {
-          return null
+        } else {
+          // 线上前置 Nginx 未显式反代 /api/app-release 时，try_files 会返回 HTTP 200 index.html
+          this.appReleaseEndpointUnsupported = true
+        }
+      } catch (err: any) {
+        const status = err?.response?.status
+        if (status === 404 || status === 405) {
+          this.appReleaseEndpointUnsupported = true
         }
       }
     }
-    return null
+
+    // 2. 降级直连 XBoard 原生版本接口 GET /api/v1/client/app/getVersion?token=<订阅token>
+    const cleanToken = String(fallbackSubscribeToken || '').trim()
+    if (cleanToken) {
+      try {
+        const fallbackResp = await this.instance.get<ApiResponse<AppReleaseInfo>>('/api/v1/client/app/getVersion', {
+          params: { token: cleanToken },
+          timeout: 8000
+        })
+        const fallbackData = extractJsonData(fallbackResp)
+        if (fallbackData) {
+          const normalized = normalize(fallbackData)
+          if (hasValidReleaseDownload(normalized)) {
+            this.appReleaseCache = { data: normalized, expiresAt: Date.now() + 60 * 1000 }
+          }
+          return normalized
+        }
+      } catch {
+        // 静默降级
+      }
+    }
+
+    return primaryNormalized
   }
 
   // 获取 Telegram 绑定与签到状态

@@ -1873,6 +1873,12 @@ const appReleaseAuthCache = new Map();
 function sanitizeReleaseUrl(rawUrl) {
   const val = String(rawUrl || '').trim();
   if (!val) return '';
+  if (val.startsWith('/')) {
+    if (!val.startsWith('//') && !/[\s"'<>\\]/.test(val)) {
+      return val;
+    }
+    return '';
+  }
   try {
     const parsed = new URL(val);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -1886,6 +1892,52 @@ function sanitizeReleaseUrl(rawUrl) {
 
 function sanitizeReleaseString(rawVal, maxLen = 128) {
   return String(rawVal ?? '').trim().slice(0, maxLen);
+}
+
+function hasAnyReleaseDownloadUrl(payload) {
+  if (!payload || typeof payload !== 'object') return false;
+  return Boolean(
+    payload.windows_download_url ||
+    payload.windows_win7_download_url ||
+    payload.macos_download_url ||
+    payload.android_download_url
+  );
+}
+
+function extractSubscribeTokenFromUrl(rawUrl) {
+  const val = String(rawUrl || '').trim();
+  if (!val) return '';
+  try {
+    const parsed = new URL(val, 'https://placeholder.local');
+    const queryTok = String(parsed.searchParams.get('token') || '').trim();
+    if (/^[a-f0-9]{32}$/i.test(queryTok)) return queryTok;
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    for (let i = segments.length - 1; i >= 0; i--) {
+      if (/^[a-f0-9]{32}$/i.test(segments[i])) return segments[i];
+    }
+    if (queryTok) return queryTok;
+  } catch {
+    const m = val.match(/(?:[?&]token=|\/)([a-f0-9]{32})(?:[&#/?]|$)/i);
+    if (m && m[1]) return m[1];
+  }
+  return '';
+}
+
+function extractSubscribeTokenFromPayload(subData) {
+  if (!subData || typeof subData !== 'object') return '';
+  const direct = String(subData.token || '').trim();
+  if (direct) return direct;
+  const fromUrl = extractSubscribeTokenFromUrl(subData.subscribe_url);
+  if (fromUrl) return fromUrl;
+  if (Array.isArray(subData.subscriptions)) {
+    for (const item of subData.subscriptions) {
+      const subTok = String(item?.token || '').trim();
+      if (subTok) return subTok;
+      const subUrlTok = extractSubscribeTokenFromUrl(item?.subscribe_url);
+      if (subUrlTok) return subUrlTok;
+    }
+  }
+  return '';
 }
 
 function normalizeAppReleasePayload(raw) {
@@ -1926,23 +1978,29 @@ app.get('/api/app-release', async (req, res) => {
     const now = Date.now();
     const forceRefresh = req.query?.refresh === '1' || req.query?.refresh === 'true';
     const tokenHash = crypto.createHash('sha256').update(authHeader).digest('hex').slice(0, 16);
+    const isLoopbackUpstream = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(V2BOARD_API_URL);
+    const fwdHost = isLoopbackUpstream ? String(req.headers['x-forwarded-host'] || req.headers.host || '').trim() : '';
 
     // 1. 校验用户会话并获取订阅 token（60s 短期缓存，避免暴露明文 token 至浏览器 URL）
     let subscribeToken = '';
     const cachedAuth = appReleaseAuthCache.get(tokenHash);
-    if (cachedAuth && now < cachedAuth.expiresAt) {
+    if (!forceRefresh && cachedAuth && cachedAuth.subscribeToken && now < cachedAuth.expiresAt) {
       subscribeToken = cachedAuth.subscribeToken;
     } else {
+      const subHeaders = {
+        Authorization: authHeader,
+        Accept: 'application/json',
+        'User-Agent': req.headers['user-agent'] || 'V2Board-Frontend-Proxy/1.0',
+        Origin: V2BOARD_API_URL,
+        Referer: `${V2BOARD_API_URL}/`
+      };
+      if (req.headers.cookie) subHeaders['Cookie'] = req.headers.cookie;
+      if (fwdHost) subHeaders['X-Forwarded-Host'] = fwdHost;
+
       let subResp;
       try {
         subResp = await axios.get(`${V2BOARD_API_URL}/api/v1/user/getSubscribe`, {
-          headers: {
-            Authorization: authHeader,
-            Accept: 'application/json',
-            'User-Agent': req.headers['user-agent'] || 'V2Board-Frontend-Proxy/1.0',
-            Origin: V2BOARD_API_URL,
-            Referer: `${V2BOARD_API_URL}/`
-          },
+          headers: subHeaders,
           timeout: 10000,
           validateStatus: (status) => status < 500
         });
@@ -1953,18 +2011,24 @@ app.get('/api/app-release', async (req, res) => {
       if (subResp.status === 401 || subResp.status === 403) {
         return res.status(401).json({ success: false, message: '登录状态已失效，请重新登录' });
       }
-      subscribeToken = String(subResp.data?.data?.token || '').trim();
-      if (appReleaseAuthCache.size >= 200) {
-        const firstKey = appReleaseAuthCache.keys().next().value;
-        if (firstKey) appReleaseAuthCache.delete(firstKey);
+      if (subResp.status >= 400) {
+        console.warn(`⚠️ /api/app-release 上游 getSubscribe 返回异常状态码: ${subResp.status}`);
+        return res.status(502).json({ success: false, message: '无法校验订阅信息，请稍后重试' });
       }
-      appReleaseAuthCache.set(tokenHash, {
-        subscribeToken,
-        expiresAt: now + 60 * 1000
-      });
+      subscribeToken = extractSubscribeTokenFromPayload(subResp.data?.data || subResp.data);
+      if (subscribeToken) {
+        if (appReleaseAuthCache.size >= 200) {
+          const firstKey = appReleaseAuthCache.keys().next().value;
+          if (firstKey) appReleaseAuthCache.delete(firstKey);
+        }
+        appReleaseAuthCache.set(tokenHash, {
+          subscribeToken,
+          expiresAt: now + 60 * 1000
+        });
+      }
     }
 
-    // 2. 命中 60s 全站共享发布缓存
+    // 2. 命中 60s 全站共享发布缓存（仅缓存非空有效发布数据）
     if (!forceRefresh && appReleaseCache.data && now < appReleaseCache.expiresAt) {
       return res.json({
         success: true,
@@ -1974,24 +2038,27 @@ app.get('/api/app-release', async (req, res) => {
     }
 
     if (!subscribeToken) {
-      return res.json({
-        success: true,
-        cached: false,
-        data: normalizeAppReleasePayload({})
+      console.warn('⚠️ /api/app-release 未能从 getSubscribe 响应中解析到订阅 token');
+      return res.status(502).json({
+        success: false,
+        message: '未获取到订阅标识，请稍后重试'
       });
     }
 
     // 3. 拉取 XBoard /api/v1/client/app/getVersion 全平台发布元数据
+    const verHeaders = {
+      Accept: 'application/json',
+      'User-Agent': 'SevenPlanet/1.0',
+      Origin: V2BOARD_API_URL,
+      Referer: `${V2BOARD_API_URL}/`
+    };
+    if (fwdHost) verHeaders['X-Forwarded-Host'] = fwdHost;
+
     let verResp;
     try {
       verResp = await axios.get(`${V2BOARD_API_URL}/api/v1/client/app/getVersion`, {
         params: { token: subscribeToken },
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'SevenPlanet-WebDashboard/1.0',
-          Origin: V2BOARD_API_URL,
-          Referer: `${V2BOARD_API_URL}/`
-        },
+        headers: verHeaders,
         timeout: 10000,
         validateStatus: (status) => status < 500
       });
@@ -2003,17 +2070,22 @@ app.get('/api/app-release', async (req, res) => {
       return res.status(502).json({ success: false, message: '无法获取客户端版本信息，请稍后重试' });
     }
 
-    if (verResp.status >= 400) {
-      return res.json({
-        success: true,
-        cached: false,
-        data: normalizeAppReleasePayload({})
+    if (verResp.status >= 400 || !verResp.data || typeof verResp.data !== 'object') {
+      console.warn(`⚠️ /api/app-release 上游 getVersion 返回异常: status=${verResp.status}`);
+      if (appReleaseCache.data) {
+        return res.json({ success: true, cached: true, data: appReleaseCache.data });
+      }
+      return res.status(502).json({
+        success: false,
+        message: '上游版本接口暂不可用，请稍后重试'
       });
     }
 
     const normalized = normalizeAppReleasePayload(verResp.data?.data || verResp.data);
-    appReleaseCache.data = normalized;
-    appReleaseCache.expiresAt = Date.now() + 60 * 1000;
+    if (hasAnyReleaseDownloadUrl(normalized)) {
+      appReleaseCache.data = normalized;
+      appReleaseCache.expiresAt = Date.now() + 60 * 1000;
+    }
 
     return res.json({
       success: true,
