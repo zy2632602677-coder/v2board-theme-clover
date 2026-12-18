@@ -157,13 +157,13 @@
             </div>
           </button>
 
-          <!-- 移动端多订阅快捷切换条（持有多条订阅时显示） -->
-          <div v-if="activeDashboardSubs.length > 1" class="mobile-multi-sub-bar">
+          <!-- 移动端多订阅快捷切换条 -->
+          <div v-if="allDashboardSubs.length > 0" class="mobile-multi-sub-bar">
             <div class="mobile-multi-sub-head">
-              <span>切换订阅</span>
+              <span>我的订阅</span>
               <span class="multi-sub-count-pill">{{ activeDashboardSubs.length }} / {{ maxDashboardSubs }}</span>
             </div>
-            <div class="mobile-multi-sub-pills">
+            <div v-if="activeDashboardSubs.length > 0" class="mobile-multi-sub-pills">
               <button
                 v-for="(sub, idx) in activeDashboardSubs"
                 :key="sub.id"
@@ -173,7 +173,26 @@
                 @click="selectDashboardSubscription(sub)"
               >
                 <span>订阅{{ idx + 1 }} · {{ sub.plan?.name || sub.plan_name || ('套餐#' + sub.plan_id) }}</span>
-                <em v-if="sub.is_primary" class="multi-sub-default-tag">默认</em>
+                <em v-if="sub.is_primary" class="multi-sub-default-tag">生效中</em>
+              </button>
+            </div>
+            <div class="mobile-multi-sub-actions">
+              <button
+                v-if="selectedDashboardSub && selectedDashboardSub.is_active && !selectedDashboardSub.is_primary"
+                type="button"
+                class="multi-sub-action-btn is-primary"
+                :disabled="settingPrimarySub"
+                @click="handleSetPrimarySub(selectedDashboardSub.id)"
+              >
+                {{ settingPrimarySub ? '切换中...' : '切换为此订阅' }}
+              </button>
+              <button
+                v-if="selectedDashboardSub"
+                type="button"
+                class="multi-sub-action-btn is-danger"
+                @click="openDeleteDashboardSubModal(selectedDashboardSub)"
+              >
+                删除订阅
               </button>
             </div>
           </div>
@@ -348,11 +367,11 @@
                   <button
                     v-if="selectedDashboardSub && selectedDashboardSub.is_active && !selectedDashboardSub.is_primary"
                     type="button"
-                    class="multi-sub-action-btn"
+                    class="multi-sub-action-btn is-primary"
                     :disabled="settingPrimarySub"
                     @click="handleSetPrimarySub(selectedDashboardSub.id)"
                   >
-                    {{ settingPrimarySub ? '设置中...' : '设为默认' }}
+                    {{ settingPrimarySub ? '切换中...' : '切换为此订阅' }}
                   </button>
                   <button
                     v-if="selectedDashboardSub"
@@ -361,15 +380,23 @@
                     :disabled="resettingSubLink"
                     @click="handleResetSelectedSubLink"
                   >
-                    {{ resettingSubLink ? '重置中...' : '重置此订阅链接' }}
+                    {{ resettingSubLink ? '重置中...' : '重置订阅链接' }}
                   </button>
                   <button
-                    v-if="selectedDashboardSub?.plan_id"
+                    v-if="selectedDashboardSub?.plan_id && selectedDashboardSub?.is_active"
                     type="button"
-                    class="multi-sub-action-btn is-primary"
+                    class="multi-sub-action-btn is-accent"
                     @click="$router.push(`/plans?auto_buy=${selectedDashboardSub.plan_id}`)"
                   >
                     续费此订阅
+                  </button>
+                  <button
+                    v-if="selectedDashboardSub"
+                    type="button"
+                    class="multi-sub-action-btn is-danger"
+                    @click="openDeleteDashboardSubModal(selectedDashboardSub)"
+                  >
+                    删除订阅
                   </button>
                   <button
                     v-if="activeDashboardSubs.length < maxDashboardSubs"
@@ -380,6 +407,13 @@
                     + 新增订阅
                   </button>
                 </div>
+              </div>
+
+              <div
+                v-if="selectedDashboardSub && primaryDashboardSub && selectedDashboardSub.id !== primaryDashboardSub.id && selectedDashboardSub.is_active"
+                class="multi-sub-preview-hint"
+              >
+                正在预览「{{ selectedDashboardSubName }}」，当前统一订阅链接实际下发的是「{{ primaryDashboardSubName }}」；点击右上角「切换为此订阅」后在客户端点一次更新订阅即可生效（无需重新复制链接）。
               </div>
 
               <div v-if="activeDashboardSubs.length > 0" class="multi-sub-tabs">
@@ -393,7 +427,7 @@
                 >
                   <div class="multi-sub-tab-top">
                     <span class="multi-sub-tab-name">订阅 {{ idx + 1 }} · {{ sub.plan?.name || sub.plan_name || ('套餐 #' + sub.plan_id) }}</span>
-                    <span v-if="sub.is_primary" class="multi-sub-default-tag">默认</span>
+                    <span v-if="sub.is_primary" class="multi-sub-default-tag">生效中</span>
                     <span class="multi-sub-type-tag">{{ sub.billing_type === 'onetime' ? '一次性' : '周期' }}</span>
                   </div>
                   <div class="multi-sub-tab-meta">
@@ -808,6 +842,9 @@
                   <path d="M951.4799 920.1581l0.1989-19.8945c0-472.4627-383.0224-855.469-855.5049-855.469l-19.8953 0.1989v139.06271547890532c406.5584 0 736.1318 329.5656 736.1318 736.1009H951.479858809797zM632.9544 920.1581l0.3967-19.8945c0-296.6659-240.498-537.1548-537.1774-537.1548l-19.8953 0.3967v138.86484963194954c230.7492 0 417.8053 187.0472 417.8053 417.7877H632.9544409755396zM76.2795 800.7881c0 65.9293 53.443 119.3701 119.3721 119.3701 65.9321 0 119.3721-53.4408 119.3721-119.3701 0-65.9203-53.44-119.3641-119.3721-119.3641C129.7225 681.423 76.2795 734.8678 76.2795 800.7881z" fill="#0d9488"/>
                 </svg>
                 {{ tString('app.dashboard.subscriptionLinks') }}
+                <span v-if="primaryDashboardSub" class="unified-delivery-pill">
+                  当前下发：{{ primaryDashboardSubName }} · 切换后刷新即生效
+                </span>
               </div>
               <!-- 移动端箭头指示器 -->
               <div class="mobile-subscription-arrow" :class="{ rotated: isSubscriptionExpanded }">
@@ -1482,6 +1519,13 @@
       </div>
     </Transition>
   </Teleport>
+
+  <DeleteSubscriptionModal
+    v-model:show="showDeleteSubModal"
+    :subscription="deletingDashboardSub"
+    :loading="deletingSubBusy"
+    @confirm="handleConfirmDeleteDashboardSub"
+  />
 </template>
 
 <script setup lang="ts">
@@ -1490,7 +1534,8 @@ import { useRouter } from 'vue-router'
 import echarts, { type ECharts } from '@/lib/echarts'
 import { useMessage } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { apiClient, type Notice, type TrafficLog, type Server, type TrafficGrantNotice, type AppReleaseInfo } from '@/api/client'
+import { apiClient, type Notice, type TrafficLog, type Server, type TrafficGrantNotice, type AppReleaseInfo, type UserSubscriptionItem } from '@/api/client'
+import DeleteSubscriptionModal from '@/components/DeleteSubscriptionModal.vue'
 import {
   detectVisitorPlatformSync,
   detectVisitorPlatform,
@@ -2136,6 +2181,9 @@ const selectedSubscriptionId = ref<number | null>(null)
 const showExpiredSubs = ref(false)
 const settingPrimarySub = ref(false)
 const resettingSubLink = ref(false)
+const showDeleteSubModal = ref(false)
+const deletingDashboardSub = ref<UserSubscriptionItem | null>(null)
+const deletingSubBusy = ref(false)
 
 const allDashboardSubs = computed<any[]>(() => {
   return Array.isArray(subscribeInfo.value?.subscriptions) ? subscribeInfo.value.subscriptions : []
@@ -2153,6 +2201,18 @@ const maxDashboardSubs = computed<number>(() => {
   return Number(subscribeInfo.value?.max_subscriptions || 3)
 })
 
+const primaryDashboardSub = computed<any | null>(() => {
+  return activeDashboardSubs.value.find((s: any) => s.is_primary)
+    || activeDashboardSubs.value[0]
+    || null
+})
+
+const primaryDashboardSubName = computed<string>(() => {
+  const s = primaryDashboardSub.value
+  if (!s) return ''
+  return s.plan?.name || s.plan_name || `套餐 #${s.plan_id}`
+})
+
 const selectedDashboardSub = computed<any | null>(() => {
   if (!allDashboardSubs.value.length) return null
   if (selectedSubscriptionId.value) {
@@ -2167,6 +2227,12 @@ const selectedDashboardSub = computed<any | null>(() => {
   return activeDashboardSubs.value.find((s: any) => s.is_primary)
     || activeDashboardSubs.value[0]
     || allDashboardSubs.value[0]
+})
+
+const selectedDashboardSubName = computed<string>(() => {
+  const s = selectedDashboardSub.value
+  if (!s) return ''
+  return s.plan?.name || s.plan_name || `套餐 #${s.plan_id}`
 })
 
 const effectiveExpiredAt = computed<number | null | undefined>(() => {
@@ -2193,8 +2259,9 @@ const applyProjectedSubToInfo = (sub: any) => {
     device_limit: sub.device_limit ?? null,
     speed_limit: sub.speed_limit ?? null,
     reset_day: sub.reset_day ?? null,
-    subscribe_url: sub.subscribe_url || '',
-    subscribe_expire: sub.subscribe_expire,
+    // 始终保持全账号统一固定订阅链接不变
+    subscribe_url: subscribeInfo.value.subscribe_url || sub.subscribe_url || '',
+    subscribe_expire: subscribeInfo.value.subscribe_expire || sub.subscribe_expire,
     app_perk: sub.app_perk ?? null,
   }
 }
@@ -2213,28 +2280,59 @@ const handleSetPrimarySub = async (subId: number) => {
   settingPrimarySub.value = true
   try {
     await apiClient.setPrimarySubscription(subId)
-    message.success('已切换为默认主订阅')
+    message.success('已切换为当前生效订阅！客户端刷新订阅即可自动下发新节点，无需重新复制链接')
     await Promise.all([loadSubscribeInfo(), authStore.fetchUserInfo()])
   } catch (error: any) {
-    message.error(error?.response?.data?.message || '设置默认主订阅失败')
+    message.error(error?.response?.data?.message || '切换当前订阅失败')
   } finally {
     settingPrimarySub.value = false
   }
 }
 
+const openDeleteDashboardSubModal = (sub: any) => {
+  if (!sub) return
+  deletingDashboardSub.value = sub as UserSubscriptionItem
+  showDeleteSubModal.value = true
+}
+
+const handleConfirmDeleteDashboardSub = async (payload: { subscriptionId: number; confirmText: string }) => {
+  if (deletingSubBusy.value) return
+  deletingSubBusy.value = true
+  try {
+    const res = await apiClient.deleteUserSubscription(payload.subscriptionId, payload.confirmText)
+    showDeleteSubModal.value = false
+    deletingDashboardSub.value = null
+    selectedSubscriptionId.value = res.promoted_primary_id ?? null
+    if (res.deleted?.was_primary && res.promoted_primary_name) {
+      message.success(`订阅已永久作废，已自动切换至「${res.promoted_primary_name}」，客户端刷新订阅即可生效`)
+    } else {
+      message.success('订阅已永久删除并作废')
+    }
+    await Promise.all([loadSubscribeInfo(), authStore.fetchUserInfo()])
+  } catch (error: any) {
+    message.error(error?.response?.data?.message || '删除订阅失败')
+  } finally {
+    deletingSubBusy.value = false
+  }
+}
+
 const handleResetSelectedSubLink = async () => {
   if (resettingSubLink.value) return
-  const targetId = selectedDashboardSub.value?.id
+  if (!window.confirm('重置订阅链接后，原统一链接及该账号下所有有效订阅已导入的旧节点都将立即失效，需在客户端重新导入新链接。确认重置吗？')) {
+    return
+  }
   resettingSubLink.value = true
   try {
-    const newUrl = await apiClient.resetSubscribe(targetId)
-    if (selectedDashboardSub.value) {
-      selectedDashboardSub.value.subscribe_url = newUrl
-    }
+    const newUrl = await apiClient.resetSubscribe()
     if (subscribeInfo.value) {
       subscribeInfo.value.subscribe_url = newUrl
+      if (Array.isArray(subscribeInfo.value.subscriptions)) {
+        subscribeInfo.value.subscriptions.forEach((s: any) => {
+          s.subscribe_url = newUrl
+        })
+      }
     }
-    message.success('当前订阅链接已重置，原链接已失效')
+    message.success('统一订阅链接与全部有效订阅密钥已重置，原链接已失效')
     await loadSubscribeInfo()
   } catch (error: any) {
     message.error(error?.response?.data?.message || '重置订阅链接失败')
@@ -9983,6 +10081,48 @@ html.dark .subscription-item-compact:hover {
   color: #0f766e;
 }
 
+.multi-sub-action-btn.is-danger {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.32);
+  color: #dc2626;
+}
+
+.multi-sub-action-btn.is-danger:hover:not(:disabled) {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.multi-sub-preview-hint {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+  color: #92400e;
+}
+
+.unified-delivery-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(13, 148, 136, 0.12);
+  color: #0f766e;
+}
+
+.mobile-multi-sub-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .multi-sub-tabs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -10176,8 +10316,21 @@ html.dark .mobile-multi-sub-pill.is-active {
 }
 
 html.dark .multi-sub-count-pill,
-html.dark .multi-sub-default-tag {
+html.dark .multi-sub-default-tag,
+html.dark .unified-delivery-pill {
   background: rgba(45, 212, 191, 0.18);
   color: #5eead4;
+}
+
+html.dark .multi-sub-action-btn.is-danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.36);
+  color: #fca5a5;
+}
+
+html.dark .multi-sub-preview-hint {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #fde68a;
 }
 </style>

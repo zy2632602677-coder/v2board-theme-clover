@@ -264,7 +264,24 @@ export interface UserSubscriptionsResponse {
   active_subscription_count: number
   max_subscriptions: number
   subscriptions: UserSubscriptionItem[]
-  primary_subscription_id?: number
+  primary_subscription_id?: number | null
+  subscribe_url?: string
+}
+
+export interface DeleteSubscriptionResponse extends UserSubscriptionsResponse {
+  deleted: {
+    id: number
+    plan_id: number
+    plan_name: string
+    billing_type: string
+    was_active: boolean
+    was_primary: boolean
+    remaining_traffic: number
+    expired_at: number | null
+  }
+  promoted_primary_id: number | null
+  promoted_primary_name: string | null
+  has_active_remaining: boolean
 }
 
 // 订阅信息类型
@@ -293,6 +310,7 @@ export interface SubscribeInfo {
   speed_limit?: number | null
   allow_new_period?: number | boolean | string
   app_perk?: AppPerkInfo | null
+  primary_subscription_id?: number | null
   active_subscription_id?: number | null
   active_subscription_count?: number
   max_subscriptions?: number
@@ -872,11 +890,23 @@ class ApiClient {
     return response.data.data!
   }
 
-  // 切换默认主订阅
+  // 切换当前统一下发的主订阅
   async setPrimarySubscription(subscriptionId: number): Promise<UserSubscriptionsResponse> {
     const response = await this.instance.post<ApiResponse<UserSubscriptionsResponse>>(
       '/api/v1/user/subscriptions/setPrimary',
       { subscription_id: subscriptionId }
+    )
+    return response.data.data!
+  }
+
+  // 删除订阅（永久报废，不退回钱包和流量）
+  async deleteUserSubscription(subscriptionId: number, confirmText?: string): Promise<DeleteSubscriptionResponse> {
+    const response = await this.instance.post<ApiResponse<DeleteSubscriptionResponse>>(
+      '/api/v1/user/subscriptions/delete',
+      {
+        subscription_id: subscriptionId,
+        confirm_text: confirmText ?? ''
+      }
     )
     return response.data.data!
   }

@@ -43,10 +43,20 @@
               <n-button
                 v-if="selectedSub && selectedSub.is_active && !selectedSub.is_primary"
                 size="small"
+                type="primary"
                 :loading="settingPrimary"
                 @click="handleSetPrimary(selectedSub.id)"
               >
-                设为默认主订阅
+                切换为此订阅
+              </n-button>
+              <n-button
+                v-if="selectedSub"
+                size="small"
+                type="error"
+                secondary
+                @click="openDeleteModal(selectedSub)"
+              >
+                删除订阅
               </n-button>
               <n-button
                 v-if="activeSubscriptions.length < maxSubscriptions"
@@ -70,7 +80,7 @@
             >
               <div class="multi-sub-tab-top">
                 <span class="multi-sub-tab-name">订阅 {{ idx + 1 }} · {{ sub.plan?.name || sub.plan_name || ('套餐 #' + sub.plan_id) }}</span>
-                <span v-if="sub.is_primary" class="multi-sub-tag primary">默认</span>
+                <span v-if="sub.is_primary" class="multi-sub-tag primary">生效中</span>
                 <span class="multi-sub-tag">{{ sub.billing_type === 'onetime' ? '一次性' : '周期' }}</span>
               </div>
               <div class="multi-sub-tab-meta">
@@ -127,7 +137,8 @@
               <n-descriptions :column="2" bordered>
                 <n-descriptions-item :label="tString('app.purchase.planName')">
                   <n-text strong>{{ activePlan.name }}</n-text>
-                  <n-tag v-if="selectedSub?.is_primary" type="info" size="small" style="margin-left: 8px;">默认主订阅</n-tag>
+                  <n-tag v-if="selectedSub?.is_primary" type="success" size="small" style="margin-left: 8px;">当前下发中</n-tag>
+                  <n-tag v-else-if="selectedSub?.is_active" type="warning" size="small" style="margin-left: 8px;">预览中（未下发）</n-tag>
                 </n-descriptions-item>
                 <n-descriptions-item :label="tString('app.purchase.trafficQuota')">
                   {{ formatTraffic(activeTransferEnable) }}
@@ -175,10 +186,13 @@
           </div>
         </n-card>
 
-        <!-- 订阅链接 -->
+        <!-- 订阅链接（全账号统一单链接） -->
         <n-card :title="tString('app.subscription.subscribeUrl')" class="subscription-url-card" v-if="activeSubscribeUrl">
           <template #header-extra>
-            <n-space>
+            <n-space align="center">
+              <n-tag v-if="primarySub" type="success" size="small">
+                当前下发：{{ primarySubName }}
+              </n-tag>
               <n-button @click="copySubscribeUrl" size="small" type="primary">
                 {{ tString('app.common.copyLink') }}
               </n-button>
@@ -187,6 +201,23 @@
               </n-button>
             </n-space>
           </template>
+
+          <n-alert
+            v-if="selectedSub && primarySub && selectedSub.id !== primarySub.id && selectedSub.is_active"
+            type="warning"
+            :bordered="false"
+            style="margin-bottom: 12px;"
+          >
+            您正在预览「{{ selectedSubName }}」，当前统一订阅链接实际下发的是「{{ primarySubName }}」。如需切换下发，请点击上方「切换为此订阅」，再在客户端点一次刷新即可（无需重新复制链接）。
+          </n-alert>
+          <n-alert
+            v-else-if="primarySub"
+            type="info"
+            :bordered="false"
+            style="margin-bottom: 12px;"
+          >
+            全账号统一仅需导入此一条订阅链接；在控制台切换订阅后，客户端点一次「更新订阅」即自动下发新订阅节点，无需重新复制。
+          </n-alert>
 
           <n-input
             :value="activeSubscribeUrl"
@@ -265,7 +296,12 @@
       </div>
     </n-layout-content>
 
-
+    <DeleteSubscriptionModal
+      v-model:show="showDeleteModal"
+      :subscription="deletingTargetSub"
+      :loading="deletingSub"
+      @confirm="handleConfirmDeleteSub"
+    />
   </div>
 </template>
 
@@ -277,6 +313,7 @@ import { ArrowBackOutline, LogOutOutline } from '@vicons/ionicons5'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type SubscribeInfo, type UserSubscriptionItem } from '@/api/client'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
+import DeleteSubscriptionModal from '@/components/DeleteSubscriptionModal.vue'
 import { copyText } from '@/utils/clipboard'
 import { useGlobalI18n } from '@/i18n'
 
@@ -290,6 +327,9 @@ const authStore = useAuthStore()
 const loading = ref(true)
 const resetting = ref(false)
 const settingPrimary = ref(false)
+const deletingSub = ref(false)
+const showDeleteModal = ref(false)
+const deletingTargetSub = ref<UserSubscriptionItem | null>(null)
 const showHistory = ref(false)
 const subscribeInfo = ref<SubscribeInfo | null>(null)
 const selectedSubId = ref<number | null>(null)
@@ -298,6 +338,14 @@ const allSubscriptions = computed<UserSubscriptionItem[]>(() => subscribeInfo.va
 const activeSubscriptions = computed(() => allSubscriptions.value.filter(s => s.is_active))
 const historicalSubscriptions = computed(() => allSubscriptions.value.filter(s => !s.is_active))
 const maxSubscriptions = computed(() => subscribeInfo.value?.max_subscriptions ?? 3)
+const primarySub = computed<UserSubscriptionItem | null>(() => {
+  return activeSubscriptions.value.find(s => s.is_primary) || activeSubscriptions.value[0] || null
+})
+const primarySubName = computed(() => {
+  const s = primarySub.value
+  if (!s) return ''
+  return s.plan?.name || s.plan_name || `套餐 #${s.plan_id}`
+})
 
 const selectedSub = computed<UserSubscriptionItem | null>(() => {
   if (!allSubscriptions.value.length) return null
@@ -309,6 +357,11 @@ const selectedSub = computed<UserSubscriptionItem | null>(() => {
     || activeSubscriptions.value[0]
     || allSubscriptions.value[0]
 })
+const selectedSubName = computed(() => {
+  const s = selectedSub.value
+  if (!s) return ''
+  return s.plan?.name || s.plan_name || `套餐 #${s.plan_id}`
+})
 
 const activePlan = computed(() => selectedSub.value?.plan ?? subscribeInfo.value?.plan ?? null)
 const activeUpload = computed(() => selectedSub.value ? (selectedSub.value.u || 0) : (subscribeInfo.value?.u ?? authStore.user?.u ?? 0))
@@ -317,7 +370,7 @@ const activeTransferEnable = computed(() => selectedSub.value ? (selectedSub.val
 const activeDeviceLimit = computed(() => selectedSub.value ? (selectedSub.value.device_limit ?? selectedSub.value.plan?.device_limit ?? null) : (subscribeInfo.value?.plan?.device_limit ?? null))
 const activeSpeedLimit = computed(() => selectedSub.value ? (selectedSub.value.speed_limit ?? selectedSub.value.plan?.speed_limit ?? null) : (subscribeInfo.value?.plan?.speed_limit ?? null))
 const activeResetDay = computed(() => selectedSub.value ? selectedSub.value.reset_day : (subscribeInfo.value?.reset_day ?? null))
-const activeSubscribeUrl = computed(() => selectedSub.value?.subscribe_url || subscribeInfo.value?.subscribe_url || '')
+const activeSubscribeUrl = computed(() => subscribeInfo.value?.subscribe_url || primarySub.value?.subscribe_url || selectedSub.value?.subscribe_url || '')
 const isActiveSubValid = computed(() => {
   if (selectedSub.value) return Boolean(selectedSub.value.is_active)
   if (!authStore.user?.expired_at) return Boolean(subscribeInfo.value?.plan)
@@ -358,12 +411,38 @@ const handleSetPrimary = async (subId: number) => {
   settingPrimary.value = true
   try {
     await apiClient.setPrimarySubscription(subId)
-    message.success('已切换为默认主订阅')
-    await refreshSubscription()
+    message.success('已切换为当前生效订阅！客户端刷新订阅即可自动下发新节点，无需重新复制链接')
+    await Promise.all([refreshSubscription(), authStore.fetchUserInfo()])
   } catch (error: any) {
-    message.error(error?.response?.data?.message || '设置默认主订阅失败')
+    message.error(error?.response?.data?.message || '切换当前订阅失败')
   } finally {
     settingPrimary.value = false
+  }
+}
+
+const openDeleteModal = (sub: UserSubscriptionItem) => {
+  deletingTargetSub.value = sub
+  showDeleteModal.value = true
+}
+
+const handleConfirmDeleteSub = async (payload: { subscriptionId: number; confirmText: string }) => {
+  if (deletingSub.value) return
+  deletingSub.value = true
+  try {
+    const res = await apiClient.deleteUserSubscription(payload.subscriptionId, payload.confirmText)
+    showDeleteModal.value = false
+    deletingTargetSub.value = null
+    selectedSubId.value = res.promoted_primary_id ?? null
+    if (res.deleted?.was_primary && res.promoted_primary_name) {
+      message.success(`订阅已永久作废，已自动切换至「${res.promoted_primary_name}」，客户端刷新订阅即可生效`)
+    } else {
+      message.success('订阅已永久删除并作废')
+    }
+    await Promise.all([refreshSubscription(), authStore.fetchUserInfo()])
+  } catch (error: any) {
+    message.error(error?.response?.data?.message || '删除订阅失败')
+  } finally {
+    deletingSub.value = false
   }
 }
 
@@ -427,19 +506,25 @@ const copySubscribeUrl = async () => {
   }
 }
 
-// 重置订阅链接（定向重置当前选中订阅）
+// 重置统一订阅链接（同时轮换该账号下全部有效订阅 UUID 并作废旧链接）
 const resetSubscribeUrl = async () => {
+  if (resetting.value) return
+  if (!window.confirm('重置订阅链接后，原统一链接及该账号下所有有效订阅已导入的旧节点都将立即失效，需在客户端重新导入新链接。确认重置吗？')) {
+    return
+  }
   resetting.value = true
   try {
-    const targetId = selectedSub.value?.id
-    const newUrl = await apiClient.resetSubscribe(targetId)
-    if (selectedSub.value) {
-      selectedSub.value.subscribe_url = newUrl
-    }
-    if (subscribeInfo.value && (!selectedSub.value || selectedSub.value.is_primary)) {
+    const newUrl = await apiClient.resetSubscribe()
+    if (subscribeInfo.value) {
       subscribeInfo.value.subscribe_url = newUrl
+      if (Array.isArray(subscribeInfo.value.subscriptions)) {
+        subscribeInfo.value.subscriptions.forEach((s) => {
+          s.subscribe_url = newUrl
+        })
+      }
     }
-    message.success('当前订阅链接已重置')
+    message.success('统一订阅链接与全部有效订阅密钥已重置，请重新导入客户端')
+    await refreshSubscription()
   } catch (error) {
     message.error('重置订阅链接失败')
     console.error('重置失败:', error)
