@@ -140,7 +140,7 @@
                   {{ activeSpeedLimit ? formatSpeed(activeSpeedLimit) : tString('app.common.noSpeedLimit') }}
                 </n-descriptions-item>
                 <n-descriptions-item :label="tString('app.subscription.resetDate')">
-                  {{ activeResetDay ? tString('app.subscription.monthlyDay', { day: activeResetDay }) : tString('app.dashboard.noReset') }}
+                  {{ activeResetTimeText }}
                 </n-descriptions-item>
                 <n-descriptions-item :label="tString('app.subscription.planStatus')">
                   <n-tag :type="isActiveSubValid ? 'success' : 'error'">
@@ -361,6 +361,30 @@ const activeTransferEnable = computed(() => primarySub.value ? (primarySub.value
 const activeDeviceLimit = computed(() => primarySub.value ? (primarySub.value.device_limit ?? primarySub.value.plan?.device_limit ?? null) : (subscribeInfo.value?.plan?.device_limit ?? null))
 const activeSpeedLimit = computed(() => primarySub.value ? (primarySub.value.speed_limit ?? primarySub.value.plan?.speed_limit ?? null) : (subscribeInfo.value?.plan?.speed_limit ?? null))
 const activeResetDay = computed(() => primarySub.value ? primarySub.value.reset_day : (subscribeInfo.value?.reset_day ?? null))
+const activeNextResetAt = computed<number | null>(() => {
+  const fromPrimary = primarySub.value?.next_reset_at
+  if (fromPrimary && Number(fromPrimary) > 0) return Number(fromPrimary)
+  const fromInfo = subscribeInfo.value?.next_reset_at
+  if (fromInfo && Number(fromInfo) > 0) return Number(fromInfo)
+  return null
+})
+const activeResetTimeText = computed(() => {
+  if (primarySub.value?.billing_type === 'onetime') return tString('app.dashboard.noReset')
+  const nextTs = activeNextResetAt.value
+  if (nextTs) {
+    const d = new Date(nextTs * 1000)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+    const diffMs = nextTs * 1000 - Date.now()
+    if (diffMs <= 0) return dateStr
+    const days = Math.ceil(diffMs / 86400000)
+    return `${dateStr} (${tString('app.subscription.monthlyDay', { day: days })})`
+  }
+  if (activeResetDay.value === null || activeResetDay.value === undefined) {
+    return tString('app.dashboard.noReset')
+  }
+  return tString('app.subscription.monthlyDay', { day: Math.max(0, Number(activeResetDay.value)) })
+})
 const activeSubscribeUrl = computed(() => subscribeInfo.value?.subscribe_url || primarySub.value?.subscribe_url || '')
 const isActiveSubValid = computed(() => {
   if (primarySub.value) return Boolean(primarySub.value.is_active)

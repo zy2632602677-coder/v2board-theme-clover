@@ -492,8 +492,8 @@
                 <div class="sub-item-head">
                   <span class="subscription-label">{{ tString('app.dashboard.resetTime') }}</span>
                 </div>
-                <div class="subscription-value-text">
-                  {{ subscribeInfo?.reset_day ? tString('app.dashboard.monthlyReset', { day: subscribeInfo.reset_day }) : tString('app.dashboard.noReset') }}
+                <div class="subscription-value-text subscription-value-mono" :title="resetTimeDisplayText">
+                  {{ resetTimeDisplayText }}
                 </div>
               </div>
 
@@ -1391,8 +1391,8 @@
                 <div class="clover-mobile-account-meta-head">
                   <span class="clover-mobile-account-meta-label">{{ tString('app.dashboard.resetTime') }}</span>
                 </div>
-                <div class="clover-mobile-account-meta-value">
-                  {{ subscribeInfo?.reset_day ? tString('app.dashboard.monthlyReset', { day: subscribeInfo.reset_day }) : tString('app.dashboard.noReset') }}
+                <div class="clover-mobile-account-meta-value is-mono">
+                  {{ resetTimeDisplayText }}
                 </div>
               </div>
 
@@ -2247,6 +2247,37 @@ const effectiveExpiredAt = computed<number | null | undefined>(() => {
     return subscribeInfo.value.expired_at
   }
   return authStore.user?.expired_at
+})
+
+const effectiveNextResetAt = computed<number | null>(() => {
+  const fromPrimary = primaryDashboardSub.value?.next_reset_at
+  if (fromPrimary && Number(fromPrimary) > 0) return Number(fromPrimary)
+  const fromInfo = subscribeInfo.value?.next_reset_at
+  if (fromInfo && Number(fromInfo) > 0) return Number(fromInfo)
+  return null
+})
+
+const resetTimeDisplayText = computed<string>(() => {
+  if (primaryDashboardSub.value?.billing_type === 'onetime') {
+    return tString('app.dashboard.noReset')
+  }
+  const nextTs = effectiveNextResetAt.value
+  if (nextTs) {
+    const d = new Date(nextTs * 1000)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    const diffMs = nextTs * 1000 - Date.now()
+    if (diffMs <= 0) return dateStr
+    const days = Math.ceil(diffMs / 86400000)
+    return `${dateStr} (${tString('app.dashboard.monthlyReset', { day: days })})`
+  }
+  const resetDay = primaryDashboardSub.value
+    ? primaryDashboardSub.value.reset_day
+    : subscribeInfo.value?.reset_day
+  if (resetDay === null || resetDay === undefined) {
+    return tString('app.dashboard.noReset')
+  }
+  return tString('app.dashboard.monthlyReset', { day: Math.max(0, Number(resetDay)) })
 })
 
 const openDetailSubModal = (sub: any, slotLabel = '') => {

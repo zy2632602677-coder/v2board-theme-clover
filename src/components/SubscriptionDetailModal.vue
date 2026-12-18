@@ -99,8 +99,9 @@
                 <span v-if="expireRemainHint" class="meta-sub">{{ expireRemainHint }}</span>
               </div>
               <div class="sub-detail-meta-cell">
-                <span class="meta-label">流量重置日</span>
-                <strong class="meta-value">{{ resetDayDisplayText }}</strong>
+                <span class="meta-label">下次重置时间</span>
+                <strong class="meta-value" :class="{ 'is-mono': Boolean(subscription.next_reset_at) }">{{ resetDayDisplayText }}</strong>
+                <span v-if="resetRemainHint" class="meta-sub">{{ resetRemainHint }}</span>
               </div>
               <div class="sub-detail-meta-cell">
                 <span class="meta-label">同时在线设备</span>
@@ -364,8 +365,25 @@ const expireRemainHint = computed(() => {
 const resetDayDisplayText = computed(() => {
   const s = props.subscription
   if (!s) return '-'
-  if (s.billing_type === 'onetime' || !s.reset_day) return '无周期重置'
-  return `每月 ${s.reset_day} 日重置`
+  if (s.billing_type === 'onetime') return '无周期重置'
+  if (s.next_reset_at && Number(s.next_reset_at) > 0) {
+    const d = new Date(Number(s.next_reset_at) * 1000)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
+  if (s.reset_day === null || s.reset_day === undefined) return '无周期重置'
+  const days = Number(s.reset_day)
+  return days <= 0 ? '即将重置' : `${days} 天后重置`
+})
+
+const resetRemainHint = computed(() => {
+  const s = props.subscription
+  if (!s || s.billing_type === 'onetime') return ''
+  if (!s.next_reset_at || Number(s.next_reset_at) <= 0) return ''
+  const diffMs = Number(s.next_reset_at) * 1000 - Date.now()
+  if (diffMs <= 0) return '即将重置'
+  const days = Math.ceil(diffMs / 86400000)
+  return `${days} 天后按购买周期重置`
 })
 
 const deviceLimitDisplayText = computed(() => {

@@ -302,6 +302,7 @@ export interface SubscribeInfo {
   subscribe_url: string
   subscribe_urls?: string[]
   reset_day: number | null
+  next_reset_at?: number | null
   u?: number
   d?: number
   transfer_enable?: number
