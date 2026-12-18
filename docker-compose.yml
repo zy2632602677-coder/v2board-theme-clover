@@ -1,0 +1,16 @@
+services:
+  v2board-clover:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: v2board-clover-dist:latest
+    container_name: v2board-clover
+    ports:
+      - "${HTTP_PORT:-18080}:80"
+    environment:
+      NODE_ENV: production
+      API_PORT: 3001
+      TZ: Asia/Shanghai
+    volumes:
+      - .:/opt/clover-app/html
+    restart: unless-stopped
