@@ -4,6 +4,7 @@
       <div
         v-if="show && subscription"
         class="sub-detail-overlay"
+        :style="overlayViewportStyle"
         @click.self="handleClose"
       >
         <div
@@ -12,6 +13,9 @@
           aria-modal="true"
           aria-labelledby="sub-detail-title"
         >
+          <!-- 移动端底部抽屉顶部指示横条 -->
+          <div class="sub-detail-sheet-handle" aria-hidden="true"></div>
+
           <!-- 弹窗头部 -->
           <div class="sub-detail-head" :class="headStateClass">
             <div class="sub-detail-icon" :class="headStateClass" aria-hidden="true">
@@ -48,7 +52,7 @@
           </div>
 
           <!-- 弹窗主体 -->
-          <div class="sub-detail-body">
+          <div ref="bodyRef" class="sub-detail-body">
             <!-- 下发状态提示条 -->
             <div class="sub-detail-delivery-strip" :class="deliveryStripClass">
               <span class="delivery-strip-dot" aria-hidden="true"></span>
@@ -113,13 +117,13 @@
               </div>
             </div>
 
-            <!-- 可折叠套餐说明 -->
-            <div v-if="subscription.plan?.content" class="sub-detail-intro-wrap">
+            <!-- 可折叠套餐说明（仅桌面端展示，手机端改为下方轻量跳转） -->
+            <div v-if="subscription.plan?.content && !isMobileViewport" ref="introWrapRef" class="sub-detail-intro-wrap">
               <button
                 type="button"
                 class="sub-detail-intro-toggle"
                 :aria-expanded="showPlanIntro"
-                @click="showPlanIntro = !showPlanIntro"
+                @click="togglePlanIntro"
               >
                 <span>{{ showPlanIntro ? '收起套餐说明' : '查看套餐说明' }}</span>
                 <svg
@@ -139,66 +143,79 @@
                 </svg>
               </button>
               <div v-if="showPlanIntro" class="sub-detail-intro-body">
-                <PlanContentRenderer :content="subscription.plan.content" :plan="subscription.plan" />
+                <PlanContentRenderer
+                  :content="subscription.plan.content"
+                  :plan="effectivePlanMeta"
+                  compact
+                />
               </div>
             </div>
+
+            <!-- 手机端替代为一行轻量跳转文字，保持抽屉一屏清爽 -->
+            <button
+              v-if="subscription.plan?.content"
+              type="button"
+              class="sub-detail-mobile-plans-link"
+              :disabled="busy"
+              @click="goToPlansIntro"
+            >
+              <span>去套餐页查看完整介绍</span>
+              <span class="sub-detail-mobile-plans-arrow" aria-hidden="true">→</span>
+            </button>
           </div>
 
           <!-- 底部单订阅操作栏 -->
           <div class="sub-detail-footer">
+            <!-- 主操作优先置顶（移动端通栏醒目展示，桌面端靠右） -->
             <button
+              v-if="subscription.is_active && !subscription.is_primary"
               type="button"
-              class="sub-detail-btn is-danger"
+              class="sub-detail-btn is-primary sub-detail-primary-cta"
               :disabled="busy"
-              @click="emit('delete', subscription)"
+              @click="emit('switch-primary', subscription)"
             >
-              删除订阅
+              {{ settingPrimary ? '切换中...' : '切换为此订阅' }}
+            </button>
+            <button
+              v-else-if="!subscription.is_active && subscription.plan_id"
+              type="button"
+              class="sub-detail-btn is-primary sub-detail-primary-cta"
+              :disabled="busy"
+              @click="emit('renew', subscription)"
+            >
+              重新购买
             </button>
 
-            <div class="sub-detail-footer-right">
-              <template v-if="subscription.is_active">
-                <button
-                  v-if="canResetThisSubTraffic"
-                  type="button"
-                  class="sub-detail-btn is-warning"
-                  :disabled="busy"
-                  @click="emit('reset-traffic', subscription)"
-                >
-                  {{ resetTrafficBtnLabel }}
-                </button>
+            <!-- 次级操作组（移动端等宽并排，桌面端左右分区） -->
+            <div class="sub-detail-secondary-actions">
+              <button
+                type="button"
+                class="sub-detail-btn is-danger"
+                :disabled="busy"
+                @click="emit('delete', subscription)"
+              >
+                删除订阅
+              </button>
 
-                <button
-                  v-if="subscription.plan_id"
-                  type="button"
-                  class="sub-detail-btn is-secondary"
-                  :disabled="busy"
-                  @click="emit('renew', subscription)"
-                >
-                  续费此订阅
-                </button>
+              <button
+                v-if="subscription.is_active && canResetThisSubTraffic"
+                type="button"
+                class="sub-detail-btn is-warning"
+                :disabled="busy"
+                @click="emit('reset-traffic', subscription)"
+              >
+                {{ resetTrafficBtnLabel }}
+              </button>
 
-                <button
-                  v-if="!subscription.is_primary"
-                  type="button"
-                  class="sub-detail-btn is-primary"
-                  :disabled="busy"
-                  @click="emit('switch-primary', subscription)"
-                >
-                  {{ settingPrimary ? '切换中...' : '切换为此订阅' }}
-                </button>
-              </template>
-
-              <template v-else>
-                <button
-                  v-if="subscription.plan_id"
-                  type="button"
-                  class="sub-detail-btn is-primary"
-                  :disabled="busy"
-                  @click="emit('renew', subscription)"
-                >
-                  重新购买
-                </button>
-              </template>
+              <button
+                v-if="subscription.is_active && subscription.plan_id"
+                type="button"
+                class="sub-detail-btn is-secondary"
+                :disabled="busy"
+                @click="emit('renew', subscription)"
+              >
+                续费此订阅
+              </button>
             </div>
           </div>
         </div>
@@ -208,9 +225,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import type { UserSubscriptionItem } from '@/api/client'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
+
+const router = useRouter()
 
 const props = withDefaults(
   defineProps<{
@@ -238,6 +258,108 @@ const emit = defineEmits<{
 }>()
 
 const showPlanIntro = ref(false)
+const bodyRef = ref<HTMLElement | null>(null)
+const introWrapRef = ref<HTMLElement | null>(null)
+
+const togglePlanIntro = () => {
+  showPlanIntro.value = !showPlanIntro.value
+  if (showPlanIntro.value) {
+    nextTick(() => {
+      introWrapRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
+}
+
+const effectivePlanMeta = computed(() => {
+  const s = props.subscription
+  if (!s) return null
+  return {
+    name: planName.value,
+    transfer_enable: s.transfer_enable || s.plan?.transfer_enable || null,
+    speed_limit: s.speed_limit ?? s.plan?.speed_limit ?? null,
+    device_limit: s.device_limit ?? s.plan?.device_limit ?? null
+  }
+})
+const visualViewportHeight = ref<number | null>(null)
+const visualViewportOffsetTop = ref(0)
+const isMobileViewport = ref(typeof window !== 'undefined' ? window.innerWidth <= 768 : false)
+
+const goToPlansIntro = () => {
+  if (busy.value) return
+  emit('update:show', false)
+  router.push('/plans')
+}
+
+const updateVisualViewport = () => {
+  if (typeof window === 'undefined') return
+  isMobileViewport.value = window.innerWidth <= 768
+  const vv = window.visualViewport
+  if (vv && vv.height > 0) {
+    visualViewportHeight.value = Math.round(vv.height)
+    visualViewportOffsetTop.value = Math.max(0, Math.round(vv.offsetTop))
+  } else if (window.innerHeight > 0) {
+    visualViewportHeight.value = Math.round(window.innerHeight)
+    visualViewportOffsetTop.value = 0
+  }
+}
+
+const overlayViewportStyle = computed(() => {
+  if (!visualViewportHeight.value) return undefined
+  return {
+    '--sub-modal-vvh': `${visualViewportHeight.value}px`,
+    '--sub-modal-vvt': `${visualViewportOffsetTop.value}px`
+  } as Record<string, string>
+})
+
+const bindViewportListeners = () => {
+  if (typeof window === 'undefined') return
+  updateVisualViewport()
+  window.addEventListener('resize', updateVisualViewport)
+  window.visualViewport?.addEventListener('resize', updateVisualViewport)
+  window.visualViewport?.addEventListener('scroll', updateVisualViewport)
+}
+
+const unbindViewportListeners = () => {
+  if (typeof window === 'undefined') return
+  window.removeEventListener('resize', updateVisualViewport)
+  window.visualViewport?.removeEventListener('resize', updateVisualViewport)
+  window.visualViewport?.removeEventListener('scroll', updateVisualViewport)
+}
+
+// 锁定底层页面滚动，避免手机端滑动弹窗内容时穿透带动页面滚动
+let lockedByDetailModal = false
+let prevBodyOverflow = ''
+let prevHtmlOverflow = ''
+
+const lockPageScroll = () => {
+  if (lockedByDetailModal || typeof document === 'undefined') return
+  lockedByDetailModal = true
+  prevBodyOverflow = document.body.style.overflow
+  prevHtmlOverflow = document.documentElement.style.overflow
+  document.documentElement.style.overflow = 'hidden'
+  document.body.style.overflow = 'hidden'
+}
+
+const unlockPageScroll = () => {
+  if (!lockedByDetailModal || typeof document === 'undefined') return
+  lockedByDetailModal = false
+  document.documentElement.style.overflow = prevHtmlOverflow
+  document.body.style.overflow = prevBodyOverflow
+}
+
+watch(
+  () => props.show,
+  (val) => {
+    if (val) {
+      lockPageScroll()
+      bindViewportListeners()
+    } else {
+      unlockPageScroll()
+      unbindViewportListeners()
+    }
+  },
+  { immediate: true }
+)
 
 watch(
   () => [props.show, props.subscription?.id],
@@ -431,6 +553,8 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  unlockPageScroll()
+  unbindViewportListeners()
   window.removeEventListener('keydown', handleKeydown)
 })
 </script>
@@ -446,13 +570,16 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
+  box-sizing: border-box;
+  overscroll-behavior: contain;
 }
 
 .sub-detail-dialog {
   width: 100%;
   max-width: 520px;
   max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
   display: flex;
   flex-direction: column;
   border-radius: 18px;
@@ -461,9 +588,15 @@ onUnmounted(() => {
   box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
   border: 1px solid rgba(148, 163, 184, 0.24);
   overflow: hidden;
+  box-sizing: border-box;
+}
+
+.sub-detail-sheet-handle {
+  display: none;
 }
 
 .sub-detail-head {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -582,28 +715,44 @@ onUnmounted(() => {
 }
 
 .sub-detail-close {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
-  background: transparent;
-  color: #94a3b8;
-  font-size: 16px;
+  background: rgba(148, 163, 184, 0.12);
+  color: #64748b;
+  font-size: 14px;
   cursor: pointer;
-  padding: 4px;
+  padding: 0;
   line-height: 1;
-  border-radius: 6px;
+  border-radius: 50%;
   transition: color 0.15s ease, background 0.15s ease;
 }
 
 .sub-detail-close:hover:not(:disabled) {
   color: #334155;
-  background: rgba(148, 163, 184, 0.14);
+  background: rgba(148, 163, 184, 0.22);
 }
 
 .sub-detail-body {
+  flex: 1;
+  min-height: 0;
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* 严禁 Flex 列滚动容器压缩子卡片（尤其是带 overflow:hidden 的套餐说明折叠框） */
+.sub-detail-body > * {
+  flex-shrink: 0;
 }
 
 .sub-detail-delivery-strip {
@@ -710,6 +859,7 @@ onUnmounted(() => {
 }
 
 .sub-detail-progress-track {
+  flex-shrink: 0;
   height: 8px;
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.22);
@@ -805,6 +955,10 @@ onUnmounted(() => {
   overflow: hidden;
 }
 
+.sub-detail-mobile-plans-link {
+  display: none;
+}
+
 .sub-detail-intro-toggle {
   width: 100%;
   display: flex;
@@ -832,14 +986,17 @@ onUnmounted(() => {
 }
 
 .sub-detail-intro-body {
-  padding: 0 12px 12px;
+  padding: 12px;
   border-top: 1px dashed rgba(148, 163, 184, 0.28);
-  max-height: 200px;
-  overflow-y: auto;
   font-size: 12.5px;
+  color: #334155;
+  --pcr-heading: #0f172a;
+  --pcr-strong: #0f766e;
+  --pcr-accent: #0d9488;
 }
 
 .sub-detail-footer {
+  flex-shrink: 0;
   padding: 13px 20px 16px;
   border-top: 1px solid rgba(148, 163, 184, 0.18);
   display: flex;
@@ -850,12 +1007,20 @@ onUnmounted(() => {
   background: #fafafa;
 }
 
-.sub-detail-footer-right {
+.sub-detail-secondary-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-left: auto;
+  flex: 1;
+}
+
+.sub-detail-secondary-actions > .sub-detail-btn.is-danger {
+  margin-right: auto;
+}
+
+.sub-detail-primary-cta {
+  order: 2;
 }
 
 .sub-detail-btn {
@@ -940,25 +1105,213 @@ onUnmounted(() => {
   opacity: 0;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 768px) {
+  .sub-detail-overlay {
+    top: var(--sub-modal-vvt, 0px);
+    bottom: auto;
+    height: var(--sub-modal-vvh, 100%);
+    align-items: flex-end;
+    justify-content: center;
+    /* 针对 iOS Chrome / Safari 可视视口：严格基于真实可视高度定位，顶部留出遮罩空白方便关闭 */
+    padding: max(36px, env(safe-area-inset-top, 0px)) 0 0;
+  }
+
+  .sub-detail-dialog {
+    max-width: 100%;
+    max-height: min(88%, calc(100% - 12px));
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.24);
+  }
+
+  .sub-detail-sheet-handle {
+    display: block;
+    flex-shrink: 0;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.38);
+    margin: 9px auto 2px;
+  }
+
+  .sub-detail-head {
+    padding: 12px 16px 12px;
+    gap: 10px;
+  }
+
+  .sub-detail-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .sub-detail-title {
+    font-size: 15.5px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .sub-detail-close {
+    width: 32px;
+    height: 32px;
+  }
+
+  .sub-detail-body {
+    padding: 13px 16px 14px;
+    gap: 11px;
+  }
+
+  .sub-detail-delivery-strip {
+    padding: 8px 11px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .sub-detail-traffic-box {
+    padding: 11px 12px;
+    gap: 8px;
+  }
+
+  .sub-detail-traffic-top {
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .sub-detail-traffic-reading .used-val {
+    font-size: 15.5px;
+  }
+
+  .sub-detail-traffic-reading .sep,
+  .sub-detail-traffic-reading .total-val {
+    font-size: 12px;
+  }
+
+  .sub-detail-traffic-right {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .sub-detail-traffic-split {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: 11.5px;
+  }
+
+  /* 保持规整的 2×2 双列紧凑参数网格，避免单列拉长导致主体内容挤出屏幕 */
   .sub-detail-meta-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sub-detail-meta-cell {
+    padding: 9px 10px;
+    min-width: 0;
+  }
+
+  .meta-label {
+    font-size: 11px;
+  }
+
+  .meta-value {
+    font-size: 12.5px;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  .meta-sub {
+    font-size: 10.5px;
+  }
+
+  .sub-detail-intro-wrap {
+    display: none !important;
+  }
+
+  .sub-detail-mobile-plans-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    gap: 5px;
+    padding: 4px 10px;
+    margin-top: -2px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #0d9488;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sub-detail-mobile-plans-link:active:not(:disabled) {
+    opacity: 0.72;
+    transform: translateX(2px);
+  }
+
+  .sub-detail-mobile-plans-link:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .sub-detail-mobile-plans-arrow {
+    font-size: 13px;
+    line-height: 1;
   }
 
   .sub-detail-footer {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
+    gap: 8px;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
   }
 
-  .sub-detail-footer-right {
-    margin-left: 0;
-    justify-content: stretch;
+  .sub-detail-primary-cta {
+    order: 0;
+    width: 100%;
+    min-height: 42px;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .sub-detail-footer-right .sub-detail-btn,
-  .sub-detail-footer > .sub-detail-btn {
-    flex: 1;
+  .sub-detail-secondary-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .sub-detail-secondary-actions > .sub-detail-btn.is-danger {
+    margin-right: 0;
+  }
+
+  .sub-detail-secondary-actions .sub-detail-btn {
+    width: 100%;
+    min-height: 39px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     text-align: center;
+  }
+
+  .sub-detail-fade-enter-from .sub-detail-dialog,
+  .sub-detail-fade-leave-to .sub-detail-dialog {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 350px) {
+  .sub-detail-meta-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -967,6 +1320,15 @@ onUnmounted(() => {
   background: #0f172a;
   color: #f1f5f9;
   border-color: rgba(148, 163, 184, 0.22);
+}
+
+:global(html.dark) .sub-detail-sheet-handle {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+:global(html.dark) .sub-detail-close {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
 }
 
 :global(html.dark) .sub-detail-title,
@@ -1038,7 +1400,16 @@ onUnmounted(() => {
   color: #e2e8f0;
 }
 
-:global(html.dark) .meta-sub {
+:global(html.dark) .sub-detail-intro-body {
+  border-top-color: rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+  --pcr-heading: #f8fafc;
+  --pcr-strong: #5eead4;
+  --pcr-accent: #2dd4bf;
+}
+
+:global(html.dark) .meta-sub,
+:global(html.dark) .sub-detail-mobile-plans-link {
   color: #5eead4;
 }
 

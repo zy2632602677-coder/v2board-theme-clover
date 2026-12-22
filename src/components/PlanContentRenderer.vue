@@ -4,7 +4,8 @@
     class="plan-content-renderer"
     :class="{
       'is-framed': framed && !isStyledHtmlCard,
-      'is-styled-card': isStyledHtmlCard
+      'is-styled-card': isStyledHtmlCard,
+      'is-compact': compact
     }"
   >
     <!-- JSON 格式特性列表渲染 -->
@@ -75,10 +76,12 @@ export interface PlanTemplateMeta {
 const props = withDefaults(defineProps<{
   content?: string | null
   framed?: boolean
+  compact?: boolean
   plan?: PlanTemplateMeta | null
 }>(), {
   content: '',
   framed: false,
+  compact: false,
   plan: null
 })
 
@@ -319,7 +322,8 @@ const shadowContentStyles = `
     display: flex;
     flex-direction: column;
     width: 100%;
-    height: 100%;
+    height: auto;
+    min-height: 0;
     max-width: 100%;
     color: inherit;
     font-family: inherit;
@@ -510,6 +514,26 @@ const shadowContentStyles = `
     text-align: right;
     font-weight: 500;
   }
+
+  @media (max-width: 480px) {
+    :host {
+      font-size: 12.5px;
+    }
+
+    .plan-content-root.is-styled-card {
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    .plan-content-root table {
+      font-size: 12px;
+    }
+
+    .plan-content-root thead th,
+    .plan-content-root tbody td {
+      padding: 6.5px 8px;
+    }
+  }
 `
 
 const renderShadowContent = () => {
@@ -522,8 +546,9 @@ const renderShadowContent = () => {
     const rootClass = isStyledHtmlCard.value ? 'plan-content-root is-styled-card' : 'plan-content-root'
     shadowRoot.innerHTML = `<style>${shadowContentStyles}</style><div class="${rootClass}">${safeHtml}</div>`
 
-    // 自带样式的 HTML 单卡片在等高布局下自然纵向舒展，避免上扁下空
-    if (isStyledHtmlCard.value) {
+    // 自带样式的 HTML 单卡片在桌面端等高布局下自然纵向舒展，移动端与紧凑弹窗内保持自然内容高度
+    const isNarrowOrCompact = props.compact || (typeof window !== 'undefined' && window.innerWidth <= 768)
+    if (isStyledHtmlCard.value && !isNarrowOrCompact) {
       const rootEl = shadowRoot.querySelector('.plan-content-root') as HTMLElement | null
       let current: HTMLElement | null = rootEl
       // 最多向下适配两层单一块级卡片壳（如外框 + 半透明内框），不干扰 grid/table 布局
@@ -572,6 +597,16 @@ watch([decodedContent, useShadowDOM, isStyledHtmlCard], renderShadowContent)
 
 .plan-content-renderer.is-styled-card {
   min-height: 210px;
+}
+
+.plan-content-renderer.is-styled-card.is-compact {
+  min-height: 0;
+}
+
+@media (max-width: 768px) {
+  .plan-content-renderer.is-styled-card {
+    min-height: 0;
+  }
 }
 
 .shadow-content-host {

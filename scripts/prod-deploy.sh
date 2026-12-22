@@ -959,7 +959,7 @@ sed -i "s|^RETENTION_DAYS=.*|RETENTION_DAYS=$2|" .env
 sed -i "s|^DISK_HIGH_WATER=.*|DISK_HIGH_WATER=$3|" .env
 sed -i "s|^DISK_LOW_WATER=.*|DISK_LOW_WATER=$4|" .env
 sed -i "s|^AI_ENABLED=.*|AI_ENABLED=$5|" .env
-docker compose up -d --force-recreate helper
+docker compose up -d --force-recreate --no-deps helper
 sleep 2
 curl -fsS http://127.0.0.1:18080/health
 echo ""
@@ -1034,7 +1034,7 @@ echo "--- HELPER HEALTH ---"
 curl -s http://127.0.0.1:18080/health || true
 echo ""
 echo "--- ENV POLICY ---"
-grep -E "^(FRONTEND_URL|TIMEOUT_SECONDS|RETENTION_DAYS|DISK_HIGH_WATER|DISK_LOW_WATER|AI_ENABLED|ENABLE_ACCOUNT_SIGNUP)=" .env
+grep -E "^(FRONTEND_URL|TIMEOUT_SECONDS|RETENTION_DAYS|DISK_HIGH_WATER|DISK_LOW_WATER|AI_ENABLED|ENABLE_ACCOUNT_SIGNUP|SMTP_HOST|SMTP_PORT|SMTP_FROM_ADDRESS|MAIL_PORTAL_URL)=" .env
 echo "--- DISK & RAM ---"
 df -h /
 free -h

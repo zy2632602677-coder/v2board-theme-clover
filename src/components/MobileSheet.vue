@@ -4,6 +4,7 @@
       <div
         v-if="show"
         class="mobile-sheet-overlay"
+        :style="overlayViewportStyle"
         @click="handleOverlayClick"
         @touchmove="handleOverlayTouchMove"
       >
@@ -53,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 
 interface Props {
   show: boolean
@@ -128,14 +129,54 @@ const handleKeydown = (event: KeyboardEvent) => {
   }
 }
 
+const visualViewportHeight = ref<number | null>(null)
+const visualViewportOffsetTop = ref(0)
+
+const updateVisualViewport = () => {
+  if (typeof window === 'undefined') return
+  const vv = window.visualViewport
+  if (vv && vv.height > 0) {
+    visualViewportHeight.value = Math.round(vv.height)
+    visualViewportOffsetTop.value = Math.max(0, Math.round(vv.offsetTop))
+  } else if (window.innerHeight > 0) {
+    visualViewportHeight.value = Math.round(window.innerHeight)
+    visualViewportOffsetTop.value = 0
+  }
+}
+
+const overlayViewportStyle = computed(() => {
+  if (!visualViewportHeight.value) return undefined
+  return {
+    '--sheet-vvh': `${visualViewportHeight.value}px`,
+    '--sheet-vvt': `${visualViewportOffsetTop.value}px`
+  } as Record<string, string>
+})
+
+const bindViewportListeners = () => {
+  if (typeof window === 'undefined') return
+  updateVisualViewport()
+  window.addEventListener('resize', updateVisualViewport)
+  window.visualViewport?.addEventListener('resize', updateVisualViewport)
+  window.visualViewport?.addEventListener('scroll', updateVisualViewport)
+}
+
+const unbindViewportListeners = () => {
+  if (typeof window === 'undefined') return
+  window.removeEventListener('resize', updateVisualViewport)
+  window.visualViewport?.removeEventListener('resize', updateVisualViewport)
+  window.visualViewport?.removeEventListener('scroll', updateVisualViewport)
+}
+
 watch(
   () => props.show,
   (newShow) => {
     if (newShow) {
       lockBodyScroll()
+      bindViewportListeners()
       window.addEventListener('keydown', handleKeydown)
     } else {
       unlockBodyScroll()
+      unbindViewportListeners()
       window.removeEventListener('keydown', handleKeydown)
     }
   },
@@ -144,6 +185,7 @@ watch(
 
 onUnmounted(() => {
   unlockBodyScroll()
+  unbindViewportListeners()
   window.removeEventListener('keydown', handleKeydown)
 })
 </script>
@@ -153,9 +195,10 @@ onUnmounted(() => {
 .mobile-sheet-overlay {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+  top: var(--sheet-vvt, 0px);
+  bottom: auto;
+  width: 100%;
+  height: var(--sheet-vvh, 100%);
   background: rgba(15, 23, 42, 0.48);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -163,7 +206,7 @@ onUnmounted(() => {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: max(16px, env(safe-area-inset-top, 16px)) 0 0;
+  padding: max(28px, env(safe-area-inset-top, 16px)) 0 0;
   box-sizing: border-box;
 }
 
@@ -171,8 +214,7 @@ onUnmounted(() => {
 .mobile-sheet {
   width: 100%;
   max-width: 520px;
-  max-height: 85vh;
-  max-height: 85dvh;
+  max-height: min(88%, calc(100% - 12px));
   background: #ffffff;
   border-radius: 22px 22px 0 0;
   border: 1px solid rgba(15, 23, 42, 0.08);
@@ -190,13 +232,11 @@ onUnmounted(() => {
 }
 
 .mobile-sheet.sheet-half {
-  max-height: 55vh;
-  max-height: 55dvh;
+  max-height: 55%;
 }
 
 .mobile-sheet.sheet-full {
-  max-height: 92vh;
-  max-height: 92dvh;
+  max-height: 92%;
 }
 
 /* 进出场过渡：底部滑入/滑出 */

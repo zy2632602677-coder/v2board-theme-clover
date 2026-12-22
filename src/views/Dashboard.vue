@@ -197,11 +197,24 @@
                 :class="{ 'is-primary': sub.is_primary }"
                 @click="openDetailSubModal(sub, `订阅 ${idx + 1}`)"
               >
-                <span>订阅{{ idx + 1 }} · {{ sub.plan?.name || sub.plan_name || ('套餐#' + sub.plan_id) }}</span>
-                <em v-if="sub.is_primary" class="multi-sub-default-tag">生效中</em>
-                <svg class="mobile-multi-sub-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
+                <div class="mobile-multi-sub-pill__main">
+                  <div class="mobile-multi-sub-pill__top">
+                    <span class="mobile-multi-sub-slot">订阅{{ idx + 1 }}</span>
+                    <span class="mobile-multi-sub-name">{{ sub.plan?.name || sub.plan_name || ('套餐#' + sub.plan_id) }}</span>
+                  </div>
+                  <div class="mobile-multi-sub-pill__meta">
+                    <span>剩余 {{ formatTrafficShort(Math.max(0, (sub.transfer_enable || 0) - ((sub.u || 0) + (sub.d || 0)))) }}</span>
+                    <span>·</span>
+                    <span>{{ sub.billing_type === 'onetime' ? '长期有效' : formatExpireDays(sub.expired_at) }}</span>
+                  </div>
+                </div>
+                <div class="mobile-multi-sub-pill__right">
+                  <em v-if="sub.is_primary" class="multi-sub-default-tag">生效中</em>
+                  <em v-else class="mobile-sub-standby-tag">备用</em>
+                  <svg class="mobile-multi-sub-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </div>
               </button>
             </div>
             <div v-if="historicalDashboardSubs.length > 0" class="mobile-multi-sub-history-wrap">
@@ -220,11 +233,17 @@
                   class="mobile-multi-sub-pill is-history-pill"
                   @click="openDetailSubModal(sub, '历史订阅')"
                 >
-                  <span>{{ sub.plan?.name || sub.plan_name || ('套餐#' + sub.plan_id) }}</span>
-                  <em class="mobile-history-status-tag">{{ sub.status === 'exhausted' ? '已耗尽' : '已过期' }}</em>
-                  <svg class="mobile-multi-sub-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
+                  <div class="mobile-multi-sub-pill__main">
+                    <div class="mobile-multi-sub-pill__top">
+                      <span class="mobile-multi-sub-name">{{ sub.plan?.name || sub.plan_name || ('套餐#' + sub.plan_id) }}</span>
+                    </div>
+                  </div>
+                  <div class="mobile-multi-sub-pill__right">
+                    <em class="mobile-history-status-tag">{{ sub.status === 'exhausted' ? '已耗尽' : '已过期' }}</em>
+                    <svg class="mobile-multi-sub-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </div>
                 </button>
               </div>
             </div>
@@ -7906,12 +7925,16 @@ html.dark .permanent-entry-desc kbd {
     order: 1;
   }
 
-  .dashboard-official-client-card {
+  .mobile-multi-sub-bar {
     order: 2;
   }
 
-  .mobile-quick-sub-card {
+  .dashboard-official-client-card {
     order: 3;
+  }
+
+  .mobile-quick-sub-card {
+    order: 4;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -7924,11 +7947,11 @@ html.dark .permanent-entry-desc kbd {
 
   /* iOS 访客优先将「订阅链接」卡片置顶于官方客户端卡片之前 */
   .main-layout.is-ios-visitor .mobile-quick-sub-card {
-    order: 2;
+    order: 3;
   }
 
   .main-layout.is-ios-visitor .dashboard-official-client-card {
-    order: 3;
+    order: 4;
   }
 
   .mobile-quick-sub-ios-tag {
@@ -8070,11 +8093,11 @@ html.dark .permanent-entry-desc kbd {
   }
 
   .dashboard-trend-card {
-    order: 4;
+    order: 5;
   }
 
   .network-hub-card {
-    order: 5;
+    order: 6;
   }
 
   /* 移动端公告已整合至顶栏工具胶囊铃铛入口，首页隐藏重复公告卡片（自动弹窗机制仍保留） */
@@ -10319,40 +10342,49 @@ html.dark .subscription-item-compact:hover {
 @media (max-width: 768px) {
   .mobile-multi-sub-bar {
     display: block;
-    margin: 0 0 12px;
-    padding: 10px 12px;
-    border-radius: 14px;
-    background: rgba(13, 148, 136, 0.06);
-    border: 1px solid rgba(13, 148, 136, 0.18);
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px 13px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid rgba(13, 148, 136, 0.2);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
   }
   .mobile-multi-sub-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 8px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    margin-bottom: 8px;
+    color: #0f172a;
+    margin-bottom: 9px;
   }
   .mobile-multi-sub-title-group {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
   }
   .mobile-multi-sub-head-actions {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
   }
   .mobile-multi-sub-mini-btn {
-    padding: 3px 8px;
-    border-radius: 7px;
-    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    font-size: 11.5px;
     font-weight: 600;
     border: 1px solid rgba(148, 163, 184, 0.3);
-    background: #ffffff;
+    background: #f8fafc;
     color: #334155;
     cursor: pointer;
+    white-space: nowrap;
   }
   .mobile-multi-sub-mini-btn.is-accent {
     background: rgba(13, 148, 136, 0.12);
@@ -10361,40 +10393,111 @@ html.dark .subscription-item-compact:hover {
   }
   .mobile-multi-sub-pills {
     display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 2px;
+    flex-direction: column;
+    gap: 7px;
+    width: 100%;
   }
   .mobile-multi-sub-pills.is-history {
-    margin-top: 6px;
+    margin-top: 7px;
   }
   .mobile-multi-sub-pill {
-    flex: 0 0 auto;
-    display: inline-flex;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
     align-items: center;
-    gap: 5px;
-    padding: 6px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.3);
-    background: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: #f8fafc;
+    text-align: left;
     color: #334155;
     cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.16s ease;
+  }
+  .mobile-multi-sub-pill:active {
+    transform: scale(0.985);
   }
   .mobile-multi-sub-pill.is-primary {
-    border-color: #0d9488;
-    background: rgba(13, 148, 136, 0.12);
+    border-color: rgba(13, 148, 136, 0.55);
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.1) 0%, rgba(16, 185, 129, 0.04) 100%);
     color: #0f766e;
   }
   .mobile-multi-sub-pill.is-history-pill {
+    padding: 7px 11px;
     border-style: dashed;
     color: #64748b;
+  }
+  .mobile-multi-sub-pill__main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .mobile-multi-sub-pill__top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .mobile-multi-sub-slot {
+    flex-shrink: 0;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.07);
+    color: #475569;
+  }
+  .mobile-multi-sub-pill.is-primary .mobile-multi-sub-slot {
+    background: rgba(13, 148, 136, 0.16);
+    color: #0f766e;
+  }
+  .mobile-multi-sub-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mobile-multi-sub-pill.is-history-pill .mobile-multi-sub-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #64748b;
+  }
+  .mobile-multi-sub-pill__meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-multi-sub-pill__right {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mobile-sub-standby-tag {
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.12);
+    color: #2563eb;
   }
   .mobile-history-status-tag {
     font-style: normal;
     font-size: 10px;
-    padding: 1px 5px;
+    padding: 1px 6px;
     border-radius: 999px;
     background: rgba(239, 68, 68, 0.12);
     color: #dc2626;
@@ -10404,20 +10507,42 @@ html.dark .subscription-item-compact:hover {
     flex-shrink: 0;
   }
   .mobile-multi-sub-history-wrap {
-    margin-top: 8px;
-    padding-top: 6px;
+    margin-top: 9px;
+    padding-top: 7px;
     border-top: 1px dashed rgba(148, 163, 184, 0.25);
   }
 }
 
-html.dark .multi-sub-bar {
-  background: rgba(15, 23, 35, 0.72);
+html.dark .multi-sub-bar,
+html.dark .mobile-multi-sub-bar {
+  background: rgba(19, 28, 38, 0.92);
   border-color: rgba(45, 212, 191, 0.22);
 }
 
 html.dark .multi-sub-bar-title,
-html.dark .multi-sub-tab-name {
+html.dark .multi-sub-tab-name,
+html.dark .mobile-multi-sub-head,
+html.dark .mobile-multi-sub-name {
   color: #f1f5f9;
+}
+
+html.dark .mobile-multi-sub-pill__meta {
+  color: #94a3b8;
+}
+
+html.dark .mobile-multi-sub-slot {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+html.dark .mobile-multi-sub-pill.is-primary .mobile-multi-sub-slot {
+  background: rgba(45, 212, 191, 0.2);
+  color: #5eead4;
+}
+
+html.dark .mobile-sub-standby-tag {
+  background: rgba(96, 165, 250, 0.18);
+  color: #93c5fd;
 }
 
 html.dark .multi-sub-tab,

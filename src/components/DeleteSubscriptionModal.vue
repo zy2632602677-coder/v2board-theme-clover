@@ -4,9 +4,11 @@
       <div
         v-if="show && subscription"
         class="del-sub-overlay"
+        :style="overlayViewportStyle"
         @click.self="handleClose"
       >
         <div class="del-sub-dialog" role="dialog" aria-modal="true" aria-labelledby="del-sub-title">
+          <div class="del-sub-sheet-handle" aria-hidden="true"></div>
           <div class="del-sub-head" :class="{ 'is-danger': subscription.is_active }">
             <div class="del-sub-icon" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -104,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import type { UserSubscriptionItem } from '@/api/client'
 
 const props = defineProps<{
@@ -119,6 +121,82 @@ const emit = defineEmits<{
 }>()
 
 const confirmText = ref('')
+const visualViewportHeight = ref<number | null>(null)
+const visualViewportOffsetTop = ref(0)
+
+const updateVisualViewport = () => {
+  if (typeof window === 'undefined') return
+  const vv = window.visualViewport
+  if (vv && vv.height > 0) {
+    visualViewportHeight.value = Math.round(vv.height)
+    visualViewportOffsetTop.value = Math.max(0, Math.round(vv.offsetTop))
+  } else if (window.innerHeight > 0) {
+    visualViewportHeight.value = Math.round(window.innerHeight)
+    visualViewportOffsetTop.value = 0
+  }
+}
+
+const overlayViewportStyle = computed(() => {
+  if (!visualViewportHeight.value) return undefined
+  return {
+    '--del-modal-vvh': `${visualViewportHeight.value}px`,
+    '--del-modal-vvt': `${visualViewportOffsetTop.value}px`
+  } as Record<string, string>
+})
+
+const bindViewportListeners = () => {
+  if (typeof window === 'undefined') return
+  updateVisualViewport()
+  window.addEventListener('resize', updateVisualViewport)
+  window.visualViewport?.addEventListener('resize', updateVisualViewport)
+  window.visualViewport?.addEventListener('scroll', updateVisualViewport)
+}
+
+const unbindViewportListeners = () => {
+  if (typeof window === 'undefined') return
+  window.removeEventListener('resize', updateVisualViewport)
+  window.visualViewport?.removeEventListener('resize', updateVisualViewport)
+  window.visualViewport?.removeEventListener('scroll', updateVisualViewport)
+}
+
+let lockedByDelModal = false
+let prevBodyOverflow = ''
+let prevHtmlOverflow = ''
+
+const lockPageScroll = () => {
+  if (lockedByDelModal || typeof document === 'undefined') return
+  lockedByDelModal = true
+  prevBodyOverflow = document.body.style.overflow
+  prevHtmlOverflow = document.documentElement.style.overflow
+  document.documentElement.style.overflow = 'hidden'
+  document.body.style.overflow = 'hidden'
+}
+
+const unlockPageScroll = () => {
+  if (!lockedByDelModal || typeof document === 'undefined') return
+  lockedByDelModal = false
+  document.documentElement.style.overflow = prevHtmlOverflow
+  document.body.style.overflow = prevBodyOverflow
+}
+
+watch(
+  () => props.show,
+  (val) => {
+    if (val) {
+      lockPageScroll()
+      bindViewportListeners()
+    } else {
+      unlockPageScroll()
+      unbindViewportListeners()
+    }
+  },
+  { immediate: true }
+)
+
+onUnmounted(() => {
+  unlockPageScroll()
+  unbindViewportListeners()
+})
 
 watch(
   () => [props.show, props.subscription?.id],
@@ -183,24 +261,37 @@ const handleConfirm = () => {
   z-index: 2600;
   background: rgba(15, 23, 42, 0.62);
   backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(16px, env(safe-area-inset-bottom, 16px));
+  box-sizing: border-box;
+  overscroll-behavior: contain;
 }
 
 .del-sub-dialog {
   width: 100%;
   max-width: 460px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
+  display: flex;
+  flex-direction: column;
   border-radius: 16px;
   background: #ffffff;
   color: #0f172a;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
   border: 1px solid rgba(239, 68, 68, 0.28);
   overflow: hidden;
+  box-sizing: border-box;
+}
+
+.del-sub-sheet-handle {
+  display: none;
 }
 
 .del-sub-head {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -247,24 +338,38 @@ const handleConfirm = () => {
 }
 
 .del-sub-close {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
-  background: transparent;
-  color: #94a3b8;
-  font-size: 16px;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.12);
+  color: #64748b;
+  font-size: 14px;
   cursor: pointer;
-  padding: 4px;
+  padding: 0;
   line-height: 1;
 }
 
 .del-sub-close:hover:not(:disabled) {
   color: #334155;
+  background: rgba(148, 163, 184, 0.22);
 }
 
 .del-sub-body {
+  flex: 1;
+  min-height: 0;
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .del-sub-warning-box {
@@ -302,12 +407,18 @@ const handleConfirm = () => {
 .del-sub-summary-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
 
 .del-sub-summary-row span {
+  flex-shrink: 0;
   color: #64748b;
+}
+
+.del-sub-summary-row strong {
+  text-align: right;
+  word-break: break-word;
 }
 
 .del-sub-summary-row strong.is-loss {
@@ -366,7 +477,9 @@ const handleConfirm = () => {
 }
 
 .del-sub-footer {
+  flex-shrink: 0;
   padding: 12px 20px 18px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -416,10 +529,100 @@ const handleConfirm = () => {
   opacity: 0;
 }
 
+@media (max-width: 768px) {
+  .del-sub-overlay {
+    top: var(--del-modal-vvt, 0px);
+    bottom: auto;
+    height: var(--del-modal-vvh, 100%);
+    align-items: flex-end;
+    padding: max(28px, env(safe-area-inset-top, 0px)) 0 0;
+  }
+
+  .del-sub-dialog {
+    max-width: 100%;
+    max-height: min(90%, calc(100% - 8px));
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+  }
+
+  .del-sub-sheet-handle {
+    display: block;
+    flex-shrink: 0;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.38);
+    margin: 9px auto 2px;
+  }
+
+  .del-sub-head {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .del-sub-title {
+    font-size: 15px;
+  }
+
+  .del-sub-close {
+    width: 32px;
+    height: 32px;
+  }
+
+  .del-sub-body {
+    padding: 13px 16px;
+    gap: 12px;
+  }
+
+  .del-sub-warning-box {
+    padding: 10px 12px;
+  }
+
+  .del-sub-warning-title {
+    font-size: 13px;
+  }
+
+  .del-sub-warning-list {
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .del-sub-summary {
+    padding: 10px 12px;
+    font-size: 12.5px;
+  }
+
+  .del-sub-footer {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 10px;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .del-sub-btn {
+    width: 100%;
+    min-height: 42px;
+    text-align: center;
+  }
+}
+
 :global(html.dark) .del-sub-dialog {
   background: #0f172a;
   color: #f1f5f9;
   border-color: rgba(248, 113, 113, 0.35);
+}
+
+:global(html.dark) .del-sub-sheet-handle {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+:global(html.dark) .del-sub-close {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+:global(html.dark) .del-sub-footer {
+  border-top-color: rgba(148, 163, 184, 0.18);
 }
 
 :global(html.dark) .del-sub-title {

@@ -827,6 +827,22 @@ const openSubscribeUrl = (client: string) => {
   color: #5eead4;
 }
 
+@media (max-width: 768px) {
+  .content {
+    padding: 12px !important;
+  }
+
+  .multi-sub-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .history-item {
+    width: 100%;
+    box-sizing: border-box;
+    justify-content: space-between;
+  }
+}
+
 .page-title {
   margin: 0;
   font-size: 20px;
