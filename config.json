@@ -182,7 +182,7 @@
     // 是否启用邀请功能
     "INVITE_ENABLED": true,
 
-    // 是否启用工单功能（七号星球使用 Crisp 在线客服，禁用工单）
+    // 是否启用工单功能（七号星球使用自建在线客服，禁用工单）
     "TICKET_ENABLED": false,
 
     // 是否启用礼品卡功能
@@ -198,9 +198,9 @@
     "SERVERS_SHOW_ADDRESS_COLUMN": false
   },
 
-  // Crisp 在线客服配置（填入 Website ID 后自动加载）
+  // Crisp 在线客服配置（已停用，全面切换为自建 Chatwoot）
   "CRISP": {
-    "WEBSITE_ID": "4e21d34d-047d-4392-8dbe-f703aecfc728"
+    "WEBSITE_ID": ""
   },
 
   // 永久防失联导航入口配置（展示于首页滚动横幅与用户仪表盘）

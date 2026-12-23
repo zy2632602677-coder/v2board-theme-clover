@@ -276,6 +276,14 @@ if m:
         new_raw = re.sub(r'"CHATWOOT"\s*:\s*\{[^}]*\}', cw_block, new_raw, count=1)
     elif '"CRISP": {' in new_raw:
         new_raw = new_raw.replace('"CRISP": {', cw_block + ',\n\n  "CRISP": {', 1)
+    mt = re.search(r'"WEBSITE_TOKEN"\s*:\s*"([^"]*)"', cw_block)
+    if mt and mt.group(1).strip():
+        new_raw = re.sub(
+            r'("CRISP"\s*:\s*\{[^}]*"WEBSITE_ID"\s*:\s*)"[^"]*"',
+            r'\1""',
+            new_raw,
+            count=1,
+        )
 
 with open(new_path, "w", encoding="utf-8") as f:
     f.write(new_raw)

@@ -832,7 +832,7 @@ import QRCode from 'qrcode'
 import { isXboardBackend, getPlansDisplayConfig, getFeatureFlags, getContactConfig } from '@/utils/configLoader'
 import { aggregateServerStats, getRegionDisplayName } from '@/utils/serverRegion'
 import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
-import { isCrispEnabled } from '@/utils/crisp'
+import { isSupportEnabled } from '@/utils/support'
 import { isMobileOrTabletBrowser } from '@/utils/deviceDetection'
 import {
   preparePaymentWindow,
@@ -919,9 +919,9 @@ const planAssurances = computed(() => {
 
   const features = getFeatureFlags()
   const contact = getContactConfig()
-  const hasCrisp = isCrispEnabled()
+  const hasSupport = isSupportEnabled()
 
-  const supportAssurance = hasCrisp
+  const supportAssurance = hasSupport
     ? {
         'zh-CN': { title: '在线客服实时支持', desc: '右下角随时呼出专属客服协助配置' },
         'zh-TW': { title: '線上客服即時支援', desc: '右下角隨時呼出專屬客服協助配置' },

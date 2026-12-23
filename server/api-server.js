@@ -401,6 +401,15 @@ app.get('/api/config', (req, res) => {
       };
     }
 
+    // 启用自建 Chatwoot 时强制清空 CRISP，防止任何前端入口误加载第三方 Crisp
+    const cwBaseUrl = String(safeConfig.CHATWOOT?.BASE_URL || '').trim();
+    const cwWebsiteToken = String(safeConfig.CHATWOOT?.WEBSITE_TOKEN || '').trim();
+    if (cwBaseUrl && cwWebsiteToken) {
+      safeConfig.CRISP = { WEBSITE_ID: '' };
+    }
+
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+
     console.log('🔧 配置API调用 - LOGIN_POPUP配置:', {
       enabled: safeConfig.LOGIN_POPUP?.ENABLED,
       title: safeConfig.LOGIN_POPUP?.TITLE,

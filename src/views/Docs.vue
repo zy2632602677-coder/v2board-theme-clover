@@ -170,12 +170,12 @@
                 </button>
               </div>
 
-              <div v-if="crispAvailable" class="support-callout">
+              <div v-if="supportAvailable" class="support-callout">
                 <div class="callout-copy">
                   <strong>{{ docsCopy.needHelpTitle }}</strong>
                   <span>{{ docsCopy.needHelpDesc }}</span>
                 </div>
-                <AppButton variant="soft" size="sm" @click="openCrispChat">
+                <AppButton variant="soft" size="sm" @click="openSupportChat">
                   {{ docsCopy.contactSupport }}
                 </AppButton>
               </div>
@@ -206,7 +206,7 @@ import { NSpin } from 'naive-ui'
 import { apiClient, type DocumentInfo } from '@/api/client'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
-import { isCrispEnabled, openCrispChat } from '@/utils/crisp'
+import { isSupportEnabled, openSupportChat } from '@/utils/support'
 import { useMessage } from '@/composables/useToast'
 import { parseMarkdown } from '@/utils/markdown'
 
@@ -223,7 +223,7 @@ const articleLoading = ref(false)
 const mobileReading = ref(false)
 const readerScrollRef = ref<HTMLElement | null>(null)
 const articleBodyRef = ref<HTMLElement | null>(null)
-const crispAvailable = isCrispEnabled()
+const supportAvailable = isSupportEnabled()
 
 const docsCopy = computed(() => {
   const isEn = currentLocale.value === 'en-US'

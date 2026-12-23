@@ -1575,7 +1575,7 @@ import {
 } from '@/utils/configLoader'
 import { aggregateServerStats, getRegionDisplayName } from '@/utils/serverRegion'
 import { fetchGuestStats, type GuestStatsData } from '@/utils/guestStats'
-import { isCrispEnabled, openCrispChat } from '@/utils/crisp'
+import { isSupportEnabled, openSupportChat } from '@/utils/support'
 import { copyText } from '@/utils/clipboard'
 import { isMobileOrTabletBrowser } from '@/utils/deviceDetection'
 import {
@@ -1859,13 +1859,13 @@ const quickHubTiles = computed(() => {
       desc: copy.navTicketsDesc,
       onClick: () => router.push('/tickets')
     })
-  } else if (isCrispEnabled()) {
+  } else if (isSupportEnabled()) {
     tiles.push({
-      key: 'crisp',
+      key: 'support',
       icon: 'support',
       title: copy.navCrisp,
       desc: copy.navCrispDesc,
-      onClick: () => openCrispChat()
+      onClick: () => openSupportChat()
     })
   } else if (contact.telegramUrl) {
     tiles.push({
