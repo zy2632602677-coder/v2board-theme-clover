@@ -111,6 +111,7 @@
               <div class="selection-details">
                 <span class="selection-period">{{ selectedPeriodInfo.name }}</span>
                 <span class="selection-price">¥{{ formatPrice(selectedPeriodInfo.price) }}</span>
+                <span v-if="selectedPeriodInfo.activeSubline" class="selection-subline">{{ selectedPeriodInfo.activeSubline }}</span>
               </div>
             </div>
           </div>
@@ -120,15 +121,29 @@
               v-for="period in availablePeriods"
               :key="period.key"
               class="period-option"
-              :class="{ 'selected': selectedPeriod === period.key, 'disabled': !period.available, 'recommended': period.recommended }"
+              :class="{ 'selected': selectedPeriod === period.key, 'disabled': !period.available, 'recommended': Boolean(period.badgeText), 'is-hot': period.badgeTone === 'hot' }"
               @click="selectPeriod(period.key)"
             >
-              <div v-if="period.recommended" class="recommended-badge">{{ tString('app.purchase.recommended') }}</div>
+              <div v-if="period.badgeText" class="recommended-badge" :class="`is-${period.badgeTone}`">{{ period.badgeText }}</div>
               <div class="period-info">
                 <span class="period-name">{{ period.name }}</span>
                 <span class="period-price">¥{{ formatPrice(period.price) }}</span>
               </div>
+              <div v-if="period.monthlyEquivalentText" class="period-monthly-eq">{{ period.monthlyEquivalentText }}</div>
             </div>
+          </div>
+
+          <div v-if="promoAnchors.length > 0" class="purchase-promo-strip">
+            <button
+              v-for="anchor in promoAnchors"
+              :key="anchor.key"
+              type="button"
+              class="purchase-promo-btn"
+              :class="{ 'is-hot': anchor.tone === 'hot', 'is-active': selectedPeriod === anchor.key }"
+              @click="selectedPeriod = anchor.key"
+            >
+              {{ anchor.summaryText }}
+            </button>
           </div>
         </div>
 
@@ -481,9 +496,14 @@ import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
+import {
+  getConfiguredPlanPeriods,
+  getDefaultPlanPeriodKey,
+  getPlanPromoAnchors
+} from '@/utils/planPeriodPromo'
 import QRCode from 'qrcode'
 
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
 
 const router = useRouter()
 const route = useRoute()
@@ -530,83 +550,18 @@ const qrCodeImageUrl = ref('')
 
 // 计算属性
 const availablePeriods = computed(() => {
-  if (!selectedPlan.value) return []
-
-  const periods = []
-
-  if (selectedPlan.value.month_price !== null) {
-    periods.push({
-      key: 'month',
-      name: tString('app.period.month_price'),
-      price: selectedPlan.value.month_price,
-      discount: null,
-      available: true
-    })
-  }
-
-  if (selectedPlan.value.quarter_price !== null) {
-    periods.push({
-      key: 'quarter',
-      name: tString('app.period.quarter_price'),
-      price: selectedPlan.value.quarter_price,
-      discount: null,
-      available: true
-    })
-  }
-
-  if (selectedPlan.value.half_year_price !== null) {
-    periods.push({
-      key: 'half_year',
-      name: tString('app.period.half_year_price'),
-      price: selectedPlan.value.half_year_price,
-      discount: null,
-      available: true
-    })
-  }
-
-  if (selectedPlan.value.year_price !== null) {
-    periods.push({
-      key: 'year',
-      name: tString('app.period.year_price'),
-      price: selectedPlan.value.year_price,
-      discount: null,
-      recommended: true,
-      available: true
-    })
-  }
-
-  if (selectedPlan.value.two_year_price !== null) {
-    periods.push({
-      key: 'two_year',
-      name: tString('app.period.two_year_price'),
-      price: selectedPlan.value.two_year_price,
-      discount: null,
-      available: true
-    })
-  }
-
-  if (selectedPlan.value.three_year_price !== null) {
-    periods.push({
-      key: 'three_year',
-      name: tString('app.period.three_year_price'),
-      price: selectedPlan.value.three_year_price,
-      discount: null,
-      available: true
-    })
-  }
-
-  if (selectedPlan.value.onetime_price !== null) {
-    periods.push({
-      key: 'onetime',
-      name: tString('app.period.onetime_price'),
-      price: selectedPlan.value.onetime_price,
-      discount: null,
-      available: true
-    })
-  }
-
-  return periods
+  return getConfiguredPlanPeriods(selectedPlan.value, tString, currentLocale.value).map(item => ({
+    ...item,
+    name: item.label,
+    discount: null,
+    recommended: item.badgeTone !== 'none',
+    available: true
+  }))
 })
+
+const promoAnchors = computed(() =>
+  getPlanPromoAnchors(selectedPlan.value, tString, currentLocale.value)
+)
 
 // 获取当前选择的周期信息
 const selectedPeriodInfo = computed(() => {
@@ -653,20 +608,15 @@ const loadPlan = async (planId: string) => {
   selectDefaultPeriod()
 }
 
-// 选择默认订阅周期
+// 选择默认订阅周期（优先读取路由参数，其次月付）
 const selectDefaultPeriod = () => {
   if (!selectedPlan.value || selectedPeriod.value) return
-
-  // 优先级顺序：年付 > 季付 > 月付 > 半年付 > 两年付 > 三年付 > 一次性
-  const priorityOrder = ['year', 'quarter', 'month', 'half_year', 'two_year', 'three_year', 'onetime']
-
-  for (const period of priorityOrder) {
-    const priceField = `${period}_price` as keyof Plan
-    if (selectedPlan.value[priceField] !== null) {
-      selectedPeriod.value = period
-      break
-    }
+  const queryPeriod = String(route.query.period || '').trim().toLowerCase().replace(/_price$/, '')
+  if (queryPeriod && availablePeriods.value.some(p => p.key === queryPeriod)) {
+    selectedPeriod.value = queryPeriod
+    return
   }
+  selectedPeriod.value = getDefaultPlanPeriodKey(selectedPlan.value)
 }
 
 // 返回套餐列表
@@ -1590,8 +1540,18 @@ const purchasePlan = async (plan: Plan, period: string) => {
 
 .selection-details {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
+}
+
+.selection-subline {
+  font-size: 12px;
+  font-weight: 600;
+  color: #c2410c;
+  background: rgba(249, 115, 22, 0.1);
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
 .selection-period {
@@ -1646,12 +1606,68 @@ const purchasePlan = async (plan: Plan, period: string) => {
   position: absolute;
   top: -8px;
   right: 12px;
-  background: #ff9800;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   color: #fff;
   padding: 2px 8px;
   border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.recommended-badge.is-hot {
+  background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+}
+
+.period-monthly-eq {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  color: #0f766e;
+  margin-top: 2px;
+}
+
+.period-option.is-hot .period-monthly-eq {
+  color: #c2410c;
+}
+
+.purchase-promo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 247, 237, 0.92) 0%, rgba(240, 253, 250, 0.92) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.purchase-promo-btn {
+  flex: 1 1 200px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.85);
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.purchase-promo-btn.is-hot {
+  background: rgba(255, 237, 213, 0.72);
+  border-color: rgba(249, 115, 22, 0.22);
+  color: #c2410c;
+}
+
+.purchase-promo-btn.is-active {
+  border-color: #0d9488;
+  color: #0f766e;
+}
+
+.purchase-promo-btn.is-hot.is-active {
+  border-color: #ea580c;
+  color: #c2410c;
 }
 
 .period-info {

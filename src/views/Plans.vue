@@ -117,9 +117,18 @@
 
                 <!-- 价格展示区域 + 手机端折叠提示 -->
                 <div class="plan-pricing">
-                  <div class="price-main">
-                    <span class="price-value">{{ getMainPriceValue(plan) }}</span>
-                    <span class="price-period">{{ getMainPriceLabel(plan) }}</span>
+                  <div class="price-main-wrap">
+                    <div class="price-main">
+                      <span class="price-value">{{ getMainPriceValue(plan) }}</span>
+                      <span class="price-period">{{ getMainPriceLabel(plan) }}</span>
+                    </div>
+                    <div
+                      v-if="getSelectedPeriodOption(plan)?.activeSubline"
+                      class="price-active-promo"
+                      :class="{ 'is-hot': getSelectedPeriodOption(plan)?.badgeTone === 'hot' }"
+                    >
+                      {{ getSelectedPeriodOption(plan)?.activeSubline }}
+                    </div>
                   </div>
 
                   <button
@@ -145,6 +154,68 @@
                       <polyline points="6 9 12 15 18 9" />
                     </svg>
                   </button>
+                </div>
+
+                <!-- 卡片内快捷周期切换按钮（按后台实际配置周期动态渲染） -->
+                <div
+                  v-if="getCardPeriods(plan).length > 1"
+                  class="plan-period-switcher"
+                  @click.stop
+                >
+                  <button
+                    v-for="period in getCardPeriods(plan)"
+                    :key="period.key"
+                    type="button"
+                    class="period-switch-btn"
+                    :class="{
+                      'is-active': getSelectedPeriodKey(plan) === period.key,
+                      'is-recommend': period.badgeTone === 'recommend',
+                      'is-hot': period.badgeTone === 'hot'
+                    }"
+                    @click.stop="selectCardPeriod(plan.id, period.key)"
+                  >
+                    <span class="period-switch-label">{{ period.label }}</span>
+                    <span
+                      v-if="period.badgeText"
+                      class="period-switch-badge"
+                      :class="`is-${period.badgeTone}`"
+                    >
+                      {{ period.badgeText }}
+                    </span>
+                  </button>
+                </div>
+
+                <!-- 常驻长周期省钱宣传标语条（点击可直接切换对应周期） -->
+                <div
+                  v-if="getCardPromoAnchors(plan).length > 0"
+                  class="plan-promo-strip"
+                  @click.stop
+                >
+                  <div class="plan-promo-header">
+                    <span class="plan-promo-dot" aria-hidden="true"></span>
+                    <span class="plan-promo-headline">{{ promoStripHeadline }}</span>
+                  </div>
+                  <div class="plan-promo-items">
+                    <button
+                      v-for="anchor in getCardPromoAnchors(plan)"
+                      :key="anchor.key"
+                      type="button"
+                      class="plan-promo-item"
+                      :class="{
+                        'is-hot': anchor.tone === 'hot',
+                        'is-active': getSelectedPeriodKey(plan) === anchor.key
+                      }"
+                      @click.stop="selectCardPeriod(plan.id, anchor.key)"
+                    >
+                      <span class="promo-item-main">{{ anchor.summaryText }}</span>
+                      <span
+                        v-if="anchor.tone === 'recommend' && anchor.tagText"
+                        class="promo-item-tag"
+                      >
+                        {{ anchor.tagText }}
+                      </span>
+                    </button>
+                  </div>
                 </div>
 
                 <!-- 手机端折叠态关键信息速览 -->
@@ -822,6 +893,15 @@ import PlanNotice from '@/components/PlanNotice.vue'
 import SubscriptionRulesStrip from '@/components/SubscriptionRulesStrip.vue'
 import PlanContentRenderer from '@/components/PlanContentRenderer.vue'
 import PlanPurchaseModal, { type PlanPurchaseSubmitPayload } from '@/components/PlanPurchaseModal.vue'
+import {
+  getConfiguredPlanPeriods,
+  getDefaultPlanPeriodKey,
+  getPlanPromoAnchors,
+  getPromoHeadline,
+  type PurchasePeriodKey,
+  type PlanPeriodOption,
+  type PlanPromoAnchor
+} from '@/utils/planPeriodPromo'
 import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
@@ -978,6 +1058,36 @@ const loading = ref(true)
 const allPlans = ref<Plan[]>([])
 const planType = ref<'all' | 'regular' | 'onetime'>('all')
 const expandedPlans = ref<Record<number, boolean>>({})
+const selectedCardPeriods = ref<Record<number, PurchasePeriodKey>>({})
+const promoStripHeadline = computed(() => getPromoHeadline(currentLocale.value))
+
+const getCardPeriods = (plan: Plan): PlanPeriodOption[] =>
+  getConfiguredPlanPeriods(plan, tString, currentLocale.value)
+
+const getCardPromoAnchors = (plan: Plan): PlanPromoAnchor[] =>
+  getPlanPromoAnchors(plan, tString, currentLocale.value)
+
+const getSelectedPeriodKey = (plan: Plan): PurchasePeriodKey | '' => {
+  const options = getCardPeriods(plan)
+  if (options.length === 0) return ''
+  const chosen = selectedCardPeriods.value[plan.id]
+  if (chosen && options.some(o => o.key === chosen)) return chosen
+  return getDefaultPlanPeriodKey(plan)
+}
+
+const getSelectedPeriodOption = (plan: Plan): PlanPeriodOption | null => {
+  const options = getCardPeriods(plan)
+  if (options.length === 0) return null
+  const activeKey = getSelectedPeriodKey(plan)
+  return options.find(o => o.key === activeKey) || options[0]
+}
+
+const selectCardPeriod = (planId: number, key: PurchasePeriodKey) => {
+  selectedCardPeriods.value = {
+    ...selectedCardPeriods.value,
+    [planId]: key
+  }
+}
 
 const isPlanExpanded = (planId: number) => Boolean(expandedPlans.value[planId])
 
@@ -1339,9 +1449,10 @@ const applyAutoBuyQuery = () => {
   }
 
   if (targetPlan && !isSoldOut(targetPlan)) {
-    initialModalPeriod.value = String(route.query.period || '').trim()
+    const queryPeriod = String(route.query.period || '').trim()
+    initialModalPeriod.value = queryPeriod
     initialModalCoupon.value = String(route.query.code || '').trim()
-    goToPurchasePage(targetPlan)
+    goToPurchasePage(targetPlan, queryPeriod)
   }
 }
 
@@ -1981,33 +2092,37 @@ const getFirstAvailablePrice = (plan: Plan): { period: string; label: string; pr
   return found ? { period: found.period, label: found.label, price: found.price as number } : null
 }
 
-// 获取主要价格标签
+// 获取主要价格标签（随卡片选中的付费周期动态联动）
 const getMainPriceLabel = (plan: Plan) => {
-  return getFirstAvailablePrice(plan)?.label || tString('app.plans.price')
+  return getSelectedPeriodOption(plan)?.label || getFirstAvailablePrice(plan)?.label || tString('app.plans.price')
 }
 
-// 获取主要价格值
+// 获取主要价格值（随卡片选中的付费周期动态联动）
 const getMainPriceValue = (plan: Plan) => {
-  const first = getFirstAvailablePrice(plan)
-  if (!first) return '请联系客服'
-  return first.price === 0 ? '免费' : '¥' + formatPrice(first.price)
+  const active = getSelectedPeriodOption(plan)
+  if (!active) return '请联系客服'
+  return active.price === 0 ? '免费' : '¥' + formatPrice(active.price)
 }
 
-// 打开页内套餐购买弹窗
-const openPurchaseModal = (plan: Plan) => {
+// 打开页内套餐购买弹窗（自动带入当前卡片选中的计费周期）
+const openPurchaseModal = (plan: Plan, explicitPeriod?: string) => {
+  const chosen = (explicitPeriod || '').trim() || getSelectedPeriodKey(plan)
+  if (chosen) {
+    initialModalPeriod.value = chosen
+  }
   activePurchasePlan.value = plan
   showPurchaseModal.value = true
 }
 
 // 处理购买按钮点击
-const goToPurchasePage = (plan: Plan) => {
+const goToPurchasePage = (plan: Plan, explicitPeriod?: string) => {
   if (getPlanActionMeta(plan).disabled) {
     return
   }
 
   // Xboard 多订阅模式：购买不同套餐会自动新增独立订阅（不覆盖旧订阅），直接弹出购买窗口展示清晰提示
   if (isXboardBackend()) {
-    openPurchaseModal(plan)
+    openPurchaseModal(plan, explicitPeriod)
     return
   }
 
@@ -2017,12 +2132,13 @@ const goToPurchasePage = (plan: Plan) => {
 
   // 如果用户有当前套餐且购买的不是当前套餐，先显示切换提醒弹窗
   if (hasCurrentPlan && !isCurrent) {
+    const active = getSelectedPeriodOption(plan)
     const first = getFirstAvailablePrice(plan)
-    const basePrice = first ? first.price : 0
+    const basePrice = active ? active.price : (first ? first.price : 0)
 
     pendingPurchase.value = {
       plan: plan,
-      period: first?.period || 'month',
+      period: explicitPeriod || active?.key || first?.period || 'month',
       originalPrice: basePrice,
       finalPrice: basePrice,
       couponCode: '',
@@ -2034,7 +2150,7 @@ const goToPurchasePage = (plan: Plan) => {
   }
 
   // 直接在当前页弹出购买窗口
-  openPurchaseModal(plan)
+  openPurchaseModal(plan, explicitPeriod)
 }
 
 
@@ -2071,9 +2187,10 @@ const confirmPurchaseWarning = () => {
   if (!pendingPurchase.value) return
 
   const targetPlan = pendingPurchase.value.plan
+  const targetPeriod = pendingPurchase.value.period
   showPurchaseWarningModal.value = false
   pendingPurchase.value = null
-  openPurchaseModal(targetPlan)
+  openPurchaseModal(targetPlan, targetPeriod)
 }
 
 // 处理购买弹窗提交：创建订单并衔接免费激活 / 余额全额支付 / 第三方支付方式弹窗
@@ -3267,11 +3384,307 @@ const formatMoney = (amount?: number) => {
   }
 }
 
+.price-main-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
 .price-main {
   display: flex;
   align-items: baseline;
   justify-content: center;
   gap: 8px;
+}
+
+.price-active-promo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #0f766e;
+  background: rgba(13, 148, 136, 0.09);
+  border: 1px solid rgba(13, 148, 136, 0.18);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-active-promo.is-hot {
+  color: #c2410c;
+  background: rgba(249, 115, 22, 0.10);
+  border-color: rgba(249, 115, 22, 0.24);
+}
+
+/* 卡片内快捷周期切换按钮行 */
+.plan-period-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 18px 12px;
+}
+
+.plans-grid.is-cols-4 .plan-period-switcher {
+  padding: 0 14px 10px;
+  gap: 5px;
+}
+
+.period-switch-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.plans-grid.is-cols-4 .period-switch-btn {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.period-switch-btn:hover:not(.is-active) {
+  border-color: rgba(13, 148, 136, 0.36);
+  background: #f0fdfa;
+  color: #0f766e;
+}
+
+.period-switch-btn.is-active {
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  border-color: #0d9488;
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(13, 148, 136, 0.45);
+}
+
+.period-switch-btn.is-hot.is-active {
+  background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
+  border-color: #ea580c;
+  box-shadow: 0 4px 14px -4px rgba(234, 88, 12, 0.48);
+}
+
+.period-switch-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.period-switch-badge.is-recommend {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.period-switch-badge.is-hot {
+  background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+  color: #ffffff;
+}
+
+.period-switch-btn.is-active .period-switch-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* 常驻长周期省钱宣传标语条 */
+.plan-promo-strip {
+  margin: 0 18px 14px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 247, 237, 0.92) 0%, rgba(240, 253, 250, 0.92) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plans-grid.is-cols-4 .plan-promo-strip {
+  margin: 0 14px 12px;
+  padding: 8px 9px;
+}
+
+.plan-promo-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plan-promo-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f97316, #0d9488);
+  flex-shrink: 0;
+}
+
+.plan-promo-headline {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b45309;
+  letter-spacing: 0.02em;
+}
+
+.plan-promo-items {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.plan-promo-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.72);
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: all 0.16s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.plan-promo-item:hover {
+  background: #ffffff;
+  border-color: rgba(13, 148, 136, 0.28);
+  color: #0f766e;
+}
+
+.plan-promo-item.is-hot {
+  color: #c2410c;
+  background: rgba(255, 237, 213, 0.65);
+  border-color: rgba(249, 115, 22, 0.22);
+}
+
+.plan-promo-item.is-hot:hover {
+  background: rgba(255, 237, 213, 0.92);
+  border-color: rgba(234, 88, 12, 0.42);
+}
+
+.plan-promo-item.is-active {
+  border-color: rgba(13, 148, 136, 0.48);
+  box-shadow: 0 2px 8px -4px rgba(13, 148, 136, 0.35);
+}
+
+.plan-promo-item.is-hot.is-active {
+  border-color: rgba(234, 88, 12, 0.56);
+  box-shadow: 0 2px 8px -4px rgba(234, 88, 12, 0.35);
+}
+
+.promo-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.promo-item-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(13, 148, 136, 0.12);
+  color: #0f766e;
+}
+
+@media (max-width: 768px) {
+  .price-main-wrap {
+    align-items: flex-start;
+  }
+
+  .plan-period-switcher {
+    justify-content: flex-start;
+    padding: 0 16px 10px;
+  }
+
+  .plan-promo-strip {
+    margin: 0 16px 12px;
+  }
+}
+
+:global(html.dark) .price-active-promo {
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(45, 212, 191, 0.28);
+}
+
+:global(html.dark) .price-active-promo.is-hot {
+  color: #fdba74;
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(251, 146, 60, 0.32);
+}
+
+:global(html.dark) .period-switch-btn {
+  background: rgba(30, 41, 59, 0.76);
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+:global(html.dark) .period-switch-btn:hover:not(.is-active) {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(45, 212, 191, 0.38);
+  color: #5eead4;
+}
+
+:global(html.dark) .period-switch-badge.is-recommend {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fcd34d;
+}
+
+:global(html.dark) .plan-promo-strip {
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.11) 0%, rgba(13, 148, 136, 0.12) 100%);
+  border-color: rgba(251, 146, 60, 0.26);
+}
+
+:global(html.dark) .plan-promo-headline {
+  color: #fdba74;
+}
+
+:global(html.dark) .plan-promo-item {
+  background: rgba(15, 23, 42, 0.62);
+  color: #e2e8f0;
+}
+
+:global(html.dark) .plan-promo-item:hover {
+  background: rgba(15, 23, 42, 0.88);
+  border-color: rgba(45, 212, 191, 0.36);
+  color: #5eead4;
+}
+
+:global(html.dark) .plan-promo-item.is-hot {
+  background: rgba(234, 88, 12, 0.18);
+  border-color: rgba(251, 146, 60, 0.3);
+  color: #fed7aa;
+}
+
+:global(html.dark) .promo-item-tag {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5eead4;
 }
 
 .price-value {

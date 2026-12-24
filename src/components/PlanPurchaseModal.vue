@@ -55,7 +55,10 @@
 
       <!-- 订阅周期选择 -->
       <div v-if="availablePeriods.length > 0" class="modal-section">
-        <div class="section-heading">{{ tString('app.purchase.selectPeriod') }}</div>
+        <div class="section-heading-row">
+          <div class="section-heading">{{ tString('app.purchase.selectPeriod') }}</div>
+          <span v-if="promoAnchors.length > 0" class="section-promo-hint">{{ promoHeadline }}</span>
+        </div>
         <div
           class="period-grid"
           :class="{
@@ -69,18 +72,51 @@
             :key="period.key"
             type="button"
             class="period-option"
-            :class="{ 'is-selected': selectedPeriod === period.key }"
+            :class="{
+              'is-selected': selectedPeriod === period.key,
+              'has-badge': Boolean(period.badgeText),
+              'is-hot-period': period.badgeTone === 'hot'
+            }"
             @click="selectedPeriod = period.key"
           >
+            <span
+              v-if="period.badgeText"
+              class="period-corner-badge"
+              :class="`is-${period.badgeTone}`"
+            >
+              {{ period.badgeText }}
+            </span>
             <div class="period-option-top">
               <span class="period-radio">
                 <span class="period-radio-dot"></span>
               </span>
               <span class="period-name">{{ period.label }}</span>
             </div>
-            <div class="period-price">
-              {{ period.price === 0 ? tString('app.purchase.freeGet') : `¥${formatPrice(period.price)}` }}
+            <div class="period-price-col">
+              <div class="period-price">
+                {{ period.price === 0 ? tString('app.purchase.freeGet') : `¥${formatPrice(period.price)}` }}
+              </div>
+              <div v-if="period.monthlyEquivalentText" class="period-monthly-eq">
+                {{ period.monthlyEquivalentText }}
+              </div>
             </div>
+          </button>
+        </div>
+
+        <!-- 弹窗内长周期省钱引导条 -->
+        <div v-if="promoAnchors.length > 0" class="modal-promo-nudge">
+          <button
+            v-for="anchor in promoAnchors"
+            :key="anchor.key"
+            type="button"
+            class="modal-promo-chip"
+            :class="{
+              'is-hot': anchor.tone === 'hot',
+              'is-selected': selectedPeriod === anchor.key
+            }"
+            @click="selectedPeriod = anchor.key"
+          >
+            {{ anchor.summaryText }}
           </button>
         </div>
       </div>
@@ -238,25 +274,60 @@
 
       <!-- 订阅周期选择 -->
       <div v-if="availablePeriods.length > 0" class="modal-section">
-        <div class="section-heading">{{ tString('app.purchase.selectPeriod') }}</div>
+        <div class="section-heading-row">
+          <div class="section-heading">{{ tString('app.purchase.selectPeriod') }}</div>
+          <span v-if="promoAnchors.length > 0" class="section-promo-hint">{{ promoHeadline }}</span>
+        </div>
         <div class="period-grid cols-2">
           <button
             v-for="period in availablePeriods"
             :key="period.key"
             type="button"
             class="period-option"
-            :class="{ 'is-selected': selectedPeriod === period.key }"
+            :class="{
+              'is-selected': selectedPeriod === period.key,
+              'has-badge': Boolean(period.badgeText),
+              'is-hot-period': period.badgeTone === 'hot'
+            }"
             @click="selectedPeriod = period.key"
           >
+            <span
+              v-if="period.badgeText"
+              class="period-corner-badge"
+              :class="`is-${period.badgeTone}`"
+            >
+              {{ period.badgeText }}
+            </span>
             <div class="period-option-top">
               <span class="period-radio">
                 <span class="period-radio-dot"></span>
               </span>
               <span class="period-name">{{ period.label }}</span>
             </div>
-            <div class="period-price">
-              {{ period.price === 0 ? tString('app.purchase.freeGet') : `¥${formatPrice(period.price)}` }}
+            <div class="period-price-col">
+              <div class="period-price">
+                {{ period.price === 0 ? tString('app.purchase.freeGet') : `¥${formatPrice(period.price)}` }}
+              </div>
+              <div v-if="period.monthlyEquivalentText" class="period-monthly-eq">
+                {{ period.monthlyEquivalentText }}
+              </div>
             </div>
+          </button>
+        </div>
+
+        <div v-if="promoAnchors.length > 0" class="modal-promo-nudge">
+          <button
+            v-for="anchor in promoAnchors"
+            :key="anchor.key"
+            type="button"
+            class="modal-promo-chip"
+            :class="{
+              'is-hot': anchor.tone === 'hot',
+              'is-selected': selectedPeriod === anchor.key
+            }"
+            @click="selectedPeriod = anchor.key"
+          >
+            {{ anchor.summaryText }}
           </button>
         </div>
       </div>
@@ -361,15 +432,15 @@ import AppButton from '@/components/ui/AppButton.vue'
 import { apiClient, type Plan, type CouponCheckResponse, type UserSubscriptionItem } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 import { useGlobalI18n } from '@/i18n'
+import {
+  getConfiguredPlanPeriods,
+  getDefaultPlanPeriodKey,
+  getPlanPromoAnchors,
+  getPromoHeadline,
+  type PurchasePeriodKey
+} from '@/utils/planPeriodPromo'
 
-export type PurchasePeriodKey =
-  | 'month'
-  | 'quarter'
-  | 'half_year'
-  | 'year'
-  | 'two_year'
-  | 'three_year'
-  | 'onetime'
+export type { PurchasePeriodKey }
 
 export interface PlanPurchaseSubmitPayload {
   plan: Plan
@@ -408,7 +479,7 @@ const emit = defineEmits<{
   'confirm': [payload: PlanPurchaseSubmitPayload]
 }>()
 
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
 const authStore = useAuthStore()
 
 const selectedPeriod = ref<PurchasePeriodKey | ''>('')
@@ -428,34 +499,15 @@ const periodCycleMap: Record<PurchasePeriodKey, string> = {
   onetime: 'onetime_price'
 }
 
-const availablePeriods = computed(() => {
-  const plan = props.plan
-  if (!plan) return []
+const availablePeriods = computed(() =>
+  getConfiguredPlanPeriods(props.plan, tString, currentLocale.value)
+)
 
-  const items: Array<{ key: PurchasePeriodKey; label: string; price: number }> = []
-  if (plan.month_price !== null) {
-    items.push({ key: 'month', label: tString('app.period.month_price'), price: plan.month_price })
-  }
-  if (plan.quarter_price !== null) {
-    items.push({ key: 'quarter', label: tString('app.period.quarter_price'), price: plan.quarter_price })
-  }
-  if (plan.half_year_price !== null) {
-    items.push({ key: 'half_year', label: tString('app.period.half_year_price'), price: plan.half_year_price })
-  }
-  if (plan.year_price !== null) {
-    items.push({ key: 'year', label: tString('app.period.year_price'), price: plan.year_price })
-  }
-  if (plan.two_year_price !== null) {
-    items.push({ key: 'two_year', label: tString('app.period.two_year_price'), price: plan.two_year_price })
-  }
-  if (plan.three_year_price !== null) {
-    items.push({ key: 'three_year', label: tString('app.period.three_year_price'), price: plan.three_year_price })
-  }
-  if (plan.onetime_price !== null) {
-    items.push({ key: 'onetime', label: tString('app.period.onetime_price'), price: plan.onetime_price })
-  }
-  return items
-})
+const promoAnchors = computed(() =>
+  getPlanPromoAnchors(props.plan, tString, currentLocale.value)
+)
+
+const promoHeadline = computed(() => getPromoHeadline(currentLocale.value))
 
 const originalPrice = computed(() => {
   const found = availablePeriods.value.find(item => item.key === selectedPeriod.value)
@@ -602,7 +654,7 @@ const resetStateForPlan = () => {
   clearCoupon()
   const periods = availablePeriods.value
   const preferred = resolveInitialPeriodKey(props.initialPeriod)
-  selectedPeriod.value = preferred || (periods.length > 0 ? periods[0].key : '')
+  selectedPeriod.value = preferred || getDefaultPlanPeriodKey(props.plan) || (periods.length > 0 ? periods[0].key : '')
 
   const presetCode = (props.initialCouponCode || '').trim()
   if (presetCode) {
@@ -749,11 +801,24 @@ const handleConfirm = () => {
   gap: 10px;
 }
 
+.section-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .section-heading {
   font-size: 13.5px;
   font-weight: 600;
   color: #334155;
   line-height: 1.2;
+}
+
+.section-promo-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #c2410c;
 }
 
 /* 订阅周期网格 */
@@ -775,6 +840,7 @@ const handleConfirm = () => {
 }
 
 .period-option {
+  position: relative;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -789,6 +855,98 @@ const handleConfirm = () => {
   transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
   appearance: none;
   -webkit-appearance: none;
+}
+
+.period-option.has-badge {
+  padding-top: 15px;
+}
+
+.period-corner-badge {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.period-corner-badge.is-recommend {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+}
+
+.period-corner-badge.is-hot {
+  background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+  color: #ffffff;
+}
+
+.period-price-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.period-monthly-eq {
+  font-size: 11px;
+  font-weight: 600;
+  color: #0f766e;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-option.is-hot-period .period-monthly-eq {
+  color: #c2410c;
+}
+
+.modal-promo-nudge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 247, 237, 0.9) 0%, rgba(240, 253, 250, 0.9) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.24);
+}
+
+.modal-promo-chip {
+  flex: 1 1 180px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.8);
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: all 0.16s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.modal-promo-chip.is-hot {
+  background: rgba(255, 237, 213, 0.72);
+  border-color: rgba(249, 115, 22, 0.22);
+  color: #c2410c;
+}
+
+.modal-promo-chip.is-selected {
+  border-color: rgba(13, 148, 136, 0.5);
+  color: #0f766e;
+}
+
+.modal-promo-chip.is-hot.is-selected {
+  border-color: rgba(234, 88, 12, 0.55);
+  color: #c2410c;
 }
 
 .period-option:hover:not(.is-selected) {
@@ -866,8 +1024,13 @@ const handleConfirm = () => {
   gap: 6px;
 }
 
-.purchase-modal-body.is-mobile .period-price {
+.purchase-modal-body.is-mobile .period-price-col {
+  align-items: flex-start;
   padding-left: 23px;
+}
+
+.purchase-modal-body.is-mobile .period-price {
+  padding-left: 0;
 }
 
 .period-option.is-selected .period-price {
@@ -1144,5 +1307,41 @@ const handleConfirm = () => {
   background: rgba(239, 68, 68, 0.14);
   border-color: rgba(248, 113, 113, 0.26);
   color: #fca5a5;
+}
+
+:global(html.dark) .section-promo-hint {
+  color: #fdba74;
+}
+
+:global(html.dark) .period-monthly-eq {
+  color: #5eead4;
+}
+
+:global(html.dark) .period-option.is-hot-period .period-monthly-eq {
+  color: #fdba74;
+}
+
+:global(html.dark) .modal-promo-nudge {
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.12) 0%, rgba(13, 148, 136, 0.12) 100%);
+  border-color: rgba(251, 146, 60, 0.28);
+}
+
+:global(html.dark) .modal-promo-chip {
+  background: rgba(15, 23, 42, 0.65);
+  color: #cbd5e1;
+}
+
+:global(html.dark) .modal-promo-chip.is-hot {
+  background: rgba(234, 88, 12, 0.2);
+  border-color: rgba(251, 146, 60, 0.3);
+  color: #fed7aa;
+}
+
+:global(html.dark) .modal-promo-chip.is-selected {
+  color: #5eead4;
+}
+
+:global(html.dark) .modal-promo-chip.is-hot.is-selected {
+  color: #fed7aa;
 }
 </style>
