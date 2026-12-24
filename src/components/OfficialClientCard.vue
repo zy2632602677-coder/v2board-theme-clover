@@ -63,6 +63,7 @@
           <div class="occ-perk-chips">
             <span v-if="perkTrafficChip" class="occ-perk-chip">{{ perkTrafficChip }}</span>
             <span v-if="perkDeviceChip" class="occ-perk-chip is-device">{{ perkDeviceChip }}</span>
+            <span v-if="perkPolicyChip" class="occ-perk-chip is-policy">{{ perkPolicyChip }}</span>
           </div>
         </div>
         <div class="occ-perk-desc">{{ perkDescription }}</div>
@@ -462,12 +463,52 @@ const perkDeviceChip = computed(() => {
   return isEn.value ? `${limit} Devices` : `专享 ${limit} 台设备`
 })
 
+const perkPolicyChip = computed(() => {
+  const perk = props.appPerk
+  if (!perk || !perk.active) return ''
+  const policy = String(perk.grant_policy || 'follow_reset')
+  if (policy === 'single_reset_cycle') {
+    return isEn.value ? 'Current Cycle Only' : '仅本重置周期有效'
+  }
+  if (policy === 'campaign_once') {
+    return isEn.value ? 'Once Per Campaign' : '活动期一次发放'
+  }
+  return isEn.value ? 'Resets Monthly' : '随套餐每月重置'
+})
+
+const formatPerkEndDate = (ts?: number | null): string => {
+  const n = Number(ts || 0)
+  if (!Number.isFinite(n) || n <= 0) return ''
+  const d = new Date(n * 1000)
+  const pad = (v: number) => String(v).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 const perkDescription = computed(() => {
   const custom = String(props.appPerk?.web_banner_text || '').trim()
-  if (custom) return custom
+  const endDate = formatPerkEndDate(props.appPerk?.campaign_end_at)
+  const endSuffix = endDate
+    ? isEn.value
+      ? ` · Ends ${endDate}`
+      : ` · 活动截止 ${endDate}`
+    : ''
+  if (custom) return `${custom}${endSuffix}`
+  const policy = String(props.appPerk?.grant_policy || 'follow_reset')
+  const policyDesc =
+    policy === 'single_reset_cycle'
+      ? isEn.value
+        ? 'Valid for the current monthly reset cycle; paid reset packs do not affect this perk.'
+        : '仅在当前月度重置周期有效，付费重置包不影响专享额度。'
+      : policy === 'campaign_once'
+        ? isEn.value
+          ? 'Granted once for this campaign and shared across resets until used up.'
+          : '本期活动固定发放一次，不随月度重置刷新。'
+        : isEn.value
+          ? 'Automatically refreshes on each scheduled monthly plan reset (excludes paid reset packs).'
+          : '随套餐每月定时重置自动刷新，付费流量重置包不计入。'
   return isEn.value
-    ? 'Sign in with the Seven Planet official client to unlock exclusive bonus data & device limit. Generic subscription links cannot use this pool.'
-    : '下载登录七号星球官方客户端自动激活专享额度，按剩余比例与主套餐同步抵扣，通用订阅链接不可用。'
+    ? `Sign in with the Seven Planet official client to unlock exclusive bonus data & device limit. ${policyDesc}${endSuffix}`
+    : `下载登录七号星球官方客户端自动激活专享额度，按剩余比例与主套餐同步抵扣（通用订阅链接不可用）。${policyDesc}${endSuffix}`
 })
 
 const platforms = computed<ReleasePlatformItem[]>(() =>
@@ -745,6 +786,11 @@ const copySha256 = async (item: ReleasePlatformItem) => {
 .occ-perk-chip.is-device {
   background: rgba(13, 148, 136, 0.14);
   color: #0f766e;
+}
+
+.occ-perk-chip.is-policy {
+  background: rgba(15, 23, 42, 0.07);
+  color: #334155;
 }
 
 .occ-perk-desc {
@@ -1294,6 +1340,11 @@ const copySha256 = async (item: ReleasePlatformItem) => {
 :global(html.dark) .occ-perk-chip.is-device {
   background: rgba(45, 212, 191, 0.2);
   color: #5eead4;
+}
+
+:global(html.dark) .occ-perk-chip.is-policy {
+  background: rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
 }
 
 :global(html.dark) .occ-perk-desc {

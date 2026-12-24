@@ -212,6 +212,7 @@ export interface AppPerkInfo {
   active: boolean
   title: string
   cycle_id: number
+  grant_policy?: 'follow_reset' | 'single_reset_cycle' | 'campaign_once' | string
   bonus_mode: 'fixed_gb' | 'plan_percent' | string
   bonus_gb: number
   bonus_percent: number
