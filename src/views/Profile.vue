@@ -356,9 +356,65 @@
               </div>
             </div>
           </section>
+
+          <!-- 账号退出登录卡片（移动端与桌面端统一可用） -->
+          <section class="profile-panel logout-panel">
+            <div class="panel-header">
+              <div class="panel-icon is-danger" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </div>
+              <div class="panel-heading">
+                <h3 class="panel-title">{{ tString('navigation.logout') }}</h3>
+                <p class="panel-desc">{{ logoutCardCopy.desc }}</p>
+              </div>
+            </div>
+
+            <div class="panel-body">
+              <div class="panel-actions">
+                <AppButton variant="danger" size="md" @click="showLogoutConfirm = true">
+                  {{ tString('navigation.logout') }}
+                </AppButton>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>
+
+    <!-- 退出登录二次确认弹窗 -->
+    <DesktopModal
+      v-model:show="showLogoutConfirm"
+      :title="logoutCardCopy.confirmTitle"
+      width="420px"
+      :show-close-button="true"
+      @close="showLogoutConfirm = false"
+    >
+      <div class="reset-confirm-body">
+        <div class="reset-confirm-icon is-danger" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        </div>
+        <p class="reset-confirm-text">{{ logoutCardCopy.confirmDesc }}</p>
+      </div>
+
+      <template #footer>
+        <div class="reset-confirm-footer">
+          <AppButton variant="secondary" size="md" @click="showLogoutConfirm = false">
+            {{ tString('app.common.cancel') }}
+          </AppButton>
+          <AppButton variant="danger" size="md" @click="confirmLogout">
+            {{ logoutCardCopy.confirmBtn }}
+          </AppButton>
+        </div>
+      </template>
+    </DesktopModal>
 
     <!-- 重置订阅链接二次确认弹窗 -->
     <DesktopModal
@@ -408,7 +464,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import { useGlobalI18n } from '@/i18n'
 
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
 
 const message = useMessage()
 const authStore = useAuthStore()
@@ -419,6 +475,30 @@ const initialLoading = ref(!authStore.user)
 const changingPassword = ref(false)
 const resetting = ref(false)
 const showResetConfirm = ref(false)
+const showLogoutConfirm = ref(false)
+
+const logoutCardCopy = computed(() =>
+  currentLocale.value === 'en-US'
+    ? {
+        desc: 'Sign out of the current session on this browser or switch to another account.',
+        confirmTitle: 'Sign Out',
+        confirmDesc: 'Are you sure you want to sign out of your current account?',
+        confirmBtn: 'Sign Out'
+      }
+    : {
+        desc: '退出当前浏览器登录状态，或切换到其他七号星球账号。',
+        confirmTitle: '确认退出登录',
+        confirmDesc: '退出后将清除当前登录状态并返回登录页面，确定继续吗？',
+        confirmBtn: '确认退出'
+      }
+)
+
+const confirmLogout = () => {
+  showLogoutConfirm.value = false
+  authStore.logout()
+  message.success(tString('common.success.logout'))
+  router.replace('/login')
+}
 const savingExpireNotification = ref(false)
 const savingTrafficNotification = ref(false)
 const subscribeInfo = ref<SubscribeInfo | null>(null)
@@ -1716,6 +1796,22 @@ onUnmounted(() => {
 :global(html.dark) .panel-icon.is-telegram {
   background: rgba(14, 165, 233, 0.16);
   color: #38bdf8;
+}
+
+.panel-icon.is-danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
+.reset-confirm-icon.is-danger {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+:global(html.dark) .panel-icon.is-danger,
+:global(html.dark) .reset-confirm-icon.is-danger {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
 }
 
 :global(html.dark) .panel-title {

@@ -116,7 +116,8 @@
             }"
             @click="selectedPeriod = anchor.key"
           >
-            {{ anchor.summaryText }}
+            <span class="modal-promo-chip-main">{{ anchor.summaryText }}</span>
+            <span v-if="anchor.tagText" class="modal-promo-chip-tag">{{ anchor.tagText }}</span>
           </button>
         </div>
       </div>
@@ -177,6 +178,70 @@
             <path d="M12 8v4M12 16h.01" />
           </svg>
           <span class="feedback-text">{{ couponError }}</span>
+        </div>
+      </div>
+
+      <!-- 同套餐购买方式选择（续费已有订阅 / 新增独立订阅） -->
+      <div v-if="hasSamePlanChoice" class="modal-section same-plan-choice-section">
+        <div class="section-heading">已持有相同套餐，请选择购买方式</div>
+        <div class="same-plan-mode-grid">
+          <button
+            type="button"
+            class="same-plan-mode-card"
+            :class="{ 'is-selected': selectedActionMode === 'renew', 'is-disabled': !canRenewMatched }"
+            :disabled="!canRenewMatched"
+            @click="selectedActionMode = 'renew'"
+          >
+            <div class="same-plan-mode-top">
+              <span class="period-radio"><span class="period-radio-dot"></span></span>
+              <span class="same-plan-mode-title">续费已有订阅</span>
+            </div>
+            <div class="same-plan-mode-desc">
+              {{ !canRenewMatched ? '该套餐已关闭续费' : (selectedPeriod === 'onetime' ? '剩余流量叠加，不清零' : '延长到期时间，保留剩余流量') }}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="same-plan-mode-card"
+            :class="{ 'is-selected': selectedActionMode === 'new', 'is-disabled': !canAddNewSub }"
+            :disabled="!canAddNewSub"
+            @click="selectedActionMode = 'new'"
+          >
+            <div class="same-plan-mode-top">
+              <span class="period-radio"><span class="period-radio-dot"></span></span>
+              <span class="same-plan-mode-title">新增独立订阅</span>
+            </div>
+            <div class="same-plan-mode-desc">
+              {{ newSubDisabledReason || `独立流量与设备数 (${activeSubsList.length + 1}/${maxSubsCount})` }}
+            </div>
+          </button>
+        </div>
+
+        <!-- 同套餐持有 ≥2 条时，允许精确指定续费槽位 -->
+        <div v-if="selectedActionMode === 'renew' && matchedSameSubs.length > 1" class="same-plan-slot-picker">
+          <div class="same-plan-slot-label">选择要续费的订阅槽位</div>
+          <div class="same-plan-slot-list">
+            <button
+              v-for="sub in matchedSameSubs"
+              :key="sub.id"
+              type="button"
+              class="same-plan-slot-item"
+              :class="{ 'is-selected': selectedRenewSubId === Number(sub.id) }"
+              @click="selectedRenewSubId = Number(sub.id)"
+            >
+              <span class="period-radio"><span class="period-radio-dot"></span></span>
+              <div class="same-plan-slot-info">
+                <div class="same-plan-slot-title">
+                  <span>订阅 {{ getSlotNumber(sub.id) }}</span>
+                  <span v-if="sub.is_primary" class="same-plan-slot-badge">生效中</span>
+                </div>
+                <div class="same-plan-slot-meta">
+                  剩余 {{ formatRemainingBytes(sub) }} · {{ sub.billing_type === 'onetime' ? '长期有效' : formatExpireDate(sub.expired_at) }}
+                </div>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -327,7 +392,8 @@
             }"
             @click="selectedPeriod = anchor.key"
           >
-            {{ anchor.summaryText }}
+            <span class="modal-promo-chip-main">{{ anchor.summaryText }}</span>
+            <span v-if="anchor.tagText" class="modal-promo-chip-tag">{{ anchor.tagText }}</span>
           </button>
         </div>
       </div>
@@ -366,6 +432,70 @@
 
         <div v-else-if="couponError" class="coupon-feedback is-error">
           <span class="feedback-text">{{ couponError }}</span>
+        </div>
+      </div>
+
+      <!-- 同套餐购买方式选择（续费已有订阅 / 新增独立订阅） -->
+      <div v-if="hasSamePlanChoice" class="modal-section same-plan-choice-section">
+        <div class="section-heading">已持有相同套餐，请选择购买方式</div>
+        <div class="same-plan-mode-grid">
+          <button
+            type="button"
+            class="same-plan-mode-card"
+            :class="{ 'is-selected': selectedActionMode === 'renew', 'is-disabled': !canRenewMatched }"
+            :disabled="!canRenewMatched"
+            @click="selectedActionMode = 'renew'"
+          >
+            <div class="same-plan-mode-top">
+              <span class="period-radio"><span class="period-radio-dot"></span></span>
+              <span class="same-plan-mode-title">续费已有订阅</span>
+            </div>
+            <div class="same-plan-mode-desc">
+              {{ !canRenewMatched ? '该套餐已关闭续费' : (selectedPeriod === 'onetime' ? '剩余流量叠加，不清零' : '延长到期时间，保留剩余流量') }}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="same-plan-mode-card"
+            :class="{ 'is-selected': selectedActionMode === 'new', 'is-disabled': !canAddNewSub }"
+            :disabled="!canAddNewSub"
+            @click="selectedActionMode = 'new'"
+          >
+            <div class="same-plan-mode-top">
+              <span class="period-radio"><span class="period-radio-dot"></span></span>
+              <span class="same-plan-mode-title">新增独立订阅</span>
+            </div>
+            <div class="same-plan-mode-desc">
+              {{ newSubDisabledReason || `独立流量与设备数 (${activeSubsList.length + 1}/${maxSubsCount})` }}
+            </div>
+          </button>
+        </div>
+
+        <!-- 同套餐持有 ≥2 条时，允许精确指定续费槽位 -->
+        <div v-if="selectedActionMode === 'renew' && matchedSameSubs.length > 1" class="same-plan-slot-picker">
+          <div class="same-plan-slot-label">选择要续费的订阅槽位</div>
+          <div class="same-plan-slot-list">
+            <button
+              v-for="sub in matchedSameSubs"
+              :key="sub.id"
+              type="button"
+              class="same-plan-slot-item"
+              :class="{ 'is-selected': selectedRenewSubId === Number(sub.id) }"
+              @click="selectedRenewSubId = Number(sub.id)"
+            >
+              <span class="period-radio"><span class="period-radio-dot"></span></span>
+              <div class="same-plan-slot-info">
+                <div class="same-plan-slot-title">
+                  <span>订阅 {{ getSlotNumber(sub.id) }}</span>
+                  <span v-if="sub.is_primary" class="same-plan-slot-badge">生效中</span>
+                </div>
+                <div class="same-plan-slot-meta">
+                  剩余 {{ formatRemainingBytes(sub) }} · {{ sub.billing_type === 'onetime' ? '长期有效' : formatExpireDate(sub.expired_at) }}
+                </div>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -451,6 +581,7 @@ export interface PlanPurchaseSubmitPayload {
   discountAmount: number
   finalPrice: number
   subscriptionId?: number
+  purchaseMode: 'renew' | 'new'
 }
 
 const props = withDefaults(defineProps<{
@@ -461,6 +592,8 @@ const props = withDefaults(defineProps<{
   isRenew?: boolean
   initialPeriod?: string
   initialCouponCode?: string
+  initialSubscriptionId?: number | null
+  initialPurchaseMode?: 'renew' | 'new' | ''
   activeSubscriptions?: UserSubscriptionItem[]
   maxSubscriptions?: number
 }>(), {
@@ -469,6 +602,8 @@ const props = withDefaults(defineProps<{
   isRenew: false,
   initialPeriod: '',
   initialCouponCode: '',
+  initialSubscriptionId: null,
+  initialPurchaseMode: '',
   activeSubscriptions: () => [],
   maxSubscriptions: 3
 })
@@ -483,6 +618,8 @@ const { tString, currentLocale } = useGlobalI18n()
 const authStore = useAuthStore()
 
 const selectedPeriod = ref<PurchasePeriodKey | ''>('')
+const selectedActionMode = ref<'renew' | 'new'>('renew')
+const selectedRenewSubId = ref<number | null>(null)
 const couponCode = ref('')
 const couponLoading = ref(false)
 const couponApplied = ref(false)
@@ -530,23 +667,125 @@ const userBalance = computed(() => Math.max(0, authStore.user?.balance || 0))
 const estimatedUsedBalance = computed(() => Math.min(userBalance.value, finalPrice.value))
 const estimatedPayablePrice = computed(() => Math.max(0, finalPrice.value - estimatedUsedBalance.value))
 
+const activeSubsList = computed(() => (Array.isArray(props.activeSubscriptions) ? props.activeSubscriptions : []))
+const maxSubsCount = computed(() => props.maxSubscriptions || 3)
+
+const isPlanSoldOut = computed(() => {
+  const plan = props.plan
+  if (!plan) return true
+  const cap: any = (plan as any).capacity_limit
+  if (typeof cap === 'string' || (plan as any).sell === false) return true
+  return cap !== null && cap !== undefined && Number(cap) <= 0
+})
+
+const selectedBillingType = computed<'onetime' | 'periodic'>(() =>
+  selectedPeriod.value === 'onetime' ? 'onetime' : 'periodic'
+)
+
+const matchedSameSubs = computed<UserSubscriptionItem[]>(() => {
+  const plan = props.plan
+  if (!plan || !selectedPeriod.value) return []
+  return activeSubsList.value.filter(
+    s => Number(s.plan_id) === Number(plan.id) && s.billing_type === selectedBillingType.value
+  )
+})
+
+const hasSamePlanChoice = computed(() => matchedSameSubs.value.length > 0)
+const canRenewMatched = computed(() => matchedSameSubs.value.length > 0 && Boolean(props.plan?.renew))
+const canAddNewSub = computed(() => activeSubsList.value.length < maxSubsCount.value && !isPlanSoldOut.value)
+
+const newSubDisabledReason = computed(() => {
+  if (activeSubsList.value.length >= maxSubsCount.value) {
+    return `已达 ${maxSubsCount.value}/${maxSubsCount.value} 上限`
+  }
+  if (isPlanSoldOut.value) {
+    return '当前已停售或售罄'
+  }
+  return ''
+})
+
+const selectedRenewSub = computed<UserSubscriptionItem | null>(() => {
+  if (matchedSameSubs.value.length === 0) return null
+  if (selectedRenewSubId.value) {
+    const exact = matchedSameSubs.value.find(s => Number(s.id) === Number(selectedRenewSubId.value))
+    if (exact) return exact
+  }
+  return matchedSameSubs.value.find(s => Boolean(s.is_primary)) || matchedSameSubs.value[0] || null
+})
+
+const syncPurchaseModeDefaults = (preferInitial = false) => {
+  const matched = matchedSameSubs.value
+  if (matched.length === 0) {
+    selectedRenewSubId.value = null
+    selectedActionMode.value = 'new'
+    return
+  }
+
+  const initSubId = props.initialSubscriptionId ? Number(props.initialSubscriptionId) : null
+  if (preferInitial && initSubId && matched.some(s => Number(s.id) === initSubId)) {
+    selectedRenewSubId.value = initSubId
+  } else if (!selectedRenewSubId.value || !matched.some(s => Number(s.id) === Number(selectedRenewSubId.value))) {
+    const primary = matched.find(s => Boolean(s.is_primary)) || matched[0]
+    selectedRenewSubId.value = Number(primary.id)
+  }
+
+  if (preferInitial && props.initialPurchaseMode === 'new' && canAddNewSub.value) {
+    selectedActionMode.value = 'new'
+  } else if (preferInitial && props.initialPurchaseMode === 'renew' && canRenewMatched.value) {
+    selectedActionMode.value = 'renew'
+  } else if (canRenewMatched.value) {
+    selectedActionMode.value = 'renew'
+  } else if (canAddNewSub.value) {
+    selectedActionMode.value = 'new'
+  } else {
+    selectedActionMode.value = 'renew'
+  }
+}
+
+const getSlotNumber = (subId: number) => {
+  const idx = activeSubsList.value.findIndex(s => Number(s.id) === Number(subId))
+  return idx >= 0 ? idx + 1 : subId
+}
+
+const formatRemainingBytes = (sub: UserSubscriptionItem) => {
+  const remaining = Math.max(0, Number(sub.transfer_enable || 0) - (Number(sub.u || 0) + Number(sub.d || 0)))
+  if (remaining <= 0) return '0 GB'
+  const gb = remaining / (1024 * 1024 * 1024)
+  if (gb >= 1024) return `${(gb / 1024).toFixed(2)} TB`
+  return `${gb.toFixed(gb >= 100 ? 0 : 1)} GB`
+}
+
+const formatExpireDate = (ts?: number | null) => {
+  if (!ts) return '长期有效'
+  const d = new Date(ts * 1000)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} 到期`
+}
+
 const multiSubAction = computed<{
   mode: 'new' | 'renew' | 'add' | 'limit'
   matchedSub: UserSubscriptionItem | null
   blocked: boolean
 }>(() => {
   const plan = props.plan
-  const subs = Array.isArray(props.activeSubscriptions) ? props.activeSubscriptions : []
-  const maxSubs = props.maxSubscriptions || 3
+  const subs = activeSubsList.value
+  const maxSubs = maxSubsCount.value
   if (!plan || !selectedPeriod.value) {
     return { mode: 'new', matchedSub: null, blocked: false }
   }
-  const billingType = selectedPeriod.value === 'onetime' ? 'onetime' : 'periodic'
-  const matched = subs.find(s => Number(s.plan_id) === Number(plan.id) && s.billing_type === billingType) || null
-  if (matched) {
-    return { mode: 'renew', matchedSub: matched, blocked: !plan.renew }
+  if (hasSamePlanChoice.value) {
+    if (selectedActionMode.value === 'renew') {
+      const target = selectedRenewSub.value
+      return { mode: 'renew', matchedSub: target, blocked: !canRenewMatched.value || !target }
+    }
+    if (!canAddNewSub.value) {
+      return { mode: 'limit', matchedSub: null, blocked: true }
+    }
+    return { mode: 'add', matchedSub: null, blocked: false }
   }
   if (subs.length >= maxSubs) {
+    return { mode: 'limit', matchedSub: null, blocked: true }
+  }
+  if (isPlanSoldOut.value) {
     return { mode: 'limit', matchedSub: null, blocked: true }
   }
   if (subs.length > 0) {
@@ -557,21 +796,28 @@ const multiSubAction = computed<{
 
 const multiSubNotice = computed(() => {
   const plan = props.plan
-  const subs = Array.isArray(props.activeSubscriptions) ? props.activeSubscriptions : []
-  const maxSubs = props.maxSubscriptions || 3
+  const subs = activeSubsList.value
+  const maxSubs = maxSubsCount.value
   if (!plan || !selectedPeriod.value) return ''
   const action = multiSubAction.value
   if (action.mode === 'renew') {
-    if (!plan.renew) return '该套餐已关闭续费，无法继续续费。'
+    if (!plan.renew) return '该套餐已关闭续费，可切换上方「新增独立订阅」或更换其他套餐。'
+    const slotTag = action.matchedSub && matchedSameSubs.value.length > 1
+      ? `（订阅 ${getSlotNumber(action.matchedSub.id)}）`
+      : ''
     return selectedPeriod.value === 'onetime'
-      ? `续费当前一次性订阅「${plan.name}」：当前剩余流量将自动累计叠加，不清零。`
-      : `续费当前周期订阅「${plan.name}」：仅顺延到期时间，保留当前剩余流量不变（下次定时重置日恢复配额）。`
+      ? `将续费一次性订阅「${plan.name}」${slotTag}：当前剩余流量将自动累计叠加，不清零。`
+      : `将续费周期订阅「${plan.name}」${slotTag}：仅顺延到期时间，保留当前剩余流量不变（下次定时重置日恢复配额）。`
   }
   if (action.mode === 'limit') {
-    return `您当前已持有 ${subs.length}/${maxSubs} 个有效订阅，已达上限。可续费已有订阅，或待任一订阅到期/耗尽后再新增。`
+    if (subs.length >= maxSubs) {
+      return `您当前已持有 ${subs.length}/${maxSubs} 个有效订阅，已达上限。可续费已有订阅，或待任一订阅到期/耗尽后再新增。`
+    }
+    return '该套餐当前已停售或售罄，暂无法新增订阅。'
   }
   if (action.mode === 'add') {
-    return `不会覆盖您已有的订阅！将为账号新增一条独立订阅（有效订阅 ${subs.length}/${maxSubs}），各自独立计算流量与节点。`
+    const sameHint = hasSamePlanChoice.value ? '同套餐新增将生成一条全新独立订阅，' : ''
+    return `${sameHint}不会覆盖您已有的订阅！将为账号新增一条独立订阅（有效订阅 ${subs.length + 1}/${maxSubs}），各自独立计算流量、设备数与节点。`
   }
   return ''
 })
@@ -581,13 +827,13 @@ const canSubmit = computed(() => Boolean(props.plan && selectedPeriod.value && !
 const confirmButtonText = computed(() => {
   if (props.loading) return tString('app.purchase.creatingOrder')
   const action = multiSubAction.value
-  const subs = Array.isArray(props.activeSubscriptions) ? props.activeSubscriptions : []
-  const maxSubs = props.maxSubscriptions || 3
-  if (action.mode === 'limit') return `已达 ${maxSubs} 个订阅上限`
+  const subs = activeSubsList.value
+  const maxSubs = maxSubsCount.value
+  if (action.mode === 'limit') return subs.length >= maxSubs ? `已达 ${maxSubs} 个订阅上限` : '当前不可购买'
   if (action.mode === 'renew') return planRenewLabel()
   if (action.mode === 'add') return `新增独立订阅 (${subs.length + 1}/${maxSubs})`
   if (finalPrice.value === 0) return tString('app.purchase.freeGet')
-  if (props.isRenew) return tString('app.purchase.confirmRenew')
+  if (props.isRenew && !hasSamePlanChoice.value) return tString('app.purchase.confirmRenew')
   return tString('app.purchase.confirmPurchase')
 })
 
@@ -655,6 +901,7 @@ const resetStateForPlan = () => {
   const periods = availablePeriods.value
   const preferred = resolveInitialPeriodKey(props.initialPeriod)
   selectedPeriod.value = preferred || getDefaultPlanPeriodKey(props.plan) || (periods.length > 0 ? periods[0].key : '')
+  syncPurchaseModeDefaults(true)
 
   const presetCode = (props.initialCouponCode || '').trim()
   if (presetCode) {
@@ -664,13 +911,22 @@ const resetStateForPlan = () => {
 }
 
 watch(
-  () => [props.show, props.plan?.id, props.initialPeriod, props.initialCouponCode],
+  () => [props.show, props.plan?.id, props.initialPeriod, props.initialCouponCode, props.initialSubscriptionId, props.initialPurchaseMode],
   ([visible]) => {
     if (visible) {
       resetStateForPlan()
     }
   },
   { immediate: true }
+)
+
+watch(
+  () => [selectedBillingType.value, matchedSameSubs.value.map(s => s.id).join(',')],
+  () => {
+    if (props.show) {
+      syncPurchaseModeDefaults(false)
+    }
+  }
 )
 
 const handleVisibilityChange = (val: boolean) => {
@@ -685,6 +941,7 @@ const handleClose = () => {
 
 const handleConfirm = () => {
   if (!props.plan || !selectedPeriod.value || props.loading || multiSubAction.value.blocked) return
+  const isRenewAction = multiSubAction.value.mode === 'renew'
   emit('confirm', {
     plan: props.plan,
     period: selectedPeriod.value,
@@ -693,7 +950,8 @@ const handleConfirm = () => {
     originalPrice: originalPrice.value,
     discountAmount: couponDiscount.value,
     finalPrice: finalPrice.value,
-    subscriptionId: multiSubAction.value.matchedSub?.id
+    subscriptionId: isRenewAction ? multiSubAction.value.matchedSub?.id : undefined,
+    purchaseMode: isRenewAction ? 'renew' : 'new'
   })
 }
 </script>
@@ -818,7 +1076,7 @@ const handleConfirm = () => {
 .section-promo-hint {
   font-size: 11.5px;
   font-weight: 600;
-  color: #c2410c;
+  color: #0f766e;
 }
 
 /* 订阅周期网格 */
@@ -874,13 +1132,16 @@ const handleConfirm = () => {
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
 }
 
-.period-corner-badge.is-recommend {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  color: #ffffff;
+.period-corner-badge.is-recommend,
+.period-corner-badge.is-hot {
+  background: #e6f7f4;
+  border: 1px solid rgba(13, 148, 136, 0.28);
+  color: #0f766e;
 }
 
-.period-corner-badge.is-hot {
-  background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
+.period-option.is-selected .period-corner-badge {
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  border-color: transparent;
   color: #ffffff;
 }
 
@@ -892,7 +1153,8 @@ const handleConfirm = () => {
   flex-shrink: 0;
 }
 
-.period-monthly-eq {
+.period-monthly-eq,
+.period-option.is-hot-period .period-monthly-eq {
   font-size: 11px;
   font-weight: 600;
   color: #0f766e;
@@ -901,26 +1163,27 @@ const handleConfirm = () => {
   font-variant-numeric: tabular-nums;
 }
 
-.period-option.is-hot-period .period-monthly-eq {
-  color: #c2410c;
-}
-
 .modal-promo-nudge {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(255, 247, 237, 0.9) 0%, rgba(240, 253, 250, 0.9) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.24);
+  background: rgba(240, 253, 250, 0.8);
+  border: 1px solid rgba(13, 148, 136, 0.18);
 }
 
-.modal-promo-chip {
-  flex: 1 1 180px;
-  padding: 5px 9px;
+.modal-promo-chip,
+.modal-promo-chip.is-hot {
+  flex: 1 1 200px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
   border-radius: 8px;
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.88);
   color: #334155;
   font-size: 11.5px;
   font-weight: 600;
@@ -933,20 +1196,39 @@ const handleConfirm = () => {
   -webkit-appearance: none;
 }
 
-.modal-promo-chip.is-hot {
-  background: rgba(255, 237, 213, 0.72);
-  border-color: rgba(249, 115, 22, 0.22);
-  color: #c2410c;
-}
-
-.modal-promo-chip.is-selected {
-  border-color: rgba(13, 148, 136, 0.5);
+.modal-promo-chip:hover:not(.is-selected) {
+  border-color: rgba(13, 148, 136, 0.34);
+  background: #ffffff;
   color: #0f766e;
 }
 
+.modal-promo-chip.is-selected,
 .modal-promo-chip.is-hot.is-selected {
-  border-color: rgba(234, 88, 12, 0.55);
-  color: #c2410c;
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.14) 0%, rgba(16, 185, 129, 0.08) 100%);
+  border-color: #0d9488;
+  color: #0f766e;
+  font-weight: 700;
+  box-shadow: 0 2px 8px -3px rgba(13, 148, 136, 0.3);
+}
+
+.modal-promo-chip-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal-promo-chip-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(13, 148, 136, 0.11);
+  color: #0f766e;
+}
+
+.modal-promo-chip.is-selected .modal-promo-chip-tag {
+  background: #0d9488;
+  color: #ffffff;
 }
 
 .period-option:hover:not(.is-selected) {
@@ -1310,38 +1592,253 @@ const handleConfirm = () => {
 }
 
 :global(html.dark) .section-promo-hint {
-  color: #fdba74;
-}
-
-:global(html.dark) .period-monthly-eq {
   color: #5eead4;
 }
 
+:global(html.dark) .period-corner-badge.is-recommend,
+:global(html.dark) .period-corner-badge.is-hot {
+  background: rgba(19, 42, 46, 0.96);
+  border-color: rgba(45, 212, 191, 0.35);
+  color: #5eead4;
+}
+
+:global(html.dark) .period-option.is-selected .period-corner-badge {
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+:global(html.dark) .period-monthly-eq,
 :global(html.dark) .period-option.is-hot-period .period-monthly-eq {
-  color: #fdba74;
+  color: #5eead4;
 }
 
 :global(html.dark) .modal-promo-nudge {
-  background: linear-gradient(135deg, rgba(234, 88, 12, 0.12) 0%, rgba(13, 148, 136, 0.12) 100%);
-  border-color: rgba(251, 146, 60, 0.28);
+  background: rgba(13, 148, 136, 0.10);
+  border-color: rgba(45, 212, 191, 0.22);
 }
 
-:global(html.dark) .modal-promo-chip {
+:global(html.dark) .modal-promo-chip,
+:global(html.dark) .modal-promo-chip.is-hot {
   background: rgba(15, 23, 42, 0.65);
+  border-color: rgba(148, 163, 184, 0.14);
   color: #cbd5e1;
 }
 
-:global(html.dark) .modal-promo-chip.is-hot {
-  background: rgba(234, 88, 12, 0.2);
-  border-color: rgba(251, 146, 60, 0.3);
-  color: #fed7aa;
-}
-
-:global(html.dark) .modal-promo-chip.is-selected {
+:global(html.dark) .modal-promo-chip:hover:not(.is-selected) {
+  border-color: rgba(45, 212, 191, 0.38);
   color: #5eead4;
 }
 
+:global(html.dark) .modal-promo-chip.is-selected,
 :global(html.dark) .modal-promo-chip.is-hot.is-selected {
-  color: #fed7aa;
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.24) 0%, rgba(16, 185, 129, 0.14) 100%);
+  border-color: #2dd4bf;
+  color: #5eead4;
+}
+
+:global(html.dark) .modal-promo-chip-tag {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5eead4;
+}
+
+:global(html.dark) .modal-promo-chip.is-selected .modal-promo-chip-tag {
+  background: #14b8a6;
+  color: #042f2e;
+}
+
+/* 同套餐「续费 / 新增」切换卡片与多槽位选择器 */
+.same-plan-choice-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.same-plan-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.same-plan-mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(15, 23, 42, 0.10);
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.same-plan-mode-card:hover:not(.is-disabled):not(.is-selected) {
+  border-color: rgba(13, 148, 136, 0.45);
+  background: rgba(13, 148, 136, 0.03);
+}
+
+.same-plan-mode-card.is-selected {
+  border-color: #0d9488;
+  background: rgba(13, 148, 136, 0.07);
+  box-shadow: 0 0 0 1px rgba(13, 148, 136, 0.16);
+}
+
+.same-plan-mode-card.is-selected .period-radio {
+  border-color: #0d9488;
+}
+
+.same-plan-mode-card.is-selected .period-radio-dot {
+  transform: scale(1);
+  background: #0d9488;
+}
+
+.same-plan-mode-card.is-disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  background: #f8fafc;
+}
+
+.same-plan-mode-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.same-plan-mode-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.same-plan-mode-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #64748b;
+  padding-left: 22px;
+}
+
+.same-plan-slot-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8faf9;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.same-plan-slot-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.same-plan-slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.same-plan-slot-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.same-plan-slot-item.is-selected {
+  border-color: #0d9488;
+  background: rgba(13, 148, 136, 0.06);
+}
+
+.same-plan-slot-item.is-selected .period-radio {
+  border-color: #0d9488;
+}
+
+.same-plan-slot-item.is-selected .period-radio-dot {
+  transform: scale(1);
+  background: #0d9488;
+}
+
+.same-plan-slot-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.same-plan-slot-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.same-plan-slot-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(13, 148, 136, 0.14);
+  color: #0f766e;
+}
+
+.same-plan-slot-meta {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+:global(html.dark) .same-plan-mode-card {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+:global(html.dark) .same-plan-mode-card.is-selected {
+  border-color: #2dd4bf;
+  background: rgba(20, 184, 166, 0.16);
+}
+
+:global(html.dark) .same-plan-mode-card.is-disabled {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+:global(html.dark) .same-plan-mode-title,
+:global(html.dark) .same-plan-slot-title {
+  color: #f1f5f9;
+}
+
+:global(html.dark) .same-plan-mode-desc,
+:global(html.dark) .same-plan-slot-meta,
+:global(html.dark) .same-plan-slot-label {
+  color: #94a3b8;
+}
+
+:global(html.dark) .same-plan-slot-picker {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+:global(html.dark) .same-plan-slot-item {
+  background: rgba(15, 23, 42, 0.7);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+:global(html.dark) .same-plan-slot-item.is-selected {
+  border-color: #2dd4bf;
+  background: rgba(20, 184, 166, 0.14);
+}
+
+:global(html.dark) .same-plan-slot-badge {
+  background: rgba(45, 212, 191, 0.18);
+  color: #5eead4;
 }
 </style>

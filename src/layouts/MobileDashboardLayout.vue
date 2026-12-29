@@ -28,7 +28,7 @@
           </template>
         </button>
 
-        <!-- 右侧：一体化玻璃工具胶囊组（公告 / 签到 / 语言 / 主题） -->
+        <!-- 右侧：一体化玻璃工具胶囊组（公告 / 签到 / 语言 / 主题 / 退出登录） -->
         <div class="header-actions">
           <button
             type="button"
@@ -49,6 +49,19 @@
           </div>
           <LanguageToggle theme="mint" size="icon" type="dropdown" />
           <ThemeToggle />
+          <button
+            type="button"
+            class="mobile-logout-header-btn"
+            :aria-label="tString('navigation.logout')"
+            :title="tString('navigation.logout')"
+            @click="openLogoutConfirm"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </button>
         </div>
       </div>
     </header>
@@ -103,6 +116,25 @@
                 <n-icon :component="item.icon" :size="20" />
               </span>
               <span class="mobile-menu-item-label">{{ item.label }}</span>
+            </button>
+          </div>
+
+          <div class="mobile-menu-footer">
+            <button
+              type="button"
+              class="mobile-menu-user"
+              @click="handleNavClick('Profile')"
+            >
+              <span class="mobile-menu-user-avatar" aria-hidden="true">{{ userAvatarLetter }}</span>
+              <span class="mobile-menu-user-email">{{ authStore.user?.email || tString('app.dashboard.userFallback') }}</span>
+            </button>
+            <button
+              type="button"
+              class="mobile-menu-logout-btn"
+              @click="openLogoutConfirm"
+            >
+              <n-icon :component="LogOutOutline" :size="15" />
+              <span>{{ tString('navigation.logout') }}</span>
             </button>
           </div>
         </nav>
@@ -234,6 +266,41 @@
       </Transition>
     </Teleport>
 
+    <!-- 移动端退出登录确认弹窗 -->
+    <Teleport to="body">
+      <Transition name="sheet-fade">
+        <div
+          v-if="showLogoutConfirm"
+          class="mobile-logout-overlay"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="tString('navigation.logout')"
+          @click.self="showLogoutConfirm = false"
+        >
+          <div class="mobile-logout-modal" @click.stop>
+            <div class="mobile-logout-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </div>
+            <h3 class="mobile-logout-title">{{ logoutCopy.title }}</h3>
+            <p class="mobile-logout-desc">{{ logoutCopy.desc }}</p>
+            <div v-if="authStore.user?.email" class="mobile-logout-email">{{ authStore.user.email }}</div>
+            <div class="mobile-logout-actions">
+              <button type="button" class="mobile-logout-cancel" @click="showLogoutConfirm = false">
+                {{ tString('app.common.cancel') }}
+              </button>
+              <button type="button" class="mobile-logout-confirm" @click="confirmLogout">
+                {{ logoutCopy.confirm }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
     <!-- 移动端定制在线客服悬浮球（位于底部胶囊栏上方安全区） -->
     <SupportLauncher is-mobile />
   </div>
@@ -251,9 +318,11 @@ import {
   ChatbubbleEllipsesOutline,
   StatsChartOutline,
   PersonOutline,
-  DocumentTextOutline
+  DocumentTextOutline,
+  LogOutOutline
 } from '@vicons/ionicons5'
 import { useAuthStore } from '@/stores/auth'
+import { useMessage } from '@/composables/useToast'
 import { apiClient, type Notice } from '@/api/client'
 import { getLogoConfig, getPermanentEntryConfig } from '@/utils/configLoader'
 import {
@@ -274,10 +343,12 @@ import { useGlobalI18n } from '@/i18n'
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
-const { tString } = useGlobalI18n()
+const message = useMessage()
+const { tString, currentLocale } = useGlobalI18n()
 
-// 公告弹窗、顶栏滚动胶囊态与左下角收起式菜单状态
+// 公告弹窗、退出确认弹窗、顶栏滚动胶囊态与左下角收起式菜单状态
 const showNoticeListModal = ref(false)
+const showLogoutConfirm = ref(false)
 const notices = ref<Notice[]>([])
 const noticesLoading = ref(false)
 const noticesLoaded = ref(false)
@@ -400,9 +471,44 @@ const handleContentScroll = () => {
   })
 }
 
+const userAvatarLetter = computed(() => {
+  const email = authStore.user?.email?.trim()
+  return email ? email[0].toUpperCase() : 'U'
+})
+
+const logoutCopy = computed(() =>
+  currentLocale.value === 'en-US'
+    ? {
+        title: 'Sign Out',
+        desc: 'Are you sure you want to sign out of your current account?',
+        confirm: 'Sign Out'
+      }
+    : {
+        title: '确认退出登录',
+        desc: '退出后将返回登录页，您可以重新登录或切换其他账号。',
+        confirm: '确认退出'
+      }
+)
+
+const openLogoutConfirm = () => {
+  closeMenu()
+  showNoticeListModal.value = false
+  showLogoutConfirm.value = true
+}
+
+const confirmLogout = () => {
+  showLogoutConfirm.value = false
+  closeMenu()
+  authStore.logout()
+  message.success(tString('common.success.logout'))
+  router.replace('/login')
+}
+
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
-    if (isMenuOpen.value) {
+    if (showLogoutConfirm.value) {
+      showLogoutConfirm.value = false
+    } else if (isMenuOpen.value) {
       closeMenu()
     } else if (showNoticeListModal.value) {
       showNoticeListModal.value = false
@@ -571,7 +677,7 @@ const handleNavClick = (key: string) => {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  max-width: calc(100% - 140px);
+  max-width: calc(100% - 172px);
   padding: 2px 6px 2px 2px;
   border: none;
   background: transparent;
@@ -658,6 +764,7 @@ const handleNavClick = (key: string) => {
 }
 
 .mobile-notice-btn,
+.mobile-logout-header-btn,
 .header-actions :deep(.theme-toggle-trigger),
 .header-actions :deep(.language-trigger),
 .header-actions :deep(.checkin-btn) {
@@ -685,12 +792,17 @@ const handleNavClick = (key: string) => {
 }
 
 .mobile-notice-btn:active,
+.mobile-logout-header-btn:active,
 .header-actions :deep(.theme-toggle-trigger:active),
 .header-actions :deep(.language-trigger:active),
 .header-actions :deep(.checkin-btn:active) {
   background: rgba(255, 255, 255, 0.9) !important;
   color: #1f6b5b !important;
   transform: scale(0.94) !important;
+}
+
+.mobile-logout-header-btn:active {
+  color: #dc2626 !important;
 }
 
 .mobile-notice-btn.is-open,
@@ -701,6 +813,7 @@ const handleNavClick = (key: string) => {
 }
 
 .mobile-header.is-compact .mobile-notice-btn,
+.mobile-header.is-compact .mobile-logout-header-btn,
 .mobile-header.is-compact .header-actions :deep(.theme-toggle-trigger),
 .mobile-header.is-compact .header-actions :deep(.language-trigger),
 .mobile-header.is-compact .header-actions :deep(.checkin-btn) {
@@ -711,8 +824,9 @@ const handleNavClick = (key: string) => {
   min-height: 28px !important;
 }
 
-/* 统一四个按钮内部 SVG 图标大小与居中对齐 */
+/* 统一五个按钮内部 SVG 图标大小与居中对齐 */
 .mobile-notice-btn svg,
+.mobile-logout-header-btn svg,
 .header-actions :deep(.theme-toggle-trigger svg),
 .header-actions :deep(.language-trigger svg),
 .header-actions :deep(.checkin-btn svg) {
@@ -861,10 +975,16 @@ const handleNavClick = (key: string) => {
 }
 
 :global(html.dark) .mobile-notice-btn,
+:global(html.dark) .mobile-logout-header-btn,
 :global(html.dark) .header-actions :deep(.theme-toggle-trigger),
 :global(html.dark) .header-actions :deep(.language-trigger),
 :global(html.dark) .header-actions :deep(.checkin-btn) {
   color: #cbd5e1 !important;
+}
+
+:global(html.dark) .mobile-logout-header-btn:active {
+  background: rgba(239, 68, 68, 0.18) !important;
+  color: #f87171 !important;
 }
 
 :global(html.dark) .mobile-notice-btn:active,
@@ -1388,5 +1508,232 @@ html.dark .mobile-notice-item-content a {
 
 html.dark .mobile-notice-state {
   color: #94a3b8;
+}
+
+/* ==================== 移动端菜单底部账号与退出栏 ==================== */
+.mobile-menu-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-menu-user {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 6px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-menu-user:active {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.mobile-menu-user-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1f6b5b 0%, #298773 100%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mobile-menu-user-email {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.mobile-menu-logout-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, transform 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-menu-logout-btn:active {
+  transform: scale(0.95);
+  background: rgba(239, 68, 68, 0.16);
+}
+
+html.dark .mobile-menu-footer {
+  border-top-color: rgba(148, 163, 184, 0.14);
+}
+
+html.dark .mobile-menu-user {
+  color: #cbd5e1;
+}
+
+html.dark .mobile-menu-user:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+html.dark .mobile-menu-logout-btn {
+  border-color: rgba(248, 113, 113, 0.3);
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+/* ==================== 移动端退出登录确认弹窗 ==================== */
+.mobile-logout-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.mobile-logout-modal {
+  width: 100%;
+  max-width: 340px;
+  padding: 22px 20px 18px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.mobile-logout-icon {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 12px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
+.mobile-logout-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mobile-logout-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.mobile-logout-email {
+  margin-top: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  word-break: break-all;
+}
+
+.mobile-logout-actions {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mobile-logout-cancel,
+.mobile-logout-confirm {
+  height: 40px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.12s ease, filter 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-logout-cancel {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.mobile-logout-confirm {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -4px rgba(220, 38, 38, 0.4);
+}
+
+.mobile-logout-cancel:active,
+.mobile-logout-confirm:active {
+  transform: scale(0.97);
+}
+
+html.dark .mobile-logout-overlay {
+  background: rgba(2, 6, 23, 0.68);
+}
+
+html.dark .mobile-logout-modal {
+  background: #121a22;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+html.dark .mobile-logout-icon {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+}
+
+html.dark .mobile-logout-title {
+  color: #f1f5f9;
+}
+
+html.dark .mobile-logout-desc {
+  color: #94a3b8;
+}
+
+html.dark .mobile-logout-email {
+  background: rgba(30, 41, 59, 0.65);
+  border-color: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+}
+
+html.dark .mobile-logout-cancel {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
 }
 </style>

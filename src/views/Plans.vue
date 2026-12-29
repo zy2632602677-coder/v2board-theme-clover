@@ -209,7 +209,7 @@
                     >
                       <span class="promo-item-main">{{ anchor.summaryText }}</span>
                       <span
-                        v-if="anchor.tone === 'recommend' && anchor.tagText"
+                        v-if="anchor.tagText"
                         class="promo-item-tag"
                       >
                         {{ anchor.tagText }}
@@ -336,6 +336,8 @@
       :max-subscriptions="maxSubCount"
       :initial-period="initialModalPeriod"
       :initial-coupon-code="initialModalCoupon"
+      :initial-subscription-id="initialModalSubscriptionId"
+      :initial-purchase-mode="initialModalPurchaseMode"
       @update:show="showPurchaseModal = $event"
       @close="handlePurchaseModalClose"
       @confirm="handlePurchaseConfirm"
@@ -1115,6 +1117,8 @@ const showPurchaseModal = ref(false)
 const activePurchasePlan = ref<Plan | null>(null)
 const initialModalPeriod = ref('')
 const initialModalCoupon = ref('')
+const initialModalSubscriptionId = ref<number | null>(null)
+const initialModalPurchaseMode = ref<'renew' | 'new' | ''>('')
 const creatingOrder = ref(false)
 const showUnpaidConflictModal = ref(false)
 const unpaidConflictMessage = ref('')
@@ -1448,11 +1452,21 @@ const applyAutoBuyQuery = () => {
       allPlans.value.find(p => p.name.toLowerCase().includes(lower))
   }
 
-  if (targetPlan && !isSoldOut(targetPlan)) {
+  if (targetPlan) {
     const queryPeriod = String(route.query.period || '').trim()
-    initialModalPeriod.value = queryPeriod
-    initialModalCoupon.value = String(route.query.code || '').trim()
-    goToPurchasePage(targetPlan, queryPeriod)
+    const querySubIdRaw = Number(route.query.subscription_id || 0)
+    const querySubId = Number.isFinite(querySubIdRaw) && querySubIdRaw > 0 ? querySubIdRaw : null
+    const queryModeRaw = String(route.query.mode || '').trim().toLowerCase()
+    const queryMode: 'renew' | 'new' | '' = queryModeRaw === 'renew' ? 'renew' : (queryModeRaw === 'new' ? 'new' : '')
+    const canOpenForRenew = queryMode === 'renew' && Boolean(targetPlan.renew) && isCurrentPlan(targetPlan)
+
+    if (!isSoldOut(targetPlan) || canOpenForRenew) {
+      initialModalPeriod.value = queryPeriod
+      initialModalCoupon.value = String(route.query.code || '').trim()
+      initialModalSubscriptionId.value = querySubId
+      initialModalPurchaseMode.value = queryMode
+      goToPurchasePage(targetPlan, queryPeriod)
+    }
   }
 }
 
@@ -1460,6 +1474,8 @@ const handlePurchaseModalClose = () => {
   showPurchaseModal.value = false
   initialModalPeriod.value = ''
   initialModalCoupon.value = ''
+  initialModalSubscriptionId.value = null
+  initialModalPurchaseMode.value = ''
 }
 
 const goToPendingOrders = () => {
@@ -1518,12 +1534,14 @@ const isCurrentPlan = (plan: Plan) => {
 const getPlanActionMeta = (plan: Plan): { mode: 'renew' | 'add' | 'limit' | 'buy'; label: string; disabled: boolean } => {
   const activeSubs = userActiveSubscriptions.value
   const matched = activeSubs.filter(s => Number(s.plan_id) === Number(plan.id))
-  const hasPeriodic = isRegularPlan(plan)
-  const hasOnetime = plan.onetime_price !== null
+  const canAddMore = activeSubs.length < maxSubCount.value && !isSoldOut(plan)
 
   if (matched.length > 0) {
-    if (hasPeriodic && hasOnetime && matched.length === 1 && activeSubs.length < maxSubCount.value) {
-      return { mode: 'renew', label: '续费 / 新增计费类型', disabled: false }
+    if (plan.renew && canAddMore) {
+      return { mode: 'renew', label: '续费 / 新增订阅', disabled: false }
+    }
+    if (!plan.renew && canAddMore) {
+      return { mode: 'add', label: `新增独立订阅 (${activeSubs.length}/${maxSubCount.value})`, disabled: false }
     }
     if (!plan.renew) {
       return { mode: 'renew', label: tString('app.plans.currentPlan'), disabled: true }
@@ -2199,14 +2217,21 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
   creatingOrder.value = true
 
   try {
-    const orderPayload: { plan_id: number; period: string; coupon_code?: string; subscription_id?: number } = {
+    const orderPayload: {
+      plan_id: number
+      period: string
+      coupon_code?: string
+      subscription_id?: number
+      purchase_mode?: 'auto' | 'renew' | 'new'
+    } = {
       plan_id: payload.plan.id,
-      period: payload.cycle
+      period: payload.cycle,
+      purchase_mode: payload.purchaseMode
     }
     if (payload.couponCode) {
       orderPayload.coupon_code = payload.couponCode
     }
-    if (payload.subscriptionId) {
+    if (payload.purchaseMode === 'renew' && payload.subscriptionId) {
       orderPayload.subscription_id = payload.subscriptionId
     }
 
@@ -3398,7 +3423,8 @@ const formatMoney = (amount?: number) => {
   gap: 8px;
 }
 
-.price-active-promo {
+.price-active-promo,
+.price-active-promo.is-hot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3411,12 +3437,6 @@ const formatMoney = (amount?: number) => {
   background: rgba(13, 148, 136, 0.09);
   border: 1px solid rgba(13, 148, 136, 0.18);
   font-variant-numeric: tabular-nums;
-}
-
-.price-active-promo.is-hot {
-  color: #c2410c;
-  background: rgba(249, 115, 22, 0.10);
-  border-color: rgba(249, 115, 22, 0.24);
 }
 
 /* 卡片内快捷周期切换按钮行 */
@@ -3465,17 +3485,12 @@ const formatMoney = (amount?: number) => {
   color: #0f766e;
 }
 
-.period-switch-btn.is-active {
+.period-switch-btn.is-active,
+.period-switch-btn.is-hot.is-active {
   background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
   border-color: #0d9488;
   color: #ffffff;
   box-shadow: 0 4px 12px -4px rgba(13, 148, 136, 0.45);
-}
-
-.period-switch-btn.is-hot.is-active {
-  background: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
-  border-color: #ea580c;
-  box-shadow: 0 4px 14px -4px rgba(234, 88, 12, 0.48);
 }
 
 .period-switch-badge {
@@ -3489,14 +3504,10 @@ const formatMoney = (amount?: number) => {
   letter-spacing: 0.01em;
 }
 
-.period-switch-badge.is-recommend {
-  background: rgba(245, 158, 11, 0.16);
-  color: #b45309;
-}
-
+.period-switch-badge.is-recommend,
 .period-switch-badge.is-hot {
-  background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
-  color: #ffffff;
+  background: rgba(13, 148, 136, 0.12);
+  color: #0f766e;
 }
 
 .period-switch-btn.is-active .period-switch-badge {
@@ -3509,8 +3520,8 @@ const formatMoney = (amount?: number) => {
   margin: 0 18px 14px;
   padding: 9px 11px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(255, 247, 237, 0.92) 0%, rgba(240, 253, 250, 0.92) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.24);
+  background: rgba(240, 253, 250, 0.78);
+  border: 1px solid rgba(13, 148, 136, 0.18);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -3531,14 +3542,14 @@ const formatMoney = (amount?: number) => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #f97316, #0d9488);
+  background: #0d9488;
   flex-shrink: 0;
 }
 
 .plan-promo-headline {
   font-size: 11px;
   font-weight: 700;
-  color: #b45309;
+  color: #0f766e;
   letter-spacing: 0.02em;
 }
 
@@ -3548,16 +3559,17 @@ const formatMoney = (amount?: number) => {
   gap: 5px;
 }
 
-.plan-promo-item {
+.plan-promo-item,
+.plan-promo-item.is-hot {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 5px 8px;
+  padding: 6px 9px;
   border-radius: 8px;
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: rgba(255, 255, 255, 0.86);
   color: #334155;
   font-size: 11.5px;
   font-weight: 600;
@@ -3570,31 +3582,20 @@ const formatMoney = (amount?: number) => {
   -webkit-appearance: none;
 }
 
-.plan-promo-item:hover {
+.plan-promo-item:hover:not(.is-active),
+.plan-promo-item.is-hot:hover:not(.is-active) {
   background: #ffffff;
-  border-color: rgba(13, 148, 136, 0.28);
+  border-color: rgba(13, 148, 136, 0.34);
   color: #0f766e;
 }
 
-.plan-promo-item.is-hot {
-  color: #c2410c;
-  background: rgba(255, 237, 213, 0.65);
-  border-color: rgba(249, 115, 22, 0.22);
-}
-
-.plan-promo-item.is-hot:hover {
-  background: rgba(255, 237, 213, 0.92);
-  border-color: rgba(234, 88, 12, 0.42);
-}
-
-.plan-promo-item.is-active {
-  border-color: rgba(13, 148, 136, 0.48);
-  box-shadow: 0 2px 8px -4px rgba(13, 148, 136, 0.35);
-}
-
+.plan-promo-item.is-active,
 .plan-promo-item.is-hot.is-active {
-  border-color: rgba(234, 88, 12, 0.56);
-  box-shadow: 0 2px 8px -4px rgba(234, 88, 12, 0.35);
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.14) 0%, rgba(16, 185, 129, 0.08) 100%);
+  border-color: #0d9488;
+  color: #0f766e;
+  font-weight: 700;
+  box-shadow: 0 3px 10px -3px rgba(13, 148, 136, 0.32);
 }
 
 .promo-item-main {
@@ -3608,8 +3609,15 @@ const formatMoney = (amount?: number) => {
   border-radius: 999px;
   font-size: 10px;
   font-weight: 700;
-  background: rgba(13, 148, 136, 0.12);
+  background: rgba(13, 148, 136, 0.11);
   color: #0f766e;
+  transition: all 0.16s ease;
+}
+
+.plan-promo-item.is-active .promo-item-tag,
+.plan-promo-item.is-hot.is-active .promo-item-tag {
+  background: #0d9488;
+  color: #ffffff;
 }
 
 @media (max-width: 768px) {
@@ -3627,16 +3635,11 @@ const formatMoney = (amount?: number) => {
   }
 }
 
-:global(html.dark) .price-active-promo {
+:global(html.dark) .price-active-promo,
+:global(html.dark) .price-active-promo.is-hot {
   color: #5eead4;
   background: rgba(20, 184, 166, 0.14);
   border-color: rgba(45, 212, 191, 0.28);
-}
-
-:global(html.dark) .price-active-promo.is-hot {
-  color: #fdba74;
-  background: rgba(249, 115, 22, 0.16);
-  border-color: rgba(251, 146, 60, 0.32);
 }
 
 :global(html.dark) .period-switch-btn {
@@ -3651,40 +3654,61 @@ const formatMoney = (amount?: number) => {
   color: #5eead4;
 }
 
-:global(html.dark) .period-switch-badge.is-recommend {
-  background: rgba(251, 191, 36, 0.18);
-  color: #fcd34d;
-}
-
-:global(html.dark) .plan-promo-strip {
-  background: linear-gradient(135deg, rgba(234, 88, 12, 0.11) 0%, rgba(13, 148, 136, 0.12) 100%);
-  border-color: rgba(251, 146, 60, 0.26);
-}
-
-:global(html.dark) .plan-promo-headline {
-  color: #fdba74;
-}
-
-:global(html.dark) .plan-promo-item {
-  background: rgba(15, 23, 42, 0.62);
-  color: #e2e8f0;
-}
-
-:global(html.dark) .plan-promo-item:hover {
-  background: rgba(15, 23, 42, 0.88);
-  border-color: rgba(45, 212, 191, 0.36);
+:global(html.dark) .period-switch-badge.is-recommend,
+:global(html.dark) .period-switch-badge.is-hot {
+  background: rgba(45, 212, 191, 0.16);
   color: #5eead4;
 }
 
+:global(html.dark) .period-switch-btn.is-active .period-switch-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+:global(html.dark) .plan-promo-strip {
+  background: rgba(13, 148, 136, 0.10);
+  border-color: rgba(45, 212, 191, 0.22);
+}
+
+:global(html.dark) .plan-promo-dot {
+  background: #2dd4bf;
+}
+
+:global(html.dark) .plan-promo-headline {
+  color: #5eead4;
+}
+
+:global(html.dark) .plan-promo-item,
 :global(html.dark) .plan-promo-item.is-hot {
-  background: rgba(234, 88, 12, 0.18);
-  border-color: rgba(251, 146, 60, 0.3);
-  color: #fed7aa;
+  background: rgba(15, 23, 42, 0.64);
+  border-color: rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+}
+
+:global(html.dark) .plan-promo-item:hover:not(.is-active),
+:global(html.dark) .plan-promo-item.is-hot:hover:not(.is-active) {
+  background: rgba(15, 23, 42, 0.88);
+  border-color: rgba(45, 212, 191, 0.38);
+  color: #5eead4;
+}
+
+:global(html.dark) .plan-promo-item.is-active,
+:global(html.dark) .plan-promo-item.is-hot.is-active {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.24) 0%, rgba(16, 185, 129, 0.14) 100%);
+  border-color: #2dd4bf;
+  color: #5eead4;
+  box-shadow: 0 3px 12px -3px rgba(20, 184, 166, 0.4);
 }
 
 :global(html.dark) .promo-item-tag {
   background: rgba(45, 212, 191, 0.16);
   color: #5eead4;
+}
+
+:global(html.dark) .plan-promo-item.is-active .promo-item-tag,
+:global(html.dark) .plan-promo-item.is-hot.is-active .promo-item-tag {
+  background: #14b8a6;
+  color: #042f2e;
 }
 
 .price-value {

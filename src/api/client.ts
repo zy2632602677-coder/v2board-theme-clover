@@ -325,6 +325,7 @@ export interface CreateOrderRequest {
   period: string
   coupon_code?: string
   subscription_id?: number
+  purchase_mode?: 'auto' | 'renew' | 'new'
   deposit_amount?: number // 充值金额（分）
 }
 

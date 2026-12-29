@@ -50,6 +50,15 @@
             </AppButton>
           </div>
 
+          <!-- 校园网/受限网络环境自动兼容提示 -->
+          <div class="dialog-campus-notice" role="note">
+            <svg class="dialog-campus-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>{{ campusNetNoticeText }}</span>
+          </div>
+
           <!-- 二维码区域 -->
           <div class="qrcode-section">
             <div class="qrcode-label">{{ tString('app.subscription.scanQr') }}</div>
@@ -108,6 +117,15 @@
             </AppButton>
           </div>
 
+          <!-- 校园网/受限网络环境自动兼容提示 -->
+          <div class="dialog-campus-notice" role="note">
+            <svg class="dialog-campus-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>{{ campusNetNoticeText }}</span>
+          </div>
+
           <!-- 订阅链接显示 -->
           <div class="subscription-url-display">
             <div class="url-label">{{ tString('app.subscription.subscribeUrl') }}</div>
@@ -134,7 +152,13 @@ import AppButton from '@/components/ui/AppButton.vue'
 import { useGlobalI18n } from '@/i18n'
 import type { SubscribeInfo } from '@/api/client'
 
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
+
+const campusNetNoticeText = computed(() =>
+  currentLocale.value === 'en-US'
+    ? 'On campus or restricted networks, please download the official client — it automatically detects your network environment and adapts compatibility to prevent connection issues.'
+    : '在校园网/受限网络下使用请下载官方客户端，内部会检测网络环境后自动兼容，防止网络不可用的情况。'
+)
 
 // Props定义
 interface Props {
@@ -809,5 +833,36 @@ onMounted(() => {
   background: rgba(15, 23, 42, 0.6);
   border-color: rgba(148, 163, 184, 0.18);
   color: #cbd5e1;
+}
+
+.dialog-campus-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(13, 148, 136, 0.07);
+  border: 1px solid rgba(13, 148, 136, 0.18);
+  color: #0f766e;
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.dialog-campus-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #0d9488;
+}
+
+:global(html.dark) .dialog-campus-notice {
+  background: rgba(20, 184, 166, 0.11);
+  border-color: rgba(45, 212, 191, 0.24);
+  color: #99f6e4;
+}
+
+:global(html.dark) .dialog-campus-icon {
+  color: #2dd4bf;
 }
 </style>

@@ -209,12 +209,25 @@
             :placeholder="tString('app.subscription.subscribeUrl')"
           />
 
+          <n-alert
+            type="success"
+            :bordered="false"
+            style="margin-top: 12px;"
+          >
+            {{ currentLocale === 'en-US'
+              ? 'On campus or restricted networks, please download the official client — it automatically detects your network environment and adapts compatibility to prevent connection issues.'
+              : '在校园网/受限网络下使用请下载官方客户端，内部会检测网络环境后自动兼容，防止网络不可用的情况。' }}
+          </n-alert>
+
           <n-divider title-placement="left">{{ tString('app.subscription.clientConfig') }}</n-divider>
           
           <n-grid :cols="2" :x-gap="12" :y-gap="12" responsive="screen">
             <n-grid-item>
               <n-card size="small" :title="tString('app.dashboard.universalSubscribe')">
                 <n-space vertical>
+                  <n-button block @click="openSubscribeUrl('meta')">
+                    Nextin (iOS 推荐)
+                  </n-button>
                   <n-button block @click="openSubscribeUrl('clash')">
                     Clash / ClashMeta
                   </n-button>
@@ -314,7 +327,7 @@ import { isXboardBackend } from '@/utils/configLoader'
 import { copyText } from '@/utils/clipboard'
 import { useGlobalI18n } from '@/i18n'
 
-const { tString } = useGlobalI18n()
+const { tString, currentLocale } = useGlobalI18n()
 
 const router = useRouter()
 const message = useMessage()
@@ -445,7 +458,15 @@ const handleSwitchPrimaryFromModal = async (sub: UserSubscriptionItem) => {
 const handleRenewFromModal = (sub: UserSubscriptionItem) => {
   showDetailModal.value = false
   if (sub?.plan_id) {
-    router.push(`/plans?auto_buy=${sub.plan_id}`)
+    const query: Record<string, string> = {
+      auto_buy: String(sub.plan_id),
+      subscription_id: String(sub.id),
+      mode: 'renew'
+    }
+    if (sub.billing_type === 'onetime') {
+      query.period = 'onetime'
+    }
+    router.push({ path: '/plans', query })
   } else {
     router.push('/plans')
   }

@@ -263,7 +263,7 @@
                 <div class="mobile-quick-sub-copy">
                   <div class="mobile-quick-sub-title">
                     <span>{{ tString('app.dashboard.subscriptionLinks') }}</span>
-                    <span v-if="visitorPlatform === 'ios'" class="mobile-quick-sub-ios-tag">iOS 推荐</span>
+                    <span v-if="visitorPlatform === 'ios'" class="mobile-quick-sub-ios-tag">Nextin 一键导入</span>
                   </div>
                   <div class="mobile-quick-sub-desc">{{ trendCopy.universalDesc }}</div>
                 </div>
@@ -285,6 +285,13 @@
                   </svg>
                   <span>{{ tString('app.subscription.oneClickImport') }}</span>
                 </button>
+              </div>
+              <div class="sub-campus-net-notice is-compact" role="note">
+                <svg class="sub-campus-net-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span>{{ trendCopy.campusNetNotice }}</span>
               </div>
             </template>
             <template v-else>
@@ -911,6 +918,15 @@
                 </div>
               </div>
 
+              <!-- 校园网/受限网络环境提示 -->
+              <div class="sub-campus-net-notice" role="note">
+                <svg class="sub-campus-net-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span>{{ trendCopy.campusNetNotice }}</span>
+              </div>
+
               <!-- 其余客户端专属格式：默认收起，保持极简清爽 -->
               <div class="other-clients-toggle-row">
                 <button
@@ -1443,6 +1459,33 @@
                 </div>
               </div>
             </div>
+
+            <!-- 底部快捷操作（个人中心 / 退出登录） -->
+            <div class="clover-mobile-account-footer">
+              <button
+                type="button"
+                class="clover-mobile-account-action-btn"
+                @click="goToProfileFromMobileAccount"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+                <span>{{ tString('navigation.profile') }}</span>
+              </button>
+              <button
+                type="button"
+                class="clover-mobile-account-action-btn is-danger"
+                @click="handleLogoutFromMobileAccount"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                <span>{{ tString('navigation.logout') }}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1507,6 +1550,14 @@
                 <polyline points="9 18 15 12 9 6"/>
               </svg>
             </button>
+
+            <div class="sub-campus-net-notice is-in-modal" role="note">
+              <svg class="sub-campus-net-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <span>{{ trendCopy.campusNetNotice }}</span>
+            </div>
 
             <!-- 各客户端一键订阅网格 -->
             <div class="clover-mobile-sub-grid">
@@ -1671,11 +1722,12 @@ const trendCopy = computed(() => {
         upload: 'Upload',
         periodTotal: 'Period Total',
         recommended: 'Recommended',
-        universalDesc: 'Auto-adapts to Clash, Shadowrocket, V2Ray, Sing-box & more',
+        universalDesc: 'Auto-adapts to Nextin, Clash, Shadowrocket, V2Ray, Sing-box & more',
         copyUrl: 'Copy Link',
         copied: 'Universal subscription link copied',
-        showOtherClients: 'Show 12 dedicated client formats',
-        hideOtherClients: 'Hide dedicated client formats'
+        showOtherClients: `Show ${mobileSubscriptionClients.length} dedicated client formats`,
+        hideOtherClients: 'Hide dedicated client formats',
+        campusNetNotice: 'On campus or restricted networks, please download the official client — it automatically detects your network environment and adapts compatibility to prevent connection issues.'
       }
     : {
         title: '流量监控与使用趋势',
@@ -1686,11 +1738,12 @@ const trendCopy = computed(() => {
         upload: '上行',
         periodTotal: '周期合计',
         recommended: '首选推荐',
-        universalDesc: '自动识别主流客户端，支持一键导入与自动更新节点',
+        universalDesc: '自动识别主流客户端（Nextin、Clash、Shadowrocket 等），支持一键导入与自动更新',
         copyUrl: '复制链接',
         copied: '已复制通用订阅链接',
-        showOtherClients: '展开其他 12 种专属客户端格式',
-        hideOtherClients: '收起专属客户端格式'
+        showOtherClients: `展开其他 ${mobileSubscriptionClients.length} 种专属客户端格式`,
+        hideOtherClients: '收起专属客户端格式',
+        campusNetNotice: '在校园网/受限网络下使用请下载官方客户端，内部会检测网络环境后自动兼容，防止网络不可用的情况。'
       }
 })
 
@@ -2166,6 +2219,7 @@ const showMobileAccountModal = ref<boolean>(false)
 const showMobileSubLinksModal = ref<boolean>(false)
 
 const mobileSubscriptionClients = [
+  { type: 'nextin', name: 'Nextin (iOS)', icon: '/icons/clients/nextin.jpg' },
   { type: 'clash-verge', name: 'Clash Verge', icon: '/icons/clients/clash-verge.png' },
   { type: 'shadowrocket', name: 'Shadowrocket', icon: '/icons/clients/shadowrocket.png' },
   { type: 'v2ray', name: 'V2RayN', icon: '/icons/clients/v2ray.png' },
@@ -2421,6 +2475,22 @@ const openRechargeFromMobileAccount = () => {
 const goToPlansFromMobileAccount = () => {
   showMobileAccountModal.value = false
   router.push('/plans')
+}
+
+const goToProfileFromMobileAccount = () => {
+  showMobileAccountModal.value = false
+  router.push({ name: 'Profile' })
+}
+
+const handleLogoutFromMobileAccount = () => {
+  const confirmText = currentLocale.value === 'en-US'
+    ? 'Are you sure you want to sign out of your current account?'
+    : '确定要退出当前账号登录吗？'
+  if (!window.confirm(confirmText)) return
+  showMobileAccountModal.value = false
+  authStore.logout()
+  message.success(tString('common.success.logout'))
+  router.replace('/login')
 }
 
 const handleMobileAccountKeydown = (event: KeyboardEvent) => {
@@ -3392,6 +3462,8 @@ const getSubscriptionUrlByType = (type: string) => {
   const baseUrl = subscribeInfo.value?.subscribe_url || ''
 
   switch (type) {
+    case 'nextin':
+      return baseUrl + '&flag=meta'
     case 'clash-verge':
       return baseUrl + '&flag=verge'
     case 'clash-meta':
@@ -3425,6 +3497,7 @@ const getSubscriptionUrlByType = (type: string) => {
 const getModalTitle = (type: string) => {
   const titles = {
     general: '通用订阅链接',
+    nextin: 'Nextin 订阅链接',
     'clash-verge': 'Clash Verge 订阅链接',
     'clash-meta': 'ClashMeta 订阅链接',
     flclash: 'FlClash 订阅链接',
@@ -3445,6 +3518,7 @@ const getModalTitle = (type: string) => {
 const getModalSubtitle = (type: string) => {
   const subtitles = {
     general: '适用于大部分客户端',
+    nextin: '适用于 iOS App Store 正版 Nextin 客户端',
     'clash-verge': '适用于 Clash Verge 客户端',
     'clash-meta': '适用于 ClashMeta 系列客户端',
     flclash: '适用于 FlClash 客户端',
@@ -3465,6 +3539,7 @@ const getModalSubtitle = (type: string) => {
 const getClientIcon = (type: string) => {
   const icons = {
     general: '', // 通用订阅使用默认SVG图标
+    nextin: '/icons/clients/nextin.jpg',
     'clash-verge': '/icons/clients/clash-verge.png',
     'clash-meta': '/icons/clients/clash-meta.png',
     flclash: '/icons/clients/flclash.png',
@@ -3487,6 +3562,7 @@ const getClientIcon = (type: string) => {
 const getSupportedClients = (type: string) => {
   // 客户端图标映射（确保使用本地图标）
   const clientIconMap: Record<string, string> = {
+    'Nextin': '/icons/clients/nextin.jpg',
     'V2rayN': '/icons/clients/v2ray.png',
     'V2rayNG': '/icons/clients/v2ray.png',
     'Clash Verge': '/icons/clients/clash-verge.png',
@@ -3509,6 +3585,7 @@ const getSupportedClients = (type: string) => {
   // 根据订阅类型返回对应的客户端（参考V2Board原版umi.js）
   const supportedClientNames: Record<string, string[]> = {
     general: [], // 通用订阅不支持一键导入，需要手动配置
+    nextin: ['Nextin'], // iOS App Store 正版 Nextin 一键导入
     'clash-verge': ['Clash Verge'], // Clash Verge专用
     'clash-meta': ['ClashMeta'], // ClashMeta专用
     flclash: ['FlClash'], // FlClash专用
@@ -7945,15 +8022,7 @@ html.dark .permanent-entry-desc kbd {
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
   }
 
-  /* iOS 访客优先将「订阅链接」卡片置顶于官方客户端卡片之前 */
-  .main-layout.is-ios-visitor .mobile-quick-sub-card {
-    order: 3;
-  }
-
-  .main-layout.is-ios-visitor .dashboard-official-client-card {
-    order: 4;
-  }
-
+  /* iOS 访客与全平台保持一致：先通过客户端卡片下载 App Store 正版 Nextin，再使用下方订阅链接导入 */
   .mobile-quick-sub-ios-tag {
     display: inline-flex;
     align-items: center;
@@ -8841,6 +8910,52 @@ html.dark .permanent-entry-desc kbd {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.clover-mobile-account-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.clover-mobile-account-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.clover-mobile-account-action-btn:active {
+  transform: scale(0.97);
+}
+
+.clover-mobile-account-action-btn.is-danger {
+  border-color: rgba(220, 38, 38, 0.24);
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+}
+
+html.dark .clover-mobile-account-action-btn {
+  background: rgba(30, 41, 59, 0.65);
+  border-color: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+}
+
+html.dark .clover-mobile-account-action-btn.is-danger {
+  border-color: rgba(248, 113, 113, 0.3);
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
 }
 
 /* 弹窗进入/退出过渡 */
@@ -10585,5 +10700,45 @@ html.dark .multi-sub-action-btn.is-danger {
   background: rgba(239, 68, 68, 0.16);
   border-color: rgba(248, 113, 113, 0.36);
   color: #fca5a5;
+}
+
+.sub-campus-net-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(13, 148, 136, 0.07);
+  border: 1px solid rgba(13, 148, 136, 0.18);
+  color: #0f766e;
+  font-size: 11.5px;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+.sub-campus-net-notice.is-compact {
+  margin-top: 8px;
+  padding: 7px 10px;
+}
+
+.sub-campus-net-notice.is-in-modal {
+  margin: 0 0 10px;
+}
+
+.sub-campus-net-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #0d9488;
+}
+
+html.dark .sub-campus-net-notice {
+  background: rgba(20, 184, 166, 0.11);
+  border-color: rgba(45, 212, 191, 0.24);
+  color: #99f6e4;
+}
+
+html.dark .sub-campus-net-icon {
+  color: #2dd4bf;
 }
 </style>

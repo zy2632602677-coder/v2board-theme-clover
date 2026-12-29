@@ -94,6 +94,15 @@ export const CLIENTS = {
   },
 
   ios: {
+    'Nextin': {
+      name: 'Nextin',
+      img: '/icons/clients/nextin.jpg',
+      url: 'https://apps.apple.com/app/id6754002454',
+      down: 'https://apps.apple.com/app/id6754002454',
+      vs: 'v1.4.2',
+      developer: 'NEXTIN INC',
+      requiresNonCnAppleId: true
+    },
     'Shadowrocket': {
       name: 'Shadowrocket',
       img: '/icons/clients/shadowrocket.png',

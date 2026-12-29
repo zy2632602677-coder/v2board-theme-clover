@@ -1,7 +1,20 @@
 import type { AppReleaseInfo } from '@/api/client'
 
 export type VisitorPlatform = 'win64' | 'win7' | 'macos' | 'android' | 'ios'
-export type ReleasePlatformKey = 'win64' | 'win7' | 'macos' | 'android'
+export type ReleasePlatformKey = 'win64' | 'win7' | 'macos' | 'android' | 'ios'
+
+/**
+ * App Store 官方正版 Nextin（星拓）核验常量
+ * 已通过 Apple iTunes Lookup API 与官网双重核验，严防跳转盗版/仿冒应用：
+ * - App ID: 6754002454
+ * - 开发者: NEXTIN INC
+ * - Bundle ID: com.Tommy.Nextin
+ * - 价格: 免费下载（未上架中国大陆区，需非国区 Apple ID）
+ */
+export const IOS_NEXTIN_APP_STORE_ID = '6754002454'
+export const IOS_NEXTIN_APP_STORE_URL = 'https://apps.apple.com/app/id6754002454'
+export const IOS_NEXTIN_DEVELOPER = 'NEXTIN INC'
+export const IOS_NEXTIN_ICON_URL = '/icons/clients/nextin.jpg'
 
 export interface ReleasePlatformItem {
   key: ReleasePlatformKey
@@ -15,6 +28,11 @@ export interface ReleasePlatformItem {
   guide: string
   downloadUrl: string
   sha256: string
+  isAppStore?: boolean
+  requiresNonCnAppleId?: boolean
+  developer?: string
+  appStoreId?: string
+  iconUrl?: string
 }
 
 export function sanitizeHttpUrl(rawUrl?: string | null): string {
@@ -182,19 +200,43 @@ export async function detectVisitorPlatform(): Promise<VisitorPlatform> {
 }
 
 /**
- * 将 XBoard getVersion 数据构造成有序多端下载列表（自动剔除未配置有效直链的平台）
+ * 将 XBoard getVersion 数据构造成有序多端下载列表（自动剔除未配置有效直链的平台，并附带 App Store 正版 Nextin iOS 端）
  */
 export function buildReleasePlatformList(
   release: AppReleaseInfo | null | undefined,
   locale: string = 'zh-CN'
 ): ReleasePlatformItem[] {
-  if (!release) return []
   const isEn = locale === 'en-US'
+
+  const iosNextinItem: ReleasePlatformItem = {
+    key: 'ios',
+    shortLabel: isEn ? 'iOS · Nextin' : 'iOS · Nextin',
+    mobileLabel: 'iOS',
+    title: isEn ? 'iOS · Nextin (Official App Store)' : 'iOS · Nextin（App Store 正版）',
+    badge: isEn ? 'App Store Free' : 'App Store 正版免费',
+    version: '',
+    versionTag: '',
+    requirement: isEn
+      ? `iOS 15.0+ · Developer: ${IOS_NEXTIN_DEVELOPER} · Non-CN Apple ID required`
+      : `iOS 15.0+ · 开发者 ${IOS_NEXTIN_DEVELOPER} · 需非国区 Apple ID 下载`,
+    guide: isEn
+      ? `Official Nextin on Apple App Store (ID: ${IOS_NEXTIN_APP_STORE_ID}, Developer: ${IOS_NEXTIN_DEVELOPER}, Free). Please switch to a non-Mainland-China Apple ID (US/HK/TW/JP) before downloading, then import your subscription link.`
+      : `App Store 官方正版 Nextin（App ID: ${IOS_NEXTIN_APP_STORE_ID}，开发者 ${IOS_NEXTIN_DEVELOPER}，免费下载）。请先切换非中国大陆地区 Apple ID（如美区/港区/台区/日区等）再跳转下载，安装后导入下方订阅链接即可使用。`,
+    downloadUrl: IOS_NEXTIN_APP_STORE_URL,
+    sha256: '',
+    isAppStore: true,
+    requiresNonCnAppleId: true,
+    developer: IOS_NEXTIN_DEVELOPER,
+    appStoreId: IOS_NEXTIN_APP_STORE_ID,
+    iconUrl: IOS_NEXTIN_ICON_URL
+  }
+
+  if (!release) return [iosNextinItem]
 
   const candidates: Array<Omit<ReleasePlatformItem, 'downloadUrl' | 'versionTag'> & { rawUrl: string }> = [
     {
       key: 'win64',
-      shortLabel: isEn ? 'Win 64-bit' : 'Windows 64位',
+      shortLabel: isEn ? 'Win 64-bit' : 'Win 64位',
       mobileLabel: 'Win64',
       title: isEn ? 'Windows 10 / 11 (64-bit)' : 'Windows 10 / 11（64位）',
       badge: isEn ? 'Primary' : '主力推荐',
@@ -210,7 +252,7 @@ export function buildReleasePlatformList(
     },
     {
       key: 'win7',
-      shortLabel: isEn ? 'Win7 / 32-bit' : 'Win7 / 32位',
+      shortLabel: isEn ? 'Win7 / 32-bit' : 'Win7/32位',
       mobileLabel: 'Win7',
       title: isEn ? 'Windows 7 / 8 / 32-bit Compat' : 'Windows 7 / 8 / 32位兼容版',
       badge: isEn ? 'Legacy Compat' : '老系统专用',
@@ -226,7 +268,7 @@ export function buildReleasePlatformList(
     },
     {
       key: 'macos',
-      shortLabel: isEn ? 'macOS Univ.' : 'macOS 通用',
+      shortLabel: 'macOS',
       mobileLabel: 'macOS',
       title: isEn ? 'macOS Universal (M-Series & Intel)' : 'macOS M系列 + Intel 通用版',
       badge: 'Universal',
@@ -258,7 +300,7 @@ export function buildReleasePlatformList(
     }
   ]
 
-  return candidates
+  const desktopAndAndroid = candidates
     .map((item) => {
       const downloadUrl = sanitizeHttpUrl(item.rawUrl)
       if (!downloadUrl) return null
@@ -277,4 +319,6 @@ export function buildReleasePlatformList(
       }
     })
     .filter((item): item is ReleasePlatformItem => item !== null)
+
+  return [...desktopAndAndroid, iosNextinItem]
 }

@@ -91,7 +91,7 @@ function resolveCopy(locale: string) {
       buy10Get2Short: '2 Mos Free',
       buy10Get2Long: 'Pay 10 mos, get 2 free',
       savePrefix: 'Save ¥',
-      savePct: (pct: number) => `-${pct}%`,
+      saveShortPrefix: 'Save ¥',
       longerCheaper: 'Longer plans save more'
     }
   }
@@ -105,7 +105,7 @@ function resolveCopy(locale: string) {
       buy10Get2Short: '買10送2',
       buy10Get2Long: '買10個月送2個月',
       savePrefix: '立省 ¥',
-      savePct: (pct: number) => `省${pct}%`,
+      saveShortPrefix: '省¥',
       longerCheaper: '週期越長越划算'
     }
   }
@@ -118,7 +118,7 @@ function resolveCopy(locale: string) {
     buy10Get2Short: '买10送2',
     buy10Get2Long: '买10个月送2个月',
     savePrefix: '立省 ¥',
-    savePct: (pct: number) => `省${pct}%`,
+    saveShortPrefix: '省¥',
     longerCheaper: '周期越长越划算'
   }
 }
@@ -161,10 +161,6 @@ export function getConfiguredPlanPeriods(
       monthPrice !== null && monthPrice > 0 && months !== null && months >= 2 && price > 0
     const fullMonthlyTotal = hasMonthlyBaseline ? monthPrice * months : 0
     const savedCents = hasMonthlyBaseline ? Math.max(0, fullMonthlyTotal - price) : 0
-    const savedPct =
-      hasMonthlyBaseline && savedCents > 0
-        ? Math.round((savedCents / fullMonthlyTotal) * 100)
-        : 0
 
     const isBuy10Get2 =
       spec.key === 'year' &&
@@ -175,17 +171,14 @@ export function getConfiguredPlanPeriods(
     let badgeText = ''
     let badgeTone: PeriodBadgeTone = 'none'
 
-    if (isBuy10Get2) {
-      badgeText = copy.buy10Get2Short
-      badgeTone = 'hot'
-    } else if (spec.key === 'quarter' && savedCents > 0) {
-      badgeText = copy.recommended
+    if ((spec.key === 'quarter' || spec.key === 'year') && savedCents > 0) {
+      badgeText = `${copy.saveShortPrefix}${formatCompactYuan(savedCents)}`
       badgeTone = 'recommend'
-    } else if (spec.key === 'year' && savedCents > 0) {
-      badgeText = savedPct >= 5 ? copy.savePct(savedPct) : `${copy.savePrefix}${formatCompactYuan(savedCents)}`
-      badgeTone = 'hot'
-    } else if (months !== null && months >= 6 && savedCents > 0 && savedPct >= 5) {
-      badgeText = copy.savePct(savedPct)
+    } else if (isBuy10Get2) {
+      badgeText = copy.buy10Get2Short
+      badgeTone = 'recommend'
+    } else if (months !== null && months >= 6 && savedCents > 0) {
+      badgeText = `${copy.saveShortPrefix}${formatCompactYuan(savedCents)}`
       badgeTone = 'recommend'
     }
 
@@ -256,23 +249,22 @@ export function getPlanPromoAnchors(
   }
 
   if (year) {
-    const tagText = year.isBuy10Get2
-      ? copy.buy10Get2Long
-      : year.savedCents > 0
+    const tagText =
+      year.savedCents > 0
         ? `${copy.savePrefix}${formatCompactYuan(year.savedCents)}`
-        : ''
+        : year.isBuy10Get2
+          ? copy.buy10Get2Short
+          : ''
     const summaryText = year.isBuy10Get2
       ? `${year.label}${copy.buy10Get2Long}，${year.monthlyEquivalentText}`
-      : tagText
-        ? `${year.label}${year.monthlyEquivalentText}（${tagText}）`
-        : `${year.label}${year.monthlyEquivalentText}`
+      : `${year.label}${year.monthlyEquivalentText}`
     anchors.push({
       key: 'year',
       label: year.label,
       monthlyText: year.monthlyEquivalentText,
       tagText,
       summaryText,
-      tone: 'hot'
+      tone: 'recommend'
     })
   }
 

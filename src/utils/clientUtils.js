@@ -55,6 +55,7 @@ const URL_SCHEMES = {
   'Surfboard': 'surfboard:///install-config?url=',
 
   // iOS客户端（从App Store安装）
+  'Nextin': 'nextin://install-config?url=',
   'Shadowrocket': 'shadowrocket://add-sub?url=',
   'Quantumult X': 'quantumult-x://add-server?server=',
   'Surge': 'surge:///install-config?url=',
@@ -108,6 +109,10 @@ export function generateClientUrl(clientName, subscribeUrl) {
       const encodedSub = encodeBase64Utf8(subscribeUrl)
       return `shadowrocket://add/sub://${encodedSub}?remark=${encodeURIComponent(siteName)}`
     }
+
+    case 'Nextin':
+      // Nextin（Clash Meta 核心）：nextin://install-config?url=订阅链接&flag=meta&name=应用名称
+      return `${scheme}${encodeURIComponent(appendQueryFlag(subscribeUrl, 'meta'))}&name=${encodeURIComponent(siteName)}`
 
     case 'ClashMeta':
     case 'NekoBox for Android':
@@ -204,9 +209,13 @@ function getManualImportInstructions(clientName) {
  * @param {Object} client - 客户端对象
  */
 export function downloadClientApp(client) {
-  if (client.down) {
-    window.open(client.down, '_blank')
-  } else if (client.url) {
-    window.open(client.url, '_blank')
+  const targetUrl = client?.down || client?.url || ''
+  if (!targetUrl) return
+  if (client?.requiresNonCnAppleId || /apps\.apple\.com\/.*id6754002454/i.test(targetUrl)) {
+    const confirmed = window.confirm(
+      '提示：App Store 正版 Nextin（开发者 NEXTIN INC，免费）未在中国大陆区上架，下载前请先切换为非国区 Apple ID（如美区/港区/台区/日区等）。确认继续前往 App Store 吗？'
+    )
+    if (!confirmed) return
   }
+  window.open(targetUrl, '_blank', 'noopener,noreferrer')
 }
