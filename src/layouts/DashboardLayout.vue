@@ -13,9 +13,9 @@
       <div class="sidebar-header">
         <div class="sidebar-header-content">
           <div class="logo-section" @click="handleLogoClick">
-            <!-- 收缩状态：显示完整APP标题 -->
+            <!-- 收缩状态：显示与官方 APP 统一的白底星环超椭圆图标 -->
             <div v-if="collapsed" class="collapsed-logo">
-              <img src="/brand/planet7-mark.png?v=5" :alt="appTitle" class="collapsed-mark" />
+              <img src="/brand/planet7-app-icon.png?v=6" :alt="appTitle" class="collapsed-mark" />
             </div>
 
             <!-- 展开状态：全站统一Logo（图片URL自动显示图片，文字/字母显示文字Logo，SIZE控制大小） -->
@@ -34,7 +34,7 @@
                 class="logo-img"
               />
               <div v-else class="text-logo">
-                <img src="/brand/planet7-mark.png?v=5" alt="" class="text-logo-mark" />
+                <img src="/brand/planet7-mark.png?v=6" alt="" class="text-logo-mark" />
                 <div
                   class="text-logo-content"
                   :style="{
@@ -128,7 +128,7 @@
                 class="logo-img top-brand-img"
               />
               <div v-else class="text-logo top-nav-text-logo">
-                <img src="/brand/planet7-mark.png?v=5" alt="" class="text-logo-mark is-compact" />
+                <img src="/brand/planet7-mark.png?v=6" alt="" class="text-logo-mark is-compact" />
                 <div
                   class="text-logo-content"
                   :style="{
@@ -1037,21 +1037,28 @@ onMounted(() => {
 }
 
 .text-logo-mark {
-  height: 42px;
-  width: auto;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
   flex: 0 0 auto;
+  transition: filter 0.2s ease, transform 0.2s ease;
 }
 
 .text-logo-mark.is-compact {
-  height: 32px;
+  width: 30px;
+  height: 30px;
 }
 
 .collapsed-mark {
-  height: 46px;
-  width: auto;
+  width: 42px;
+  height: 42px;
   object-fit: contain;
   display: block;
+  border-radius: 10px;
+}
+
+:global(html.dark) .text-logo-mark {
+  filter: brightness(1.65) saturate(1.1);
 }
 
 .text-logo-content {

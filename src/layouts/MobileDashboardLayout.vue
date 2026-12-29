@@ -19,7 +19,7 @@
           />
           <template v-else>
             <img
-              src="/brand/planet7-mark.png?v=5"
+              src="/brand/planet7-mark.png?v=6"
               :alt="logoInfo.text"
               class="brand-logo-mark"
               aria-hidden="true"
@@ -707,16 +707,17 @@ const handleNavClick = (key: string) => {
 }
 
 .brand-logo-mark {
+  width: 32px;
   height: 32px;
-  width: auto;
   flex-shrink: 0;
   display: block;
   object-fit: contain;
-  transition: height 0.26s ease;
+  transition: width 0.26s ease, height 0.26s ease, filter 0.2s ease;
 }
 
 .mobile-header.is-compact .brand-logo-mark {
-  height: 26px;
+  width: 28px;
+  height: 28px;
 }
 
 .brand-logo-text {
@@ -967,6 +968,10 @@ const handleNavClick = (key: string) => {
 
 :global(html.dark) .brand-logo-text {
   color: #f1f5f9;
+}
+
+:global(html.dark) .brand-logo-mark {
+  filter: brightness(1.65) saturate(1.1);
 }
 
 :global(html.dark) .header-actions {

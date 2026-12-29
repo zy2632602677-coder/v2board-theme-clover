@@ -235,10 +235,10 @@
               />
             </div>
 
-            <!-- 文字Logo区域：用星球标识替代纯文字，图内已含名称 -->
+            <!-- 文字Logo区域：使用与官方 APP 统一的纯白超椭圆星环图标 -->
             <div v-else class="login-brand-lockup-wrap">
               <img
-                src="/brand/planet7-mark.png?v=5"
+                src="/brand/planet7-app-icon.png?v=6"
                 :alt="logoInfo.text"
                 class="login-brand-mark"
               />
@@ -2194,23 +2194,30 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: -4px 0 2px;
+  gap: 10px;
+  margin: -2px 0 4px;
 }
 
 .login-brand-mark {
-  width: min(132px, 52%);
-  height: auto;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
   display: block;
+  border-radius: 18px;
+  filter: drop-shadow(0 8px 18px rgba(0, 95, 99, 0.12));
 }
 
 .login-brand-name {
-  margin-top: -4px;
-  font-size: 15px;
-  font-weight: 650;
-  letter-spacing: 0.22em;
+  margin-top: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
   color: #0f172a;
-  line-height: 1;
+  line-height: 1.1;
+}
+
+:global(html.dark) .login-brand-name {
+  color: #f1f5f9;
 }
 
 /* 品牌标题 */

@@ -26,10 +26,7 @@
       <div class="occ-header">
         <div class="occ-title-group">
           <span class="occ-brand-badge" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="5.2" />
-              <ellipse cx="12" cy="12" rx="10.2" ry="3.7" transform="rotate(-22 12 12)" />
-            </svg>
+            <img src="/brand/planet7-app-icon.png?v=6" alt="" class="occ-brand-img" />
           </span>
           <div class="occ-title-copy">
             <div class="occ-title-line">
@@ -899,16 +896,22 @@ const copySha256 = async (item: ReleasePlatformItem) => {
 }
 
 .occ-brand-badge {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, rgba(13, 148, 136, 0.14), rgba(16, 185, 129, 0.12));
-  border: 1px solid rgba(13, 148, 136, 0.22);
-  color: #0f766e;
+  background: transparent;
+  overflow: hidden;
+}
+
+.occ-brand-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .occ-title-copy {
@@ -1760,9 +1763,7 @@ const copySha256 = async (item: ReleasePlatformItem) => {
 }
 
 :global(html.dark) .occ-brand-badge {
-  background: rgba(20, 184, 166, 0.16);
-  border-color: rgba(45, 212, 191, 0.26);
-  color: #5eead4;
+  background: transparent;
 }
 
 :global(html.dark) .occ-title,
