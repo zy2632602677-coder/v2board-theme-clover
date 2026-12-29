@@ -295,6 +295,15 @@ PY
     cp -n "$PREV_TARGET/flags/"*.svg "$NEW_RELEASE/flags/" 2>/dev/null || true
   fi
 
+  # 同步最新品牌图标到 Nginx 持久目录 shared/seo/，避免前端更新图标后被旧 seo 目录覆盖
+  if [[ -d "$SHARED_DIR/seo" ]]; then
+    for _seo_icon in favicon.ico icon-48.png icon-192.png apple-touch-icon.png og-cover.png; do
+      if [[ -f "$NEW_RELEASE/$_seo_icon" ]]; then
+        cp -f "$NEW_RELEASE/$_seo_icon" "$SHARED_DIR/seo/$_seo_icon"
+      fi
+    done
+  fi
+
   log "==== 2. 安装精简运行时依赖 (omit=dev) ===="
   cd "$NEW_RELEASE"
   if [[ -n "$PREV_TARGET" && -d "$PREV_TARGET/node_modules" && -f "$PREV_TARGET/package.json" ]] \
