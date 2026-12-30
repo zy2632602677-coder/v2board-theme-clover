@@ -1,0 +1,16 @@
+{
+  "name": "v2board-theme-clover",
+  "version": "2.0.1",
+  "description": "V2Board Theme Clover 生产部署运行时依赖清单",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/api-server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "axios": "^1.10.0",
+    "strip-json-comments": "^5.0.2"
+  }
+}

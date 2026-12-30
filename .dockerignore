@@ -1,0 +1,9 @@
+.DS_Store
+Clover.zip
+*.zip
+*.md
+logs/
+node_modules/
+config.local.json
+clients.local.json
+.git/

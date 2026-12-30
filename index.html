@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <!-- Favicon 与品牌 SEO 配置（七号星球 · 与官方 APP 图标统一） -->
+    <link rel="icon" href="/favicon.ico?v=6" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6">
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png?v=6">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=6">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=6">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="七号星球">
+    <meta name="theme-color" content="#f3f5f9">
+    <title>七号星球 - 官方控制台</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="七号星球官方用户控制台与云端服务管理平台。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="七号星球">
+    <meta property="og:title" content="七号星球 - 官方控制台">
+    <meta property="og:description" content="七号星球官方用户控制台与云端服务管理平台。">
+    <meta property="og:image" content="/og-cover.png?v=6">
+    <style>
+      html, body { margin: 0; padding: 0; background: #f3f5f9; }
+      html.dark, html.dark body { background: #0b1117; }
+      .p7-boot-loader {
+        min-height: 100vh;
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: #475569;
+      }
+      html.dark .p7-boot-loader { color: #94a3b8; }
+      .p7-boot-orbit {
+        position: relative;
+        width: 64px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .p7-boot-icon {
+        width: 44px;
+        height: 44px;
+        display: block;
+        object-fit: contain;
+        border-radius: 12px;
+      }
+      .p7-boot-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid rgba(13, 148, 136, 0.16);
+        border-top-color: #0ea5a4;
+        animation: p7-spin 0.9s linear infinite;
+      }
+      .p7-boot-text {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+      }
+      @keyframes p7-spin { to { transform: rotate(360deg); } }
+    </style>
+    <script type="module" crossorigin src="/assets/index-B3DkOCbj.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Uf-LSqb0.css">
+  </head>
+  <body>
+    <div id="app">
+      <div class="p7-boot-loader" aria-label="正在加载">
+        <div class="p7-boot-orbit">
+          <span class="p7-boot-ring"></span>
+          <img src="/icon-192.png?v=6" alt="" class="p7-boot-icon" />
+        </div>
+        <span class="p7-boot-text">七号星球</span>
+      </div>
+    </div>
+  </body>
+</html>
