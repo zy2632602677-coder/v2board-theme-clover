@@ -262,7 +262,10 @@
 
       <!-- 页面内容 -->
       <div class="page-content">
-        <div class="ios-content-container">
+        <div
+          class="ios-content-container"
+          :class="{ 'is-dashboard-single-screen': route.path === '/dashboard' }"
+        >
           <div class="content-wrapper">
             <router-view />
           </div>
@@ -788,13 +791,13 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 整体布局 - 淡银灰极简背景（与七号星球落地页一致） */
+/* 整体布局 - 清爽冷灰画布底色，与纯白业务卡片拉开清晰明度层级 */
 .dashboard-app {
   display: flex;
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: linear-gradient(180deg, #f3f5f9 0%, #f5f7fb 62%, #f7f8fc 100%);
+  background: linear-gradient(180deg, #e4ebf3 0%, #eaf0f6 55%, #eef2f7 100%);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   box-sizing: border-box;
 }
@@ -2245,6 +2248,13 @@ onMounted(() => {
   box-sizing: border-box;
   overflow-x: hidden;
   background: transparent;
+}
+
+@media (min-width: 1024px) and (min-height: 680px) {
+  .ios-content-container.is-dashboard-single-screen {
+    height: 100%;
+    padding: 12px clamp(16px, 2vw, 24px) 14px;
+  }
 }
 
 /* 内容包装器 - 纯透明布局壳，不再叠加额外白色大框和阴影 */

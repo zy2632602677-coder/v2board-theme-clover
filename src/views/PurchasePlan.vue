@@ -554,6 +554,7 @@ import {
   getDefaultPlanPeriodKey,
   getPlanPromoAnchors
 } from '@/utils/planPeriodPromo'
+import { markPendingNewSubPurchase } from '@/utils/postPurchaseGuide'
 import QRCode from 'qrcode'
 
 const { tString, currentLocale } = useGlobalI18n()
@@ -1014,6 +1015,7 @@ const showPaymentRedirectModal = ref(false)
 const paymentRedirectUrl = ref('')
 const paymentRedirectBlocked = ref(false)
 const checkingPaymentStatus = ref(false)
+const lastOrderIsNewPurchase = ref(false)
 
 const confirmPayment = async () => {
   if (!selectedPaymentMethod.value || !paymentTradeNo.value) {
@@ -1092,6 +1094,9 @@ const processPayment = async (tradeNo: string, method: any, preopenedWindow: Win
       message.success('订单已完成，套餐已激活')
       showPaymentMethodModal.value = false
       await authStore.fetchUserInfo()
+      if (lastOrderIsNewPurchase.value) {
+        router.push('/dashboard')
+      }
     } else {
       closePreopenedWindow(preopenedWindow)
       message.error('未知的支付类型，请重试')
@@ -1203,7 +1208,9 @@ const checkPaymentStatus = async () => {
 
       // 刷新用户信息
       await authStore.fetchUserInfo()
-      // 不跳转，留在当前页面
+      if (lastOrderIsNewPurchase.value) {
+        router.push('/dashboard')
+      }
     } else if (status === 0) {
       // 仍未支付
       message.warning('订单尚未支付，请完成支付后再次核验')
@@ -1261,6 +1268,15 @@ const purchasePlan = async (plan: Plan, period: string) => {
   const tradeNo = await apiClient.createOrder(orderData)
   message.destroyAll()
 
+  lastOrderIsNewPurchase.value = !isRenewAction
+  if (!isRenewAction) {
+    markPendingNewSubPurchase(authStore.user?.id ?? authStore.user?.email, {
+      tradeNo,
+      planName: plan.name,
+      prevSubIds: userActiveSubscriptions.value.map((s: any) => Number(s.id))
+    })
+  }
+
   // 如果最终价格为0（包括优惠券导致的0元），自动完成支付
   if (finalPrice === 0) {
     message.success(`订单创建成功！订单号: ${tradeNo}`)
@@ -1281,6 +1297,9 @@ const purchasePlan = async (plan: Plan, period: string) => {
 
         // 刷新用户信息
         await authStore.fetchUserInfo()
+        if (!isRenewAction) {
+          router.push('/dashboard')
+        }
         return
       } catch (balanceError) {
         // 余额支付失败，尝试其他方式
@@ -1301,6 +1320,9 @@ const purchasePlan = async (plan: Plan, period: string) => {
 
         // 刷新用户信息
         await authStore.fetchUserInfo()
+        if (!isRenewAction) {
+          router.push('/dashboard')
+        }
         return
       } else {
         // 方案3: 提示用户手动处理
@@ -1334,6 +1356,9 @@ const purchasePlan = async (plan: Plan, period: string) => {
           message.destroyAll()
           message.success(`余额支付成功！已使用余额 ¥${(orderDetail.balance_amount! / 100).toFixed(2)}`)
           await authStore.fetchUserInfo()
+          if (!isRenewAction) {
+            router.push('/dashboard')
+          }
           return
         } catch (error) {
           message.destroyAll()

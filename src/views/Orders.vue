@@ -768,7 +768,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useMessage } from '@/composables/useToast'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { apiClient, type Order, type Plan, type PaymentMethod } from '@/api/client'
 import { shouldUseMobileLayout, isMobileOrTabletBrowser } from '@/utils/deviceDetection'
@@ -778,6 +778,7 @@ import {
   executePaymentRedirect,
   closePreopenedWindow
 } from '@/utils/paymentRedirect'
+import { markPendingNewSubPurchase } from '@/utils/postPurchaseGuide'
 import DesktopModal from '@/components/DesktopModal.vue'
 import MobileSheet from '@/components/MobileSheet.vue'
 import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
@@ -788,6 +789,7 @@ import QRCode from 'qrcode'
 const { tString } = useGlobalI18n()
 const message = useMessage()
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 
 // 页面与数据状态
@@ -943,6 +945,13 @@ const confirmPayment = async () => {
   if (!paymentOrderInfo.value || !selectedPaymentMethod.value || paymentLoading.value) return
 
   const preopenedWindow = selectedPaymentMethod.value.id === 0 ? null : preparePaymentWindow()
+  const isNewSubOrder = paymentOrderInfo.value.type === 1
+  if (isNewSubOrder) {
+    markPendingNewSubPurchase(authStore.user?.id ?? authStore.user?.email, {
+      tradeNo: paymentOrderInfo.value.trade_no,
+      planName: getOrderTitle(paymentOrderInfo.value)
+    })
+  }
 
   try {
     paymentLoading.value = true
@@ -991,6 +1000,11 @@ const confirmPayment = async () => {
       message.success('订单已完成')
       updateLocalOrderStatus(paymentOrderInfo.value.trade_no, 3)
       await Promise.all([authStore.fetchUserInfo(), loadOrders()])
+      if (isNewSubOrder) {
+        showPaymentModal.value = false
+        router.push('/dashboard')
+        return
+      }
     } else {
       closePreopenedWindow(preopenedWindow)
       message.error('未知的支付类型，请重试')
@@ -1048,6 +1062,8 @@ const updateLocalOrderStatus = (tradeNo: string, nextStatus: number) => {
 const refreshPaymentStatus = async () => {
   if (!paymentOrderInfo.value || checkingPaymentStatus.value) return
   const currentTradeNo = paymentOrderInfo.value.trade_no
+  const isNewSubOrder = paymentOrderInfo.value.type === 1
+  const currentPlanName = getOrderTitle(paymentOrderInfo.value)
 
   checkingPaymentStatus.value = true
   try {
@@ -1062,6 +1078,13 @@ const refreshPaymentStatus = async () => {
       paymentOrderInfo.value = null
       updateLocalOrderStatus(currentTradeNo, 3)
       await authStore.fetchUserInfo()
+      if (isNewSubOrder) {
+        markPendingNewSubPurchase(authStore.user?.id ?? authStore.user?.email, {
+          tradeNo: currentTradeNo,
+          planName: currentPlanName
+        })
+        router.push('/dashboard')
+      }
     } else if (orderStatus === 2) {
       message.warning('订单已被取消')
       showQRCodeModal.value = false
@@ -1076,6 +1099,13 @@ const refreshPaymentStatus = async () => {
       showPaymentRedirectModal.value = false
       updateLocalOrderStatus(currentTradeNo, 1)
       await authStore.fetchUserInfo()
+      if (isNewSubOrder) {
+        markPendingNewSubPurchase(authStore.user?.id ?? authStore.user?.email, {
+          tradeNo: currentTradeNo,
+          planName: currentPlanName
+        })
+        router.push('/dashboard')
+      }
     } else {
       message.info(`订单状态已更新: ${getStatusText(orderStatus)}`)
     }

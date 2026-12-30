@@ -922,6 +922,7 @@ import {
   closePreopenedWindow,
   isUnpaidOrderConflictError
 } from '@/utils/paymentRedirect'
+import { markPendingNewSubPurchase } from '@/utils/postPurchaseGuide'
 import type { Server } from '@/api/client'
 
 const { tString, currentLocale } = useGlobalI18n()
@@ -2235,7 +2236,16 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
       orderPayload.subscription_id = payload.subscriptionId
     }
 
+    const isNewPurchase = payload.purchaseMode !== 'renew'
     const tradeNo = await apiClient.createOrder(orderPayload)
+
+    if (isNewPurchase) {
+      markPendingNewSubPurchase(authStore.user?.id ?? authStore.user?.email, {
+        tradeNo,
+        planName: payload.plan.name,
+        prevSubIds: userActiveSubscriptions.value.map(s => Number(s.id))
+      })
+    }
 
     // 免费订单（0元套餐或优惠券全额抵扣）
     if (payload.finalPrice === 0) {
@@ -2247,6 +2257,9 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
           authStore.fetchUserInfo(),
           apiClient.getSubscribe().then(sub => { userSubscribeInfo.value = sub }).catch(() => {})
         ])
+        if (isNewPurchase) {
+          router.push('/dashboard')
+        }
         return
       } catch {
         const methods = await apiClient.getPaymentMethods()
@@ -2258,6 +2271,9 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
             authStore.fetchUserInfo(),
             apiClient.getSubscribe().then(sub => { userSubscribeInfo.value = sub }).catch(() => {})
           ])
+          if (isNewPurchase) {
+            router.push('/dashboard')
+          }
           return
         }
         showPurchaseModal.value = false
@@ -2279,6 +2295,9 @@ const handlePurchaseConfirm = async (payload: PlanPurchaseSubmitPayload) => {
         authStore.fetchUserInfo(),
         apiClient.getSubscribe().then(sub => { userSubscribeInfo.value = sub }).catch(() => {})
       ])
+      if (isNewPurchase) {
+        router.push('/dashboard')
+      }
       return
     }
 

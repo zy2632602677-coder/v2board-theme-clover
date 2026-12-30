@@ -584,7 +584,7 @@ const handleNavClick = (key: string) => {
   max-width: 100vw;
   height: 100vh;
   height: 100dvh;
-  background: linear-gradient(180deg, #f3f5f9 0%, #f5f7fb 62%, #f7f8fc 100%);
+  background: linear-gradient(180deg, #e4ebf3 0%, #eaf0f6 55%, #eef2f7 100%);
   position: relative;
   overflow: hidden;
   color: #0f172a;

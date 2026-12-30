@@ -97,6 +97,14 @@
             </div>
           </div>
           <div class="permanent-entry-actions">
+            <button type="button" class="permanent-guide-btn" @click="openManualGuideModal">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              <span>{{ guideCopy.guideTrigger }}</span>
+            </button>
             <AppButton variant="secondary" size="sm" @click="copyPermanentEntry">
               复制地址
             </AppButton>
@@ -250,7 +258,7 @@
           </div>
 
           <!-- 移动端首屏快速获取订阅卡片（紧贴账户条下方，零滑动即可复制或导入客户端） -->
-          <div class="mobile-quick-sub-card">
+          <div class="mobile-quick-sub-card" :class="{ 'is-guide-highlight': guideHighlightActive }">
             <template v-if="subscribeInfo?.subscribe_url">
               <div class="mobile-quick-sub-head">
                 <span class="mobile-quick-sub-icon" aria-hidden="true">
@@ -262,10 +270,19 @@
                 </span>
                 <div class="mobile-quick-sub-copy">
                   <div class="mobile-quick-sub-title">
+                    <span class="method-step-badge is-secondary is-mobile-inline">{{ guideCopy.method2Short }}</span>
                     <span>{{ tString('app.dashboard.subscriptionLinks') }}</span>
                     <span v-if="visitorPlatform === 'ios'" class="mobile-quick-sub-ios-tag">Nextin 一键导入</span>
                   </div>
                   <div class="mobile-quick-sub-desc">{{ trendCopy.universalDesc }}</div>
+                </div>
+                <div class="mobile-quick-sub-head-btns">
+                  <button type="button" class="mobile-quick-docs-btn" @click="router.push('/docs')">
+                    {{ guideCopy.docsShort }}
+                  </button>
+                  <button type="button" class="mobile-quick-guide-btn" @click="openManualGuideModal">
+                    {{ guideCopy.guideShort }}
+                  </button>
                 </div>
               </div>
               <div class="mobile-quick-sub-actions">
@@ -307,23 +324,31 @@
             </template>
           </div>
 
-          <!-- 用户信息大卡片（桌面端内联展示，移动端由上方摘要条触发弹窗） -->
+          <!-- 用户信息大卡片（桌面端精简一屏形态：合并原三联钱包卡为单行余额条，去掉与多订阅重复的4格元数据条） -->
           <div class="user-card-container">
-            <!-- 上层：左侧账号身份 + 右侧资产三联卡 -->
             <div class="user-hero-top">
               <div class="user-identity">
                 <div class="user-greeting-row">
-                  <span class="greeting-text">{{ tString('app.dashboard.welcomeBack') }}</span>
+                  <div class="user-email-wrapper" @click="copyEmail" :title="tString('app.dashboard.clickCopyEmail')">
+                    <div class="user-email-main">{{ formatEmailDisplay(authStore.user?.email || tString('app.dashboard.userFallback')) }}</div>
+                    <div class="user-email-domain" v-if="authStore.user?.email">{{ getEmailDomain(authStore.user.email) }}</div>
+                    <div class="copy-hint">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                      </svg>
+                    </div>
+                  </div>
                   <div class="user-badges">
                     <div class="user-status-badge verified">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                         <polyline points="22,4 12,14.01 9,11.01"/>
                       </svg>
                       {{ tString('app.dashboard.verified') }}
                     </div>
                     <div class="user-status-badge member" v-if="subscribeInfo?.plan">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                       </svg>
                       {{ tString('app.dashboard.member') }}
@@ -331,81 +356,33 @@
                   </div>
                 </div>
 
-                <div class="user-email-wrapper" @click="copyEmail" :title="tString('app.dashboard.clickCopyEmail')">
-                  <div class="user-email-main">{{ formatEmailDisplay(authStore.user?.email || tString('app.dashboard.userFallback')) }}</div>
-                  <div class="user-email-domain" v-if="authStore.user?.email">{{ getEmailDomain(authStore.user.email) }}</div>
-                  <div class="copy-hint">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-                    </svg>
+                <!-- 合并后的紧凑资产条（余额 / 佣金 + 充值按钮） -->
+                <div class="compact-wallet-strip">
+                  <div class="compact-wallet-item">
+                    <span class="compact-wallet-label">{{ tString('app.dashboard.accountBalance') }}</span>
+                    <strong class="compact-wallet-val">¥{{ formatMoney(authStore.user?.balance) }}</strong>
                   </div>
-                </div>
-
-                <button
-                  v-if="!subscribeInfo?.plan"
-                  type="button"
-                  class="hero-buy-btn"
-                  @click="$router.push('/plans')"
-                >
-                  {{ tString('app.dashboard.buySubscriptionNow') }}
-                </button>
-              </div>
-
-              <!-- 右侧：资产三联卡（等宽自适应撑满） -->
-              <div class="balance-cards-grid-layout">
-                <div class="balance-card-new commission-theme">
-                  <div class="balance-card-head">
-                    <div class="card-icon-premium">
-                      <svg width="16" height="16" viewBox="0 0 1024 1024" fill="none">
-                        <path d="M637.269333 611.584l-7.355733 173.636267-62.122667-2.679467 6.690134-163.618133-85.486934 10.018133-6.673066 168.2944-62.7712-1.9968 19.3536-502.8864 32.068266-30.037333h283.818667l31.402667 30.037333 16.008533 474.1632-42.734933 30.037333-96.836267-36.7104 22.698667-57.429333 51.438933 20.0192-8.021333-253.098667-85.486934 9.352534-3.328 69.461333 72.123734-8.704 7.338666 62.788267-82.141866 9.352533zM348.740267 384.512h18.688v411.392h-62.7712V443.2896l-32.7168 42.734933L221.866667 447.965867 380.808533 238.933333l50.090667 37.393067-82.141867 108.202667z m148.258133 46.08l86.152533-8.669867 3.9936-96.836266h-86.135466l-4.010667 105.506133z m152.917333-105.506133l-3.9936 90.146133 80.810667-8.021333-2.013867-82.1248h-74.786133zM491.690667 564.8384l85.469866-10.018133 3.345067-69.461334-86.152533 9.352534-2.6624 70.126933z" fill="currentColor"/>
-                      </svg>
-                    </div>
-                    <span class="card-label-premium">{{ tString('app.dashboard.commissionBalance') }}</span>
+                  <span class="compact-wallet-sep" aria-hidden="true"></span>
+                  <div class="compact-wallet-item">
+                    <span class="compact-wallet-label">{{ tString('app.dashboard.commissionBalance') }}</span>
+                    <strong class="compact-wallet-val">¥{{ formatMoney(authStore.user?.commission_balance) }}</strong>
                   </div>
-                  <div class="balance-card-foot">
-                    <div class="card-amount">¥{{ formatMoney(authStore.user?.commission_balance) }}</div>
-                  </div>
-                </div>
-
-                <div class="balance-card-new account-theme">
-                  <div class="balance-card-head">
-                    <div class="card-icon-premium">
-                      <svg width="16" height="16" viewBox="0 0 1024 1024" fill="none">
-                        <path d="M511.998 2.621C230.675 2.621 2.622 230.675 2.622 511.997c0 281.327 228.054 509.382 509.376 509.382 281.327 0 509.382-228.054 509.382-509.382-0.001-281.322-228.055-509.376-509.382-509.376zM680.153 575.71c22.603 0 41.109 18.506 41.109 41.11s-18.505 41.11-41.109 41.11H553.108v105.964c0 22.603-18.5 41.11-41.109 41.11-22.603 0-41.106-18.506-41.106-41.11V657.93H343.939c-22.603 0-41.106-18.506-41.106-41.11s18.501-41.11 41.106-41.11h127.049v-60.756H343.939c-22.603 0-41.106-18.501-41.106-41.106 0-22.609 18.501-41.109 41.106-41.109h91.279L324.864 304.07c-14.685-17.165-12.684-43.206 4.485-57.892 17.169-14.69 43.206-12.688 57.895 4.481L512.092 396.21l124.852-145.551c14.69-17.169 40.727-19.17 57.897-4.481 17.169 14.687 19.17 40.727 4.479 57.892L588.968 432.739h91.279c22.603 0 41.109 18.5 41.109 41.109 0 22.603-18.505 41.106-41.109 41.106H553.106v60.756h127.045z m0 0z" fill="currentColor"/>
-                      </svg>
-                    </div>
-                    <span class="card-label-premium">{{ tString('app.dashboard.accountBalance') }}</span>
-                  </div>
-                  <div class="balance-card-foot">
-                    <div class="card-amount">¥{{ formatMoney(authStore.user?.balance) }}</div>
-                  </div>
-                </div>
-
-                <div class="balance-card-new wallet-theme">
-                  <div class="balance-card-head">
-                    <div class="card-icon-premium">
-                      <svg width="16" height="16" viewBox="0 0 1024 1024" fill="none">
-                        <path d="M832 256H192c-35.3 0-64 28.7-64 64v384c0 35.3 28.7 64 64 64h640c35.3 0 64-28.7 64-64V320c0-35.3-28.7-64-64-64z" fill="currentColor" opacity="0.15"/>
-                        <path d="M832 192H192c-70.7 0-128 57.3-128 128v384c0 70.7 57.3 128 128 128h640c70.7 0 128-57.3 128-128V320c0-70.7-57.3-128-128-128zM192 256h640c35.3 0 64 28.7 64 64v64H128v-64c0-35.3 28.7-64 64-64zM832 768H192c-35.3 0-64-28.7-64-64V448h768v256c0 35.3-28.7 64-64 64z" fill="currentColor"/>
-                        <circle cx="768" cy="576" r="32" fill="currentColor"/>
-                        <path d="M256 576h256v32H256z" fill="currentColor" opacity="0.6"/>
-                        <path d="M256 640h192v24H256z" fill="currentColor" opacity="0.4"/>
-                      </svg>
-                    </div>
-                    <span class="card-label-premium">{{ tString('app.dashboard.myWallet') }}</span>
-                  </div>
-                  <div class="balance-card-foot">
-                    <div class="card-amount">¥{{ formatMoney((authStore.user?.balance || 0) + (authStore.user?.commission_balance || 0)) }}</div>
-                    <button
-                      v-if="isRechargeEnabled"
-                      type="button"
-                      class="ios-card-action"
-                      @click="showRechargeModal = true"
-                    >
-                      {{ tString('app.dashboard.recharge') }}
-                    </button>
-                  </div>
+                  <button
+                    v-if="isRechargeEnabled"
+                    type="button"
+                    class="compact-wallet-recharge-btn"
+                    @click="showRechargeModal = true"
+                  >
+                    {{ tString('app.dashboard.recharge') }}
+                  </button>
+                  <button
+                    v-if="!subscribeInfo?.plan"
+                    type="button"
+                    class="hero-buy-btn is-inline"
+                    @click="$router.push('/plans')"
+                  >
+                    {{ tString('app.dashboard.buySubscriptionNow') }}
+                  </button>
                 </div>
               </div>
             </div>
@@ -503,8 +480,12 @@
               </div>
             </div>
 
-            <!-- 下层：通栏 4 格订阅元数据条（始终展示当前主订阅，单订阅重置流量已收纳进订阅弹窗） -->
-            <div class="subscription-items" :class="{ 'has-auto-renewal': !!subscribeInfo?.plan }">
+            <!-- 兼容非多订阅后端的精简元数据条（当已存在多订阅卡片时不再重复展示） -->
+            <div
+              v-else-if="subscribeInfo?.plan"
+              class="subscription-items is-compact-fallback"
+              :class="{ 'has-auto-renewal': !!subscribeInfo?.plan }"
+            >
               <div class="user-subscription-item">
                 <div class="sub-item-head">
                   <span class="subscription-label">{{ tString('app.dashboard.mySubscription') }}</span>
@@ -554,116 +535,11 @@
             </div>
           </div>
 
-        <!-- 左下部分：一体化流量监控与使用趋势中心（合并原双流量模块，避免重复） -->
-        <div class="left-bottom">
-          <div class="dashboard-trend-card" v-if="authStore.user">
-            <div class="trend-card-header">
-              <div class="trend-header-left">
-                <span class="trend-title-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 3v18h18" />
-                    <path d="m19 9-5 5-4-4-3 3" />
-                  </svg>
-                </span>
-                <div>
-                  <div class="trend-title-row">
-                    <span class="trend-title-text">{{ trendCopy.title }}</span>
-                    <span class="traffic-status-chip" :class="trafficStatusClass">
-                      <span class="status-dot" aria-hidden="true"></span>
-                      <span>{{ trafficStatusText }}</span>
-                    </span>
-                  </div>
-                  <div class="trend-subtitle-text">{{ trendCopy.subtitle }}</div>
-                </div>
-              </div>
-
-              <div class="trend-header-actions">
-                <div class="trend-days-switch" role="tablist">
-                  <button
-                    type="button"
-                    role="tab"
-                    class="trend-day-btn"
-                    :class="{ 'is-active': homeTrendDays === 7 }"
-                    @click="setHomeTrendDays(7)"
-                  >
-                    7{{ trendCopy.dayUnit }}
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    class="trend-day-btn"
-                    :class="{ 'is-active': homeTrendDays === 14 }"
-                    @click="setHomeTrendDays(14)"
-                  >
-                    14{{ trendCopy.dayUnit }}
-                  </button>
-                </div>
-
-                <button type="button" class="trend-more-link" @click="router.push('/traffic-details')">
-                  <span>{{ trendCopy.more }}</span>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- 合并展示：当前套餐流量配额精密进度条 -->
-            <div class="unified-quota-panel">
-              <div class="unified-quota-top">
-                <div class="unified-quota-reading">
-                  <span class="unified-used-val">{{ formatTrafficShort(usedTraffic) }}</span>
-                  <span class="unified-sep">/</span>
-                  <span class="unified-total-val">{{ formatTrafficShort(totalTraffic) }}</span>
-                </div>
-                <div class="unified-quota-meta">
-                  <span class="unified-remain-tag">{{ tString('app.dashboard.remainingTraffic') }} <strong>{{ formatTrafficShort(remainingTraffic) }}</strong></span>
-                  <span class="unified-percent-badge" :class="trafficStatusClass">{{ Math.round(trafficPercentage) }}%</span>
-                </div>
-              </div>
-              <div class="traffic-progress-track" role="progressbar" :aria-valuenow="Math.round(trafficPercentage)" aria-valuemin="0" aria-valuemax="100">
-                <div
-                  class="traffic-progress-fill"
-                  :class="trafficStatusClass"
-                  :style="{ width: `${Math.min(100, Math.max(trafficPercentage, usedTraffic > 0 ? 1.5 : 0))}%` }"
-                ></div>
-              </div>
-            </div>
-
-            <!-- 周期趋势统计摘要条 -->
-            <div class="trend-summary-row">
-              <div class="trend-stat-chip">
-                <span class="chip-dot is-down"></span>
-                <span class="chip-label">{{ trendCopy.download }}</span>
-                <strong class="chip-val">{{ homeTrendSummary.downloadGb }} GB</strong>
-              </div>
-              <div class="trend-stat-chip">
-                <span class="chip-dot is-up"></span>
-                <span class="chip-label">{{ trendCopy.upload }}</span>
-                <strong class="chip-val">{{ homeTrendSummary.uploadGb }} GB</strong>
-              </div>
-              <div class="trend-stat-chip">
-                <span class="chip-dot is-total"></span>
-                <span class="chip-label">{{ trendCopy.periodTotal }}</span>
-                <strong class="chip-val is-accent">{{ homeTrendSummary.totalGb }} GB</strong>
-              </div>
-            </div>
-
-            <!-- ECharts 面积折线图（自适应伸展，保持与右侧底边齐平） -->
-            <div class="home-trend-chart-wrap">
-              <div ref="homeTrendChartRef" class="home-trend-canvas"></div>
-            </div>
-          </div>
-        </div>
-        </div>
-
-        <!-- 右列 -->
-        <div class="right-column">
-          <!-- 重要通知 -->
-          <div class="notice-section">
+          <!-- 左中部分：重要通知（移至左列账户卡与流量趋势之间，精简展示最新 2 条，点击弹出完整详情） -->
+          <div class="notice-section is-left-compact">
             <div class="section-title notice-section-title">
               <span class="notice-section-title-left">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="title-icon notice-title-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="title-icon notice-title-icon">
                   <path d="M15 17H20L18.595 15.595A1.8 1.8 0 0 1 18 14.32V11A6 6 0 0 0 6 11V14.32C6 14.8 5.81 15.26 5.47 15.6L4 17H9"/>
                   <path d="M9 17V18A3 3 0 0 0 15 18V17"/>
                 </svg>
@@ -674,112 +550,286 @@
               </span>
             </div>
             <div class="notice-content" v-if="!noticesLoading">
-              <div v-if="notices.length === 0" class="no-notices">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" class="no-notices-icon">
-                  <circle cx="12" cy="12" r="10"/>
-                  <path d="M8 12h8"/>
-                </svg>
+              <div v-if="notices.length === 0" class="no-notices is-compact">
                 <div class="no-notices-text">{{ tString('app.dashboard.noNotices') }}</div>
               </div>
-              <div v-else class="notices-list">
-                <div
-                  v-for="notice in notices"
+              <div v-else class="notices-list is-compact-list">
+                <button
+                  v-for="notice in notices.slice(0, 2)"
                   :key="notice.id"
-                  class="notice-item"
-                  :class="{ 'has-image': notice.img_url }"
+                  type="button"
+                  class="notice-item is-compact-row"
                   @click="handleNoticeClick(notice)"
                 >
-                  <div class="notice-content-wrapper">
-                    <!-- 通知缩略图 -->
-                    <div v-if="notice.img_url" class="notice-image">
-                      <img
-                        :src="notice.img_url"
-                        :alt="notice.title"
-                        @error="handleImageError"
-                        @load="handleImageLoad"
-                        class="notice-img"
-                      />
-                    </div>
-
-                    <!-- 通知双行紧凑内容（满宽自适应省略） -->
-                    <div class="notice-text-content">
-                      <div class="notice-header">
-                        <div class="notice-title-group">
-                          <div class="notice-title" :title="notice.title">{{ notice.title }}</div>
-                          <div v-if="notice.tags && notice.tags.length > 0" class="notice-tags">
-                            <span v-for="tag in notice.tags" :key="tag" class="notice-tag">{{ tag }}</span>
-                          </div>
-                        </div>
-                        <div class="notice-time">{{ formatNoticeTime(notice.created_at) }}</div>
-                      </div>
-                      <div class="notice-text" @click="handleNoticeContentClick">{{ formatNoticePreview(notice.content) }}</div>
-                    </div>
+                  <div class="notice-compact-left">
+                    <span v-if="notice.tags && notice.tags.length > 0" class="notice-tag">{{ notice.tags[0] }}</span>
+                    <span class="notice-compact-title" :title="notice.title">{{ notice.title }}</span>
                   </div>
-                </div>
+                  <span class="notice-time">{{ formatNoticeTime(notice.created_at) }}</span>
+                </button>
               </div>
             </div>
-            <div v-else class="notice-loading">
-              <div class="loading-spinner"></div>
+            <div v-else class="notice-loading is-compact">
               <div class="loading-text">{{ tString('app.common.loading') }}</div>
             </div>
           </div>
 
-          <!-- 右下堆叠区：全新「全球专线态势与快捷服务」 + 「订阅链接」 -->
-          <div class="right-lower-stack">
-            <!-- 全新板块：全球专线态势与快捷服务中心（替代原重复流量卡片） -->
-            <div class="network-hub-card">
-              <div class="network-hub-header">
-                <div class="network-hub-title-wrap">
-                  <span class="network-hub-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M2 12h20" />
-                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          <!-- 左下部分：一体化流量监控与使用趋势中心 -->
+          <div class="left-bottom">
+            <div class="dashboard-trend-card" v-if="authStore.user">
+              <div class="trend-card-header">
+                <div class="trend-header-left">
+                  <span class="trend-title-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 3v18h18" />
+                      <path d="m19 9-5 5-4-4-3 3" />
                     </svg>
                   </span>
-                  <div>
-                    <div class="network-hub-title">{{ hubCopy.title }}</div>
-                    <div class="network-hub-subtitle">{{ hubCopy.subtitle }}</div>
+                  <div class="trend-title-row">
+                    <span class="trend-title-text">{{ trendCopy.title }}</span>
+                    <span class="traffic-status-chip" :class="trafficStatusClass">
+                      <span class="status-dot" aria-hidden="true"></span>
+                      <span>{{ trafficStatusText }}</span>
+                    </span>
                   </div>
                 </div>
 
-                <span class="network-live-pill" :class="{ 'is-idle': homeServerStats.total === 0 }">
-                  <span class="network-live-dot" aria-hidden="true"></span>
-                  <span>{{ homeServerStats.total > 0 ? `${hubCopy.onlineLabel} ${homeServerStats.online}/${homeServerStats.total}` : (homeServerStats.hasGuestOverview ? hubCopy.guestStandbyLabel : hubCopy.standbyLabel) }}</span>
+                <div class="trend-header-actions">
+                  <div class="trend-days-switch" role="tablist">
+                    <button
+                      type="button"
+                      role="tab"
+                      class="trend-day-btn"
+                      :class="{ 'is-active': homeTrendDays === 7 }"
+                      @click="setHomeTrendDays(7)"
+                    >
+                      7{{ trendCopy.dayUnit }}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      class="trend-day-btn"
+                      :class="{ 'is-active': homeTrendDays === 14 }"
+                      @click="setHomeTrendDays(14)"
+                    >
+                      14{{ trendCopy.dayUnit }}
+                    </button>
+                  </div>
+
+                  <button type="button" class="trend-more-link" @click="router.push('/traffic-details')">
+                    <span>{{ trendCopy.more }}</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 合并展示：当前套餐流量配额精密进度条 -->
+              <div class="unified-quota-panel">
+                <div class="unified-quota-top">
+                  <div class="unified-quota-reading">
+                    <span class="unified-used-val">{{ formatTrafficShort(usedTraffic) }}</span>
+                    <span class="unified-sep">/</span>
+                    <span class="unified-total-val">{{ formatTrafficShort(totalTraffic) }}</span>
+                  </div>
+                  <div class="unified-quota-meta">
+                    <span class="unified-remain-tag">{{ tString('app.dashboard.remainingTraffic') }} <strong>{{ formatTrafficShort(remainingTraffic) }}</strong></span>
+                    <span class="unified-percent-badge" :class="trafficStatusClass">{{ Math.round(trafficPercentage) }}%</span>
+                  </div>
+                </div>
+                <div class="traffic-progress-track" role="progressbar" :aria-valuenow="Math.round(trafficPercentage)" aria-valuemin="0" aria-valuemax="100">
+                  <div
+                    class="traffic-progress-fill"
+                    :class="trafficStatusClass"
+                    :style="{ width: `${Math.min(100, Math.max(trafficPercentage, usedTraffic > 0 ? 1.5 : 0))}%` }"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- 周期趋势统计摘要条 -->
+              <div class="trend-summary-row">
+                <div class="trend-stat-chip">
+                  <span class="chip-dot is-down"></span>
+                  <span class="chip-label">{{ trendCopy.download }}</span>
+                  <strong class="chip-val">{{ homeTrendSummary.downloadGb }} GB</strong>
+                </div>
+                <div class="trend-stat-chip">
+                  <span class="chip-dot is-up"></span>
+                  <span class="chip-label">{{ trendCopy.upload }}</span>
+                  <strong class="chip-val">{{ homeTrendSummary.uploadGb }} GB</strong>
+                </div>
+                <div class="trend-stat-chip">
+                  <span class="chip-dot is-total"></span>
+                  <span class="chip-label">{{ trendCopy.periodTotal }}</span>
+                  <strong class="chip-val is-accent">{{ homeTrendSummary.totalGb }} GB</strong>
+                </div>
+              </div>
+
+              <!-- ECharts 面积折线图（自适应伸展，保持与右侧底边齐平） -->
+              <div class="home-trend-chart-wrap">
+                <div ref="homeTrendChartRef" class="home-trend-canvas"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右列：核心连接「二选一」置顶（方式一官方客户端 → 方式二订阅链接/使用文档）+ 全球专线态势与快捷服务下移至订阅链接下方 -->
+        <div class="right-column">
+          <!-- 方式一：七号星球官方客户端（置顶第一视觉焦点） -->
+          <div
+            ref="officialCardWrapRef"
+            class="dashboard-official-client-card"
+            :class="{ 'is-guide-highlight': guideHighlightActive }"
+          >
+            <OfficialClientCard
+              ref="officialClientCardRef"
+              :release="appRelease"
+              :loading="appReleaseLoading"
+              :detected-platform="visitorPlatform"
+              :app-perk="subscribeInfo?.app_perk ?? null"
+              :step-badge="guideCopy.method1Badge"
+              :compact="!shouldUseMobileLayout()"
+            />
+          </div>
+
+          <!-- 方式二：订阅链接容器（含醒目「使用文档」入口与专属客户端格式弹窗按钮） -->
+          <div
+            ref="subscribeCardWrapRef"
+            class="subscription-container"
+            :class="{ 'is-guide-highlight': guideHighlightActive, 'is-empty-sub': !subscribeInfo?.subscribe_url }"
+          >
+            <div class="subscription-header" @click="toggleSubscriptionExpanded">
+              <div class="section-title">
+                <span class="method-step-badge is-secondary">{{ guideCopy.method2Badge }}</span>
+                <span class="sub-section-title-text">{{ tString('app.dashboard.subscriptionLinks') }}</span>
+                <span v-if="primaryDashboardSub" class="unified-delivery-pill">
+                  {{ primaryDashboardSubName }}
                 </span>
               </div>
 
-              <!-- 实时节点指标与覆盖区域胶囊 -->
-              <div class="network-telemetry-bar">
-                <div class="telemetry-item">
-                  <span class="telemetry-label">{{ hubCopy.totalNodes }}</span>
-                  <strong class="telemetry-value">{{ homeServerStats.displayTotal > 0 ? `${homeServerStats.displayTotal} ${hubCopy.nodeUnit}` : '--' }}</strong>
+              <div class="sub-header-right-actions" @click.stop>
+                <button type="button" class="sub-docs-shortcut-btn" @click="router.push('/docs')">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                  </svg>
+                  <span>{{ guideCopy.docsBtn }}</span>
+                </button>
+                <button
+                  v-if="!permanentEntry.enabled"
+                  type="button"
+                  class="sub-guide-shortcut-btn"
+                  @click="openManualGuideModal"
+                >
+                  {{ guideCopy.guideTrigger }}
+                </button>
+              </div>
+            </div>
+
+            <div v-if="subscribeInfo?.subscribe_url" class="subscription-cards-section" :class="{ 'mobile-expanded': isSubscriptionExpanded }">
+              <!-- 通用订阅主操作行 -->
+              <div class="universal-sub-hero" @click="openSubscriptionModal('general')">
+                <div class="universal-sub-left">
+                  <div class="universal-sub-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 11a9 9 0 0 1 9 9" />
+                      <path d="M4 4a16 16 0 0 1 16 16" />
+                      <circle cx="5" cy="19" r="1.6" fill="currentColor" />
+                    </svg>
+                  </div>
+                  <div class="universal-sub-copy">
+                    <div class="universal-sub-title-row">
+                      <span class="universal-sub-title">{{ tString('app.dashboard.universalSubscribe') }}</span>
+                      <span class="universal-rec-badge">{{ trendCopy.recommended }}</span>
+                    </div>
+                    <span class="universal-sub-desc">{{ guideCopy.universalHint }}</span>
+                  </div>
                 </div>
-                <div class="telemetry-divider" aria-hidden="true"></div>
-                <div class="telemetry-item">
-                  <span class="telemetry-label">{{ hubCopy.onlineRate }}</span>
-                  <strong class="telemetry-value is-accent">{{ homeServerStats.total > 0 ? `${homeServerStats.onlineRate}%` : '--' }}</strong>
-                </div>
-                <div class="telemetry-divider" aria-hidden="true"></div>
-                <div class="telemetry-item">
-                  <span class="telemetry-label">{{ hubCopy.baseRate }}</span>
-                  <strong class="telemetry-value">{{ homeServerStats.minRate !== null ? `${homeServerStats.minRate}x` : '--' }}</strong>
-                </div>
-                <div class="telemetry-divider" aria-hidden="true"></div>
-                <div class="telemetry-item">
-                  <span class="telemetry-label">{{ tString('app.dashboard.expireTime') }}</span>
-                  <strong class="telemetry-value">{{ formatExpireDays(authStore.user?.expired_at) }}</strong>
+
+                <div class="universal-sub-actions" @click.stop>
+                  <button type="button" class="universal-copy-btn" :disabled="copyingUniversalDirect" @click="copyUniversalDirect">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                    <span>{{ copyingUniversalDirect ? '刷新中…' : trendCopy.copyUrl }}</span>
+                  </button>
+                  <button type="button" class="universal-qr-btn" @click="openSubscriptionModal('general')" :title="tString('app.subscription.oneClickImport')">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="7" height="7" rx="1" />
+                      <rect x="14" y="3" width="7" height="7" rx="1" />
+                      <rect x="3" y="14" width="7" height="7" rx="1" />
+                      <path d="M14 14h3v3h-3zM17 17h4M17 21h4M14 21h1" />
+                    </svg>
+                  </button>
+                  <button type="button" class="universal-formats-btn" @click="showOtherSubClients = true">
+                    <span>{{ guideCopy.formatsBtn }}</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
                 </div>
               </div>
 
-              <div class="network-regions-row">
-                <div class="regions-head">
+              <!-- 校园网/受限网络环境提示 -->
+              <div class="sub-campus-net-notice is-compact" role="note">
+                <svg class="sub-campus-net-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span>{{ trendCopy.campusNetNotice }}</span>
+              </div>
+            </div>
+
+            <!-- 未订阅空态引导 -->
+            <div v-else class="subscription-empty-guide">
+              <div class="sub-empty-copy">
+                <div class="sub-empty-title">{{ tString('app.dashboard.noSubscription') }}</div>
+                <div class="sub-empty-desc">{{ guideCopy.emptySubHint }}</div>
+              </div>
+              <button type="button" class="universal-copy-btn" @click="$router.push('/plans')">
+                {{ tString('app.dashboard.buySubscriptionNow') }}
+              </button>
+            </div>
+          </div>
+
+          <!-- 全球专线态势与快捷服务（移至订阅链接板块下方，国家地区与快捷入口左右分栏排布） -->
+          <div class="network-hub-card">
+            <div class="network-hub-header">
+              <div class="network-hub-title-wrap">
+                <span class="network-hub-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M2 12h20" />
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
+                </span>
+                <div class="network-hub-title">{{ hubCopy.title }}</div>
+              </div>
+
+              <div class="network-hub-metrics-inline">
+                <span class="network-live-pill" :class="{ 'is-idle': homeServerStats.total === 0 }">
+                  <span class="network-live-dot" aria-hidden="true"></span>
+                  <span>{{ homeServerStats.total > 0 ? `${hubCopy.onlineLabel} ${homeServerStats.online}/${homeServerStats.total} · ${homeServerStats.onlineRate}%` : (homeServerStats.hasGuestOverview ? hubCopy.guestStandbyLabel : hubCopy.standbyLabel) }}</span>
+                </span>
+                <span v-if="homeServerStats.minRate !== null" class="network-rate-pill">
+                  {{ hubCopy.baseRate }} {{ homeServerStats.minRate }}x
+                </span>
+              </div>
+            </div>
+
+            <!-- 左右并排主体：左侧覆盖国家/地区，右侧 2x2 快捷服务 -->
+            <div class="network-hub-split">
+              <!-- 左侧：覆盖国家/地区 -->
+              <div class="network-regions-pane">
+                <div class="network-regions-pane-head">
                   <span class="regions-prefix">{{ homeServerStats.total > 0 ? hubCopy.regionPrefix : (homeServerStats.hasGuestOverview ? hubCopy.guestRegionPrefix : hubCopy.regionPrefix) }}</span>
                   <span v-if="homeServerStats.regions.length > 0" class="regions-total-badge">
                     {{ homeServerStats.regions.length }} {{ hubCopy.regionUnit }}
                   </span>
                 </div>
-                <div v-if="homeServerStats.regions.length > 0" class="regions-tags">
+                <div v-if="homeServerStats.regions.length > 0" class="regions-tags is-wrapped">
                   <button
                     v-for="region in homeServerStats.regions"
                     :key="region.code"
@@ -803,176 +853,101 @@
                 </div>
               </div>
 
-              <!-- 2x2 快捷服务导航矩阵（跟随 config.json 功能开关动态生成） -->
-              <div class="quick-hub-grid">
-                <button
-                  v-for="tile in quickHubTiles"
-                  :key="tile.key"
-                  type="button"
-                  class="quick-hub-tile"
-                  @click="tile.onClick()"
-                >
-                  <span class="quick-tile-icon" aria-hidden="true">
-                    <svg v-if="tile.icon === 'servers'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
-                      <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
-                      <line x1="6" y1="6" x2="6.01" y2="6" />
-                      <line x1="6" y1="18" x2="6.01" y2="18" />
-                    </svg>
-                    <svg v-else-if="tile.icon === 'docs'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                    </svg>
-                    <svg v-else-if="tile.icon === 'plans'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                      <polyline points="2 17 12 22 22 17" />
-                      <polyline points="2 12 12 17 22 12" />
-                    </svg>
-                    <svg v-else-if="tile.icon === 'invite'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                      <circle cx="8.5" cy="7" r="4" />
-                      <line x1="20" y1="8" x2="20" y2="14" />
-                      <line x1="23" y1="11" x2="17" y2="11" />
-                    </svg>
-                    <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                    </svg>
-                  </span>
-                  <span class="quick-tile-body">
-                    <span class="quick-tile-title">{{ tile.title }}</span>
-                    <span class="quick-tile-desc">{{ tile.desc }}</span>
-                  </span>
-                  <svg class="quick-tile-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <!-- 独立卡片：七号星球官方客户端下载（对接 XBoard 后台四端发版） -->
-            <OfficialClientCard
-              class="dashboard-official-client-card"
-              :release="appRelease"
-              :loading="appReleaseLoading"
-              :detected-platform="visitorPlatform"
-              :app-perk="subscribeInfo?.app_perk ?? null"
-            />
-
-          <!-- 独立卡片：订阅链接容器 -->
-          <div class="subscription-container" v-if="subscribeInfo?.subscribe_url">
-            <!-- 订阅链接标题（移动端可点击展开） -->
-            <div class="subscription-header" @click="toggleSubscriptionExpanded">
-              <div class="section-title">
-                <svg width="20" height="20" viewBox="0 0 1000 1000" fill="none" xmlns="http://www.w3.org/2000/svg" class="title-icon">
-                  <path d="M951.4799 920.1581l0.1989-19.8945c0-472.4627-383.0224-855.469-855.5049-855.469l-19.8953 0.1989v139.06271547890532c406.5584 0 736.1318 329.5656 736.1318 736.1009H951.479858809797zM632.9544 920.1581l0.3967-19.8945c0-296.6659-240.498-537.1548-537.1774-537.1548l-19.8953 0.3967v138.86484963194954c230.7492 0 417.8053 187.0472 417.8053 417.7877H632.9544409755396zM76.2795 800.7881c0 65.9293 53.443 119.3701 119.3721 119.3701 65.9321 0 119.3721-53.4408 119.3721-119.3701 0-65.9203-53.44-119.3641-119.3721-119.3641C129.7225 681.423 76.2795 734.8678 76.2795 800.7881z" fill="#0d9488"/>
-                </svg>
-                {{ tString('app.dashboard.subscriptionLinks') }}
-                <span v-if="primaryDashboardSub" class="unified-delivery-pill">
-                  当前下发：{{ primaryDashboardSubName }} · 切换后刷新即生效
-                </span>
-              </div>
-              <!-- 移动端箭头指示器 -->
-              <div class="mobile-subscription-arrow" :class="{ rotated: isSubscriptionExpanded }">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="6,9 12,15 18,9"></polyline>
-                </svg>
-              </div>
-            </div>
-            <!-- 订阅链接卡片区域：纵向堆叠（大号主推通用订阅 + 折叠三列网格专属格式） -->
-            <div class="subscription-cards-section" :class="{ 'mobile-expanded': isSubscriptionExpanded }">
-              <!-- 放大高亮主推：通用订阅 -->
-              <div class="universal-sub-hero" @click="openSubscriptionModal('general')">
-                <div class="universal-sub-left">
-                  <div class="universal-sub-icon" aria-hidden="true">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M4 11a9 9 0 0 1 9 9" />
-                      <path d="M4 4a16 16 0 0 1 16 16" />
-                      <circle cx="5" cy="19" r="1.6" fill="currentColor" />
-                    </svg>
-                  </div>
-                  <div class="universal-sub-copy">
-                    <div class="universal-sub-title-row">
-                      <span class="universal-sub-title">{{ tString('app.dashboard.universalSubscribe') }}</span>
-                      <span class="universal-rec-badge">{{ trendCopy.recommended }}</span>
-                    </div>
-                    <span class="universal-sub-desc">{{ trendCopy.universalDesc }}</span>
-                  </div>
-                </div>
-
-                <div class="universal-sub-actions" @click.stop>
-                  <button type="button" class="universal-copy-btn" :disabled="copyingUniversalDirect" @click="copyUniversalDirect">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </svg>
-                    <span>{{ copyingUniversalDirect ? '刷新中…' : trendCopy.copyUrl }}</span>
-                  </button>
-                  <button type="button" class="universal-qr-btn" @click="openSubscriptionModal('general')" :title="tString('app.subscription.oneClickImport')">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="3" y="3" width="7" height="7" rx="1" />
-                      <rect x="14" y="3" width="7" height="7" rx="1" />
-                      <rect x="3" y="14" width="7" height="7" rx="1" />
-                      <path d="M14 14h3v3h-3zM17 17h4M17 21h4M14 21h1" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <!-- 校园网/受限网络环境提示 -->
-              <div class="sub-campus-net-notice" role="note">
-                <svg class="sub-campus-net-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  <path d="m9 12 2 2 4-4" />
-                </svg>
-                <span>{{ trendCopy.campusNetNotice }}</span>
-              </div>
-
-              <!-- 其余客户端专属格式：默认收起，保持极简清爽 -->
-              <div class="other-clients-toggle-row">
-                <button
-                  type="button"
-                  class="other-clients-toggle-btn"
-                  :aria-expanded="showOtherSubClients"
-                  @click="showOtherSubClients = !showOtherSubClients"
-                >
-                  <span>{{ showOtherSubClients ? trendCopy.hideOtherClients : trendCopy.showOtherClients }}</span>
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    :class="{ 'is-rotated': showOtherSubClients }"
+              <!-- 右侧：2x2 快捷服务矩阵 -->
+              <div class="network-shortcuts-pane">
+                <div class="quick-hub-grid is-side-grid">
+                  <button
+                    v-for="tile in quickHubTiles"
+                    :key="tile.key"
+                    type="button"
+                    class="quick-hub-tile"
+                    @click="tile.onClick()"
                   >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
-              </div>
-
-              <!-- 折叠后的规整网格胶囊列表（4行x3列整齐排列，不挤压不溢出） -->
-              <div v-if="showOtherSubClients" class="subscription-list-compact">
-                <button
-                  v-for="client in mobileSubscriptionClients"
-                  :key="client.type"
-                  type="button"
-                  class="subscription-item-compact"
-                  @click="openSubscriptionModal(client.type)"
-                >
-                  <img :src="client.icon" :alt="client.name" class="compact-logo" />
-                  <span class="compact-name">{{ client.name }}</span>
-                </button>
+                    <span class="quick-tile-icon" aria-hidden="true">
+                      <svg v-if="tile.icon === 'servers'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+                        <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+                        <line x1="6" y1="6" x2="6.01" y2="6" />
+                        <line x1="6" y1="18" x2="6.01" y2="18" />
+                      </svg>
+                      <svg v-else-if="tile.icon === 'docs'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                      </svg>
+                      <svg v-else-if="tile.icon === 'plans'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                        <polyline points="2 17 12 22 22 17" />
+                        <polyline points="2 12 12 17 22 12" />
+                      </svg>
+                      <svg v-else-if="tile.icon === 'invite'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="8.5" cy="7" r="4" />
+                        <line x1="20" y1="8" x2="20" y2="14" />
+                        <line x1="23" y1="11" x2="17" y2="11" />
+                      </svg>
+                      <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                      </svg>
+                    </span>
+                    <span class="quick-tile-body">
+                      <span class="quick-tile-title">{{ tile.title }}</span>
+                      <span class="quick-tile-desc">{{ tile.desc }}</span>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
           </div>
         </div>
       </div>
       </template>
     </div>
   </div>
+
+  <!-- 桌面端专属客户端格式选择弹窗（弹窗承载全部专属格式，避免撑破一屏高度） -->
+  <DesktopModal
+    v-model:show="showOtherSubClients"
+    :title="guideCopy.formatsModalTitle"
+    :show-close-button="true"
+    width="520px"
+  >
+    <div class="formats-modal-body">
+      <div class="formats-modal-tip">
+        <span>{{ guideCopy.formatsModalTip }}</span>
+        <button type="button" class="formats-modal-docs-link" @click="() => { showOtherSubClients = false; router.push('/docs') }">
+          {{ guideCopy.docsBtn }} ›
+        </button>
+      </div>
+      <div class="subscription-list-compact is-in-modal">
+        <button
+          v-for="client in mobileSubscriptionClients"
+          :key="client.type"
+          type="button"
+          class="subscription-item-compact"
+          @click="handlePickFormatClient(client.type)"
+        >
+          <img :src="client.icon" :alt="client.name" class="compact-logo" />
+          <span class="compact-name">{{ client.name }}</span>
+        </button>
+      </div>
+    </div>
+  </DesktopModal>
+
+  <!-- 新购订阅成功新手引导弹窗（含右侧位置示意、使用文档快捷入口与关闭后 3 秒脉冲高亮） -->
+  <PostPurchaseGuideModal
+    v-model:show="showPostPurchaseGuideModal"
+    :plan-name="guidePlanName"
+    :is-mobile="shouldUseMobileLayout()"
+    :is-manual-open="isManualGuideOpen"
+    :has-official-client="Boolean(officialClientCardRef?.hasDownloadablePlatform)"
+    :official-platform-label="officialClientCardRef?.activePlatformLabel || ''"
+    :has-subscribe-url="Boolean(subscribeInfo?.subscribe_url)"
+    :copying-subscribe="copyingUniversalDirect"
+    @locate="triggerGuideCardHighlight"
+    @download-official="handleGuideDownloadOfficial"
+    @copy-subscribe="copyUniversalDirect"
+    @open-docs="router.push('/docs')"
+  />
 
   <!-- 订阅链接模态框 -->
   <SubscriptionDialog
@@ -1653,11 +1628,13 @@ import { openClientApp, downloadClientApp } from '@/utils/clientUtils'
 
 import SubscriptionDialog from '@/components/SubscriptionDialog.vue'
 import OfficialClientCard from '@/components/OfficialClientCard.vue'
+import PostPurchaseGuideModal from '@/components/PostPurchaseGuideModal.vue'
 import TrafficGrantNoticeModal from '@/components/TrafficGrantNoticeModal.vue'
 import NoticeDetailModal from '@/components/NoticeDetailModal.vue'
 import PaymentRedirectModal from '@/components/PaymentRedirectModal.vue'
 import DesktopModal from '@/components/DesktopModal.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import { consumeVerifiedNewSubGuide } from '@/utils/postPurchaseGuide'
 import { useGlobalI18n } from '@/i18n'
 import QRCode from 'qrcode'
 
@@ -1699,8 +1676,100 @@ async function copyPermanentEntry() {
   }
 }
 
-// 订阅卡片折叠态、首页流量趋势图与全球专线态势状态
+// 订阅卡片折叠态、首页流量趋势图、全球专线态势与新购引导状态
 const showOtherSubClients = ref(false)
+const showPostPurchaseGuideModal = ref(false)
+const isManualGuideOpen = ref(false)
+const guidePlanName = ref('')
+const guideHighlightActive = ref(false)
+let guideHighlightTimer: number | null = null
+const officialClientCardRef = ref<InstanceType<typeof OfficialClientCard> | null>(null)
+const officialCardWrapRef = ref<HTMLElement | null>(null)
+const subscribeCardWrapRef = ref<HTMLElement | null>(null)
+
+const guideCopy = computed(() => {
+  const isEn = currentLocale.value === 'en-US'
+  return isEn
+    ? {
+        guideTrigger: 'Quick Guide',
+        guideShort: 'Guide',
+        method1Badge: 'Method 1 · Best',
+        method2Badge: 'Method 2 · 3rd-Party',
+        method2Short: 'Method 2',
+        docsBtn: 'User Docs',
+        docsShort: 'Docs',
+        universalHint: 'For Clash / Shadowrocket / Nextin / V2Ray — see User Docs if not using Official Client',
+        formatsBtn: `${mobileSubscriptionClients.length} Formats`,
+        formatsModalTitle: `Dedicated Client Formats (${mobileSubscriptionClients.length})`,
+        formatsModalTip: 'Pick your third-party client to copy its tailored link or import in one click.',
+        emptySubHint: 'Purchase a plan to unlock one-click subscription links & global nodes.'
+      }
+    : {
+        guideTrigger: '新手指引',
+        guideShort: '指引',
+        method1Badge: '方式一 · 推荐',
+        method2Badge: '方式二 · 第三方软件',
+        method2Short: '方式二',
+        docsBtn: '使用文档',
+        docsShort: '文档',
+        universalHint: '不使用官方客户端时复制导入（支持 Nextin / Clash / Shadowrocket），不会配请点右上角「使用文档」',
+        formatsBtn: `${mobileSubscriptionClients.length}种格式`,
+        formatsModalTitle: `选择第三方客户端专属格式（共 ${mobileSubscriptionClients.length} 种）`,
+        formatsModalTip: '点击常用客户端可直接复制专属订阅链接、扫码或一键导入；不会配置可查看图文教程。',
+        emptySubHint: '购买套餐后即可在此一键复制通用订阅链接，或直接使用上方官方客户端登录连接。'
+      }
+})
+
+const handlePickFormatClient = (clientType: string) => {
+  showOtherSubClients.value = false
+  openSubscriptionModal(clientType)
+}
+
+const openManualGuideModal = () => {
+  isManualGuideOpen.value = true
+  guidePlanName.value = primaryDashboardSubName.value || subscribeInfo.value?.plan?.name || ''
+  showPostPurchaseGuideModal.value = true
+}
+
+const handleGuideDownloadOfficial = () => {
+  showPostPurchaseGuideModal.value = false
+  officialClientCardRef.value?.triggerActiveDownload()
+}
+
+const triggerGuideCardHighlight = () => {
+  if (guideHighlightTimer !== null) {
+    window.clearTimeout(guideHighlightTimer)
+    guideHighlightTimer = null
+  }
+  guideHighlightActive.value = false
+  nextTick(() => {
+    guideHighlightActive.value = true
+    if (shouldUseMobileLayout()) {
+      const targetEl = officialCardWrapRef.value || subscribeCardWrapRef.value
+      targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+    guideHighlightTimer = window.setTimeout(() => {
+      guideHighlightActive.value = false
+      guideHighlightTimer = null
+    }, 3200)
+  })
+}
+
+const checkAndTriggerPostPurchaseGuide = async (): Promise<boolean> => {
+  if (isDashboardUnmounted || showPostPurchaseGuideModal.value) return false
+  const result = await consumeVerifiedNewSubGuide(getNoticeUserScope(), {
+    currentActiveSubIds: activeDashboardSubs.value.map((s) => Number(s.id)),
+    hasActivePlan: Boolean(subscribeInfo.value?.plan || subscribeInfo.value?.subscribe_url || authStore.hasValidPlan),
+    checkOrderStatus: (tradeNo) => apiClient.checkOrderStatus(tradeNo)
+  })
+  if (result.shouldShow && !isDashboardUnmounted) {
+    isManualGuideOpen.value = false
+    guidePlanName.value = result.planName || primaryDashboardSubName.value || subscribeInfo.value?.plan?.name || ''
+    showPostPurchaseGuideModal.value = true
+    return true
+  }
+  return false
+}
 const homeTrendDays = ref<7 | 14>(14)
 const homeTrafficLogs = ref<TrafficLog[]>([])
 const homeServers = ref<Server[]>([])
@@ -3678,19 +3747,24 @@ const handleGrantNoticeAcked = (id: number) => {
   pendingGrantNotices.value = pendingGrantNotices.value.filter((item) => item.id !== id)
 }
 
-const handleGrantNoticesFinished = () => {
+const handleGrantNoticesFinished = async () => {
   showGrantNoticeModal.value = false
   releaseNoticeLayer('grant')
   finishGrantNoticeGate()
   if (!isDashboardUnmounted) {
-    loadSubscribeInfo().catch(() => undefined)
-    scheduleAutoPopupNotice()
+    await loadSubscribeInfo().catch(() => undefined)
+    const openedGuide = await checkAndTriggerPostPurchaseGuide()
+    if (!openedGuide) {
+      scheduleAutoPopupNotice()
+    }
   }
 }
 
 // 判断当前是否已有弹窗打开，避免自动弹窗与其他弹窗叠加冲突（含顶栏铃铛公告列表）
 const hasActiveModalOpen = () =>
   showGrantNoticeModal.value ||
+  showPostPurchaseGuideModal.value ||
+  showOtherSubClients.value ||
   grantNoticeGateBusy.value ||
   activeNoticeLayer.value === 'grant' ||
   activeNoticeLayer.value === 'session' ||
@@ -3840,31 +3914,6 @@ const formatNoticeTime = (timestamp: number) => {
   }
 }
 
-// 提取通知纯文本摘要（不做硬字符截断，交由 CSS 根据容器宽度自适应省略）
-const formatNoticePreview = (content: string) => {
-  if (!content) return ''
-  const tempDiv = document.createElement('div')
-  tempDiv.innerHTML = content
-  const textContent = tempDiv.textContent || tempDiv.innerText || ''
-  return textContent
-    .replace(/[#*_`~>\[\]]+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-// 处理通知内容点击（阻止链接点击时打开模态框）
-const handleNoticeContentClick = (event: Event) => {
-  // 检查点击的是否是链接
-  const target = event.target as HTMLElement
-  if (target.tagName === 'A' || target.closest('a')) {
-    // 如果点击的是链接，阻止事件冒泡，让链接正常工作
-    event.stopPropagation()
-    return
-  }
-  // 如果不是链接，不阻止事件冒泡，让事件继续传播到父元素
-  // 这样点击文字时仍然可以触发 handleNoticeClick
-}
-
 // 处理通知点击
 const handleNoticeClick = async (notice: Notice) => {
   isAutoPopupNotice.value = false
@@ -3892,20 +3941,6 @@ const handleNoticeClick = async (notice: Notice) => {
   }
 }
 
-// 处理图片加载错误
-const handleImageError = (event: Event) => {
-  const img = event.target as HTMLImageElement
-  img.style.display = 'none'
-}
-
-// 处理图片加载成功
-const handleImageLoad = (event: Event) => {
-  const img = event.target as HTMLImageElement
-  img.style.opacity = '1'
-}
-
-
-
 // 响应式布局处理
 const handleResize = () => {
   if (window.innerWidth > 768) {
@@ -3921,7 +3956,7 @@ const handleResize = () => {
   if (!mainLayout) return
 
   const containerWidth = mainLayout.parentElement?.clientWidth || 0
-  const minRequiredWidth = 900 // 最小需要的宽度
+  const minRequiredWidth = 1000 // 平板竖屏及更窄容器切换单列流式布局
 
   if (containerWidth < minRequiredWidth) {
     mainLayout.classList.add('force-vertical')
@@ -4003,14 +4038,17 @@ onMounted(async () => {
   homeThemeObserver = new MutationObserver(() => renderHomeTrendChart())
   homeThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
-  // 首屏加载完成后：优先弹出未读的「流量与套餐变动」提示，全部点击「知道了」后再放行其他公告
+  // 首屏加载完成后：优先弹出未读的「流量与套餐变动」提示，其次检查新购订阅引导弹窗，最后放行普通公告
   if (!isDashboardUnmounted) {
     if (pendingGrantNotices.value.length > 0) {
       claimNoticeLayer('grant')
       showGrantNoticeModal.value = true
     } else {
       finishGrantNoticeGate()
-      scheduleAutoPopupNotice()
+      const openedGuide = await checkAndTriggerPostPurchaseGuide()
+      if (!openedGuide) {
+        scheduleAutoPopupNotice()
+      }
     }
   } else {
     finishGrantNoticeGate()
@@ -4021,11 +4059,18 @@ const handleHomeTrendResize = () => {
   homeTrendChart?.resize()
 }
 
-// 用户切回面板页签（如支付完成或下载完客户端后返回）时，若限时订阅链接已过期或临期，后台静默刷新，确保点击直接复制可同步完成
-const handleDashboardVisibilityChange = () => {
+// 用户切回面板页签（如支付完成或下载完客户端后返回）时，检查新购订阅引导并按需后台静默刷新限时订阅链接
+const handleDashboardVisibilityChange = async () => {
+  if (document.visibilityState !== 'visible' || isDashboardUnmounted) return
+
+  if (!showGrantNoticeModal.value && !showPostPurchaseGuideModal.value) {
+    const openedGuide = await checkAndTriggerPostPurchaseGuide()
+    if (openedGuide) {
+      await Promise.all([authStore.fetchUserInfo(), loadSubscribeInfo()]).catch(() => undefined)
+    }
+  }
+
   if (
-    document.visibilityState === 'visible' &&
-    !isDashboardUnmounted &&
     !subscriptionLoading.value &&
     !copyingUniversalDirect.value &&
     isSubscribeGrantStale(90)
@@ -4038,6 +4083,10 @@ const handleDashboardVisibilityChange = () => {
 onUnmounted(() => {
   isDashboardUnmounted = true
   clearAutoPopupTimer()
+  if (guideHighlightTimer !== null) {
+    window.clearTimeout(guideHighlightTimer)
+    guideHighlightTimer = null
+  }
   showGrantNoticeModal.value = false
   releaseNoticeLayer('grant')
   finishGrantNoticeGate()
@@ -4087,19 +4136,51 @@ onUnmounted(() => {
   padding: 0;
 }
 
-/* 永久网站入口防失联卡片 */
+/* 永久网站入口防失联卡片（桌面端单行高对比醒目窄条） */
 .permanent-entry-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px;
-  margin-bottom: 18px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(14, 165, 233, 0.06));
-  border: 1px solid rgba(16, 185, 129, 0.24);
+  gap: 12px;
+  padding: 9px 14px;
+  margin-bottom: 13px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 100%);
+  border: 1.5px solid rgba(16, 185, 129, 0.38);
+  box-shadow:
+    0 8px 22px -8px rgba(13, 148, 136, 0.2),
+    0 3px 8px -3px rgba(15, 23, 42, 0.08);
   backdrop-filter: blur(10px);
   flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.permanent-guide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(13, 148, 136, 0.3);
+  background: rgba(13, 148, 136, 0.1);
+  color: #0f766e;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.permanent-guide-btn:hover {
+  background: rgba(13, 148, 136, 0.18);
+  border-color: rgba(13, 148, 136, 0.48);
+}
+
+:global(html.dark) .permanent-guide-btn {
+  background: rgba(20, 184, 166, 0.16);
+  border-color: rgba(45, 212, 191, 0.32);
+  color: #5eead4;
 }
 
 html.dark .permanent-entry-card {
@@ -4387,52 +4468,67 @@ html.dark .permanent-entry-desc kbd {
   flex-shrink: 0;
 }
 
-/* 专业 2x2 对称 Bento Grid 布局 —— 左右等宽、上下双层边缘像素级齐平 */
+/* 桌面端 5:7 一屏双栏工作台（左列：账户多订阅+2条公告+自适应流量趋势；右列：方式一官方端→方式二订阅链接→全球专线态势） */
 .main-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  gap: clamp(16px, 1.8vw, 22px);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 16px;
   align-items: stretch;
   width: 100%;
   max-width: 100%;
+  flex: 1;
+  min-height: 0;
   box-sizing: border-box;
 }
 
 .left-column,
 .right-column {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
 }
 
 .user-card-container {
-  grid-column: 1;
-  grid-row: 1;
   min-width: 0;
+  flex-shrink: 0;
 }
 
 .notice-section {
-  grid-column: 2;
-  grid-row: 1;
   min-width: 0;
+  flex-shrink: 0;
 }
 
 .left-bottom {
-  grid-column: 1;
-  grid-row: 2;
   min-width: 0;
   width: 100%;
+  flex: 1 1 0%;
+  min-height: 180px;
 }
 
-.right-lower-stack {
-  grid-column: 2;
-  grid-row: 2;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(16px, 1.8vw, 22px);
-  min-width: 0;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
+/* 桌面一屏零滚动约束：1024px+ 且可视高度 >= 680px 时锁定在一屏内，超矮窗口自动自然滚动不裁切 */
+@media (min-width: 1024px) and (min-height: 680px) {
+  .dashboard-page,
+  .dashboard-content {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .permanent-entry-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+
+  .permanent-entry-desc {
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .permanent-entry-title {
+    font-size: 13.5px;
+  }
 }
 
 /* 确保通知内容自动断词不溢出 */
@@ -4443,84 +4539,82 @@ html.dark .permanent-entry-desc kbd {
   min-width: 0;
 }
 
-/* 现代浏览器容器查询支持：窄容器自动切换单列流式布局 */
+/* 现代浏览器容器查询支持：平板竖屏及窄容器自动切换单列，并把核心连接卡片提到公告与趋势图之前 */
 @supports (container-type: inline-size) {
   .dashboard-content {
     container-type: inline-size;
   }
 
-  @container (max-width: 920px) {
+  @container (max-width: 980px) {
     .main-layout {
       display: flex !important;
       flex-direction: column !important;
       grid-template-columns: none !important;
-      grid-template-rows: none !important;
+      gap: 14px !important;
+      height: auto !important;
     }
 
     .left-column,
     .right-column {
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 16px !important;
-      width: 100% !important;
-      min-width: 0 !important;
+      display: contents !important;
     }
 
-    .notice-section {
-      contain: none !important;
-      height: auto !important;
-      min-height: 200px !important;
-      max-height: 280px !important;
-    }
+    .user-card-container { order: 1; }
+    .dashboard-official-client-card { order: 2; }
+    .subscription-container { order: 3; }
+    .network-hub-card { order: 4; }
+    .notice-section { order: 5; }
+    .left-bottom { order: 6; flex: none !important; min-height: auto !important; }
   }
 }
 
-/* JavaScript动态布局控制 */
+/* JavaScript动态布局控制（兜底旧版浏览器平板竖屏） */
 .main-layout.force-vertical {
   display: flex !important;
   flex-direction: column !important;
   grid-template-columns: none !important;
-  grid-template-rows: none !important;
-  gap: 18px !important;
+  gap: 14px !important;
+  height: auto !important;
 }
 
 .main-layout.force-vertical .left-column,
 .main-layout.force-vertical .right-column {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 18px !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
+  display: contents !important;
 }
 
-.main-layout.force-vertical .notice-section {
-  contain: none !important;
-  height: auto !important;
-  min-height: 200px !important;
-  max-height: 280px !important;
-}
+.main-layout.force-vertical .user-card-container { order: 1; }
+.main-layout.force-vertical .dashboard-official-client-card { order: 2; }
+.main-layout.force-vertical .subscription-container { order: 3; }
+.main-layout.force-vertical .network-hub-card { order: 4; }
+.main-layout.force-vertical .notice-section { order: 5; }
+.main-layout.force-vertical .left-bottom { order: 6; flex: none !important; height: auto !important; }
 
-.main-layout.force-vertical .left-bottom,
-.main-layout.force-vertical .right-lower-stack,
-.main-layout.force-vertical .subscription-container {
-  flex: none !important;
-  height: auto !important;
-}
-
-/* 订阅链接容器 */
+/* 订阅链接容器（方式二 · 第三方软件，天蓝顶部强调条 + 立体阴影突出核心焦点） */
 .subscription-container {
   background: #ffffff;
-  border-radius: 20px;
-  padding: 24px;
+  border-radius: 18px;
+  padding: 13px 16px;
   box-shadow:
-    0 2px 12px rgba(15, 23, 42, 0.04),
-    0 1px 3px rgba(15, 23, 42, 0.03);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  flex: 1;
+    0 12px 28px -10px rgba(2, 132, 199, 0.16),
+    0 5px 12px -5px rgba(15, 23, 42, 0.1),
+    0 1px 3px rgba(15, 23, 42, 0.06);
+  border: 1.5px solid rgba(2, 132, 199, 0.24);
+  border-top: 3px solid #0284c7;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  gap: 9px;
   box-sizing: border-box;
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.subscription-container:hover {
+  border-color: rgba(2, 132, 199, 0.38);
+  border-top-color: #0284c7;
+  box-shadow:
+    0 16px 34px -10px rgba(2, 132, 199, 0.2),
+    0 6px 15px -5px rgba(15, 23, 42, 0.12),
+    0 1px 3px rgba(15, 23, 42, 0.07);
 }
 
 /* 用户信息大卡片 */
@@ -4537,39 +4631,42 @@ html.dark .permanent-entry-desc kbd {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-/* 重要通知容器 - 桌面端自动锁定与左侧用户信息大卡等高齐平 */
+/* 重要通知容器（左列中部紧凑摘要卡，展示最新 2 条，强化边界与阴影） */
 .notice-section {
-  background: linear-gradient(135deg,
-    rgba(102, 201, 179, 0.12) 0%,
-    rgba(132, 210, 193, 0.15) 25%,
-    rgba(170, 224, 213, 0.18) 50%,
-    rgba(192, 232, 223, 0.20) 75%,
-    rgba(240, 253, 250, 0.25) 100%);
-  border-radius: 22px;
-  padding: 20px 22px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 11px 15px;
   box-shadow:
-    0 8px 32px rgba(102, 201, 179, 0.08),
-    0 4px 16px rgba(102, 201, 179, 0.06),
-    0 2px 8px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(102, 201, 179, 0.16);
+    0 10px 26px -10px rgba(15, 23, 42, 0.15),
+    0 4px 10px -4px rgba(15, 23, 42, 0.09),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.11);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  gap: 8px;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  contain: size;
-  height: 100%;
-  min-height: 0;
+  height: auto;
+  flex-shrink: 0;
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.notice-section:hover {
+  border-color: rgba(15, 23, 42, 0.18);
+  box-shadow:
+    0 14px 30px -10px rgba(15, 23, 42, 0.18),
+    0 5px 12px -4px rgba(15, 23, 42, 0.1);
 }
 
 /* 左下部分 */
 .left-bottom {
-  flex: 1;
+  flex: 1 1 0%;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  gap: 20px;
+  min-height: 180px;
+  gap: 12px;
 }
 
 /* 流量使用情况卡片 */
@@ -4591,51 +4688,112 @@ html.dark .permanent-entry-desc kbd {
   gap: 18px;
 }
 
-/* 用户信息大卡片 - 上下双层 Bento 现代布局 */
+/* 用户信息大卡片 - 精简紧凑一屏形态 */
 .user-card-container {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
+  gap: 11px;
   background:
-    radial-gradient(circle at 92% 10%, rgba(255, 255, 255, 0.24) 0%, transparent 44%),
-    linear-gradient(135deg, #10b981 0%, #14b8a6 50%, #14b8a6 100%);
-  border-radius: 22px;
-  padding: 24px 26px;
+    radial-gradient(circle at 92% 10%, rgba(255, 255, 255, 0.22) 0%, transparent 44%),
+    linear-gradient(135deg, #10b981 0%, #0d9488 58%, #0f766e 100%);
+  border-radius: 18px;
+  padding: 14px 16px;
   color: #ffffff;
   position: relative;
   overflow: visible;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(15, 118, 110, 0.35);
   box-shadow:
-    0 16px 36px rgba(67, 179, 156, 0.22),
+    0 16px 34px -10px rgba(13, 148, 136, 0.36),
+    0 6px 14px -6px rgba(15, 23, 42, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  min-height: 300px;
+  min-height: 0;
   height: auto;
   box-sizing: border-box;
 }
 
-/* 上层：左身份 + 右三联资产卡 */
+/* 上层：左身份 + 紧凑单行余额条 */
 .user-hero-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .user-identity {
-  flex: 1 1 210px;
+  flex: 1 1 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .user-greeting-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.compact-wallet-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+}
+
+.compact-wallet-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.compact-wallet-label {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.compact-wallet-val {
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.compact-wallet-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.compact-wallet-recharge-btn {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.compact-wallet-recharge-btn:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.hero-buy-btn.is-inline {
+  margin-left: auto;
+  padding: 4px 12px;
+  font-size: 11.5px;
 }
 
 .greeting-text {
@@ -4690,14 +4848,14 @@ html.dark .permanent-entry-desc kbd {
   display: inline-flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   cursor: pointer;
-  padding: 6px 10px;
-  margin: 0 -10px;
-  border-radius: 12px;
+  padding: 2px 8px;
+  margin: 0 -8px;
+  border-radius: 10px;
   transition: background-color 0.2s ease;
   width: fit-content;
-  max-width: calc(100% + 20px);
+  max-width: calc(100% + 16px);
 }
 
 .user-email-wrapper:hover {
@@ -4710,11 +4868,11 @@ html.dark .permanent-entry-desc kbd {
 }
 
 .user-email-main {
-  font-size: 26px;
+  font-size: 18px;
   font-weight: 700;
   color: #ffffff;
   letter-spacing: -0.01em;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .user-email-domain {
@@ -10740,5 +10898,661 @@ html.dark .sub-campus-net-notice {
 
 html.dark .sub-campus-net-icon {
   color: #2dd4bf;
+}
+
+/* ==================== 一屏紧凑工作台、二选一引导、12格式弹窗与脉冲高亮样式 ==================== */
+@keyframes dashboardGuidePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.55), 0 12px 30px -8px rgba(13, 148, 136, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.22), 0 16px 36px -6px rgba(16, 185, 129, 0.45);
+  }
+}
+
+.dashboard-official-client-card {
+  border-radius: 18px;
+  flex-shrink: 0;
+  transition: box-shadow 0.25s ease;
+}
+
+.dashboard-official-client-card.is-guide-highlight,
+.subscription-container.is-guide-highlight,
+.mobile-quick-sub-card.is-guide-highlight {
+  animation: dashboardGuidePulse 1s ease-in-out 3;
+  outline: 2px solid #0d9488;
+  outline-offset: 1px;
+}
+
+.method-step-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
+  color: #ffffff;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.method-step-badge.is-secondary {
+  background: rgba(15, 23, 42, 0.07);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  color: #334155;
+}
+
+.method-step-badge.is-mobile-inline {
+  margin-right: 5px;
+  padding: 1px 6px;
+  font-size: 10px;
+  vertical-align: middle;
+}
+
+.sub-section-title-text {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.sub-header-right-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sub-docs-shortcut-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(14, 165, 233, 0.3);
+  background: rgba(14, 165, 233, 0.1);
+  color: #0369a1;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.sub-docs-shortcut-btn:hover {
+  background: rgba(14, 165, 233, 0.18);
+  border-color: rgba(14, 165, 233, 0.45);
+}
+
+.sub-guide-shortcut-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(13, 148, 136, 0.28);
+  background: rgba(13, 148, 136, 0.08);
+  color: #0f766e;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.universal-formats-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.universal-formats-btn:hover {
+  border-color: rgba(13, 148, 136, 0.36);
+  color: #0f766e;
+  background: #f0fdfa;
+}
+
+.subscription-empty-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px dashed rgba(13, 148, 136, 0.3);
+}
+
+.sub-empty-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.sub-empty-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.sub-empty-desc {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* 桌面端紧凑公告行（左列中部，最新 2 条） */
+.notice-section.is-left-compact .notice-section-title {
+  margin-bottom: 0;
+  font-size: 13.5px;
+}
+
+.notices-list.is-compact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  overflow: visible;
+}
+
+.notice-item.is-compact-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  background: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  margin: 0;
+  transition: all 0.16s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.notice-item.is-compact-row:hover {
+  border-color: rgba(13, 148, 136, 0.32);
+  background: rgba(240, 253, 250, 0.9);
+}
+
+.notice-compact-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.notice-compact-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.no-notices.is-compact,
+.notice-loading.is-compact {
+  padding: 8px 0;
+  min-height: 0;
+}
+
+/* 桌面端一屏紧凑调优：订阅英雄条、流量趋势卡、多订阅卡与全球专线态势卡 */
+.dashboard-page .universal-sub-hero {
+  padding: 10px 13px;
+  border-radius: 13px;
+  gap: 12px;
+}
+
+.dashboard-page .universal-sub-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.dashboard-page .universal-sub-title {
+  font-size: 13.5px;
+}
+
+.dashboard-page .universal-sub-desc {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.dashboard-page .universal-copy-btn {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.dashboard-page .universal-qr-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.dashboard-page .dashboard-trend-card {
+  border-radius: 18px;
+  padding: 13px 15px;
+  gap: 8px;
+  flex: 1 1 0%;
+  min-height: 0;
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  box-shadow:
+    0 10px 26px -10px rgba(15, 23, 42, 0.15),
+    0 4px 10px -4px rgba(15, 23, 42, 0.09),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.dashboard-page .dashboard-trend-card:hover {
+  border-color: rgba(15, 23, 42, 0.18);
+  box-shadow:
+    0 14px 30px -10px rgba(15, 23, 42, 0.18),
+    0 5px 12px -4px rgba(15, 23, 42, 0.1);
+}
+
+.dashboard-page .trend-title-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.dashboard-page .trend-title-text {
+  font-size: 13.5px;
+}
+
+.dashboard-page .unified-quota-panel {
+  padding: 8px 11px;
+  border-radius: 11px;
+  gap: 6px;
+}
+
+.dashboard-page .unified-used-val {
+  font-size: 16.5px;
+}
+
+.dashboard-page .trend-summary-row {
+  gap: 7px;
+}
+
+.dashboard-page .trend-stat-chip {
+  padding: 5px 9px;
+  border-radius: 9px;
+}
+
+.dashboard-page .chip-label,
+.dashboard-page .chip-val {
+  font-size: 11.5px;
+}
+
+.dashboard-page .home-trend-chart-wrap {
+  flex: 1 1 110px;
+  min-height: 110px;
+  padding: 4px 4px 2px;
+}
+
+.dashboard-page .home-trend-canvas {
+  min-height: 102px;
+}
+
+.dashboard-page .multi-sub-bar {
+  padding: 9px 11px;
+  border-radius: 13px;
+  gap: 7px;
+}
+
+.dashboard-page .multi-sub-tab {
+  padding: 7px 10px;
+  border-radius: 10px;
+}
+
+/* 全球专线态势与快捷服务（下移至订阅链接下方：左侧国家地区 + 右侧 2x2 快捷服务并排） */
+.dashboard-page .network-hub-card {
+  border-radius: 18px;
+  padding: 12px 15px;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  box-shadow:
+    0 10px 26px -10px rgba(15, 23, 42, 0.15),
+    0 4px 10px -4px rgba(15, 23, 42, 0.09),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.dashboard-page .network-hub-card:hover {
+  border-color: rgba(15, 23, 42, 0.18);
+  box-shadow:
+    0 14px 30px -10px rgba(15, 23, 42, 0.18),
+    0 5px 12px -4px rgba(15, 23, 42, 0.1);
+}
+
+.dashboard-page .network-hub-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.dashboard-page .network-hub-title {
+  font-size: 13.5px;
+}
+
+.network-hub-metrics-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.network-rate-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.network-hub-split {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.network-regions-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: rgba(248, 250, 252, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.network-regions-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.regions-tags.is-wrapped {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+}
+
+.regions-tags.is-wrapped .region-chip {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.network-shortcuts-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.quick-hub-grid.is-side-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 8px;
+  height: 100%;
+}
+
+.quick-hub-grid.is-side-grid .quick-hub-tile {
+  padding: 8px 10px;
+  border-radius: 12px;
+  gap: 8px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.quick-hub-grid.is-side-grid .quick-tile-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.quick-hub-grid.is-side-grid .quick-tile-title {
+  font-size: 12px;
+}
+
+.quick-hub-grid.is-side-grid .quick-tile-desc {
+  font-size: 10.5px;
+}
+
+/* 12+ 专属客户端格式弹窗内部样式 */
+.formats-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.formats-modal-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(14, 165, 233, 0.08);
+  border: 1px solid rgba(14, 165, 233, 0.22);
+  font-size: 12px;
+  color: #0369a1;
+  line-height: 1.45;
+}
+
+.formats-modal-docs-link {
+  border: none;
+  background: none;
+  color: #0284c7;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.subscription-list-compact.is-in-modal {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* 移动端快捷卡头部文档/指引按钮 */
+.mobile-quick-sub-head-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.mobile-quick-docs-btn,
+.mobile-quick-guide-btn {
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mobile-quick-docs-btn {
+  border: 1px solid rgba(14, 165, 233, 0.3);
+  background: rgba(14, 165, 233, 0.1);
+  color: #0369a1;
+}
+
+.mobile-quick-guide-btn {
+  border: 1px solid rgba(13, 148, 136, 0.28);
+  background: rgba(13, 148, 136, 0.09);
+  color: #0f766e;
+}
+
+@media (max-width: 768px) {
+  .network-hub-split {
+    grid-template-columns: 1fr;
+  }
+
+  .subscription-list-compact.is-in-modal {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 深色模式适配新增元素与统一强化卡片轮廓阴影 */
+html.dark .dashboard-page .dashboard-trend-card,
+html.dark .dashboard-page .network-hub-card,
+html.dark .notice-section.is-left-compact {
+  background: #131d29;
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.56),
+    0 4px 12px -4px rgba(0, 0, 0, 0.36);
+}
+
+html.dark .subscription-container {
+  background: #131d29;
+  border-color: rgba(56, 189, 248, 0.3);
+  border-top: 3px solid #38bdf8;
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.56),
+    0 4px 12px -4px rgba(56, 189, 248, 0.14);
+}
+
+html.dark .permanent-entry-card {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(14, 165, 233, 0.12));
+  border-color: rgba(52, 211, 153, 0.34);
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.5);
+}
+
+.mobile-quick-sub-card,
+.mobile-multi-sub-bar {
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow:
+    0 10px 24px -10px rgba(15, 23, 42, 0.16),
+    0 3px 8px -3px rgba(15, 23, 42, 0.08) !important;
+}
+
+.mobile-quick-sub-card {
+  border-top: 3px solid #0284c7 !important;
+}
+
+html.dark .mobile-quick-sub-card,
+html.dark .mobile-multi-sub-bar {
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.52) !important;
+}
+
+html.dark .mobile-quick-sub-card {
+  border-top: 3px solid #38bdf8 !important;
+}
+
+html.dark .notice-item.is-compact-row {
+  background: rgba(30, 41, 59, 0.56);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+html.dark .notice-item.is-compact-row:hover {
+  border-color: rgba(45, 212, 191, 0.36);
+  background: rgba(20, 184, 166, 0.12);
+}
+
+html.dark .notice-compact-title,
+html.dark .sub-section-title-text,
+html.dark .sub-empty-title {
+  color: #f1f5f9;
+}
+
+html.dark .method-step-badge.is-secondary {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
+}
+
+html.dark .sub-docs-shortcut-btn,
+html.dark .mobile-quick-docs-btn {
+  background: rgba(14, 165, 233, 0.16);
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
+}
+
+html.dark .sub-guide-shortcut-btn,
+html.dark .mobile-quick-guide-btn {
+  background: rgba(20, 184, 166, 0.16);
+  border-color: rgba(45, 212, 191, 0.32);
+  color: #5eead4;
+}
+
+html.dark .universal-formats-btn {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
+}
+
+html.dark .universal-formats-btn:hover {
+  border-color: rgba(45, 212, 191, 0.42);
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.14);
+}
+
+html.dark .subscription-empty-guide {
+  background: rgba(30, 41, 59, 0.56);
+  border-color: rgba(45, 212, 191, 0.28);
+}
+
+html.dark .sub-empty-desc {
+  color: #94a3b8;
+}
+
+html.dark .network-rate-pill {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+
+html.dark .network-regions-pane {
+  background: rgba(15, 23, 42, 0.56);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+html.dark .formats-modal-tip {
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(56, 189, 248, 0.28);
+  color: #7dd3fc;
+}
+
+html.dark .formats-modal-docs-link {
+  color: #38bdf8;
 }
 </style>

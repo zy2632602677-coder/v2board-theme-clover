@@ -2,7 +2,7 @@
   <section
     v-if="loading || platforms.length > 0"
     class="official-client-card"
-    :class="{ 'is-ios-visitor': isIosVisitor }"
+    :class="{ 'is-ios-visitor': isIosVisitor, 'is-compact': compact }"
     aria-label="七号星球官方客户端下载"
   >
     <!-- 骨架屏加载态 -->
@@ -30,6 +30,7 @@
           </span>
           <div class="occ-title-copy">
             <div class="occ-title-line">
+              <span v-if="stepBadge" class="occ-step-badge">{{ stepBadge }}</span>
               <h3 class="occ-title">{{ copy.cardTitle }}</h3>
               <span class="occ-feature-pill">{{ copy.loginReadyBadge }}</span>
             </div>
@@ -528,12 +529,16 @@ interface Props {
   loading?: boolean
   detectedPlatform?: VisitorPlatform
   appPerk?: AppPerkInfo | null
+  stepBadge?: string
+  compact?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
   detectedPlatform: 'win64',
-  appPerk: null
+  appPerk: null,
+  stepBadge: '',
+  compact: false
 })
 
 const message = useMessage()
@@ -860,22 +865,63 @@ const copySha256 = async (item: ReleasePlatformItem) => {
     message.error(copy.value.copyFailedToast)
   }
 }
+
+// 供父组件（如新购引导弹窗）直接触发当前推荐平台下载，自动复用 iOS App Store 防伪确认弹窗
+const triggerActiveDownload = () => {
+  const item = activePlatform.value
+  if (!item) return
+  if (item.requiresNonCnAppleId) {
+    pendingAppStoreItem.value = item
+    showDetailsModal.value = false
+    showAppStoreConfirmModal.value = true
+    return
+  }
+  if (item.downloadUrl) {
+    window.open(item.downloadUrl, '_blank', 'noopener,noreferrer')
+    message.info(
+      isEn.value
+        ? `Starting download: ${item.title} ${item.versionTag}`
+        : `开始下载 ${item.title} ${item.versionTag}`
+    )
+  }
+}
+
+const activePlatformLabel = computed(() => activePlatform.value?.mobileLabel || activePlatform.value?.title || '')
+const hasDownloadablePlatform = computed(() => Boolean(activePlatform.value?.downloadUrl))
+
+defineExpose({
+  triggerActiveDownload,
+  activePlatformLabel,
+  hasDownloadablePlatform
+})
 </script>
 
 <style scoped>
 .official-client-card {
   background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: 22px;
+  border: 1.5px solid rgba(13, 148, 136, 0.28);
+  border-top: 3px solid #0d9488;
+  border-radius: 20px;
   padding: 18px 20px;
   box-shadow:
-    0 2px 12px rgba(15, 23, 42, 0.04),
-    0 1px 3px rgba(15, 23, 42, 0.03);
+    0 14px 32px -10px rgba(13, 148, 136, 0.2),
+    0 6px 14px -6px rgba(15, 23, 42, 0.11),
+    0 1px 3px rgba(15, 23, 42, 0.06);
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   box-sizing: border-box;
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.official-client-card:hover {
+  border-color: rgba(13, 148, 136, 0.42);
+  border-top-color: #0d9488;
+  box-shadow:
+    0 18px 38px -10px rgba(13, 148, 136, 0.24),
+    0 8px 18px -6px rgba(15, 23, 42, 0.13),
+    0 1px 3px rgba(15, 23, 42, 0.07);
 }
 
 /* 顶栏 */
@@ -1945,6 +1991,103 @@ const copySha256 = async (item: ReleasePlatformItem) => {
 
 :global(html.dark) .occ-appleid-alert-title {
   color: #fcd34d;
+}
+
+.occ-step-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
+  color: #ffffff;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px -2px rgba(13, 148, 136, 0.35);
+}
+
+.official-client-card.is-compact {
+  border-radius: 18px;
+  padding: 13px 16px;
+  gap: 8px;
+  border-width: 1.5px;
+  border-color: rgba(13, 148, 136, 0.24);
+}
+
+.official-client-card.is-compact .occ-brand-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.official-client-card.is-compact .occ-title {
+  font-size: 14px;
+}
+
+.official-client-card.is-compact .occ-meta-btn {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.official-client-card.is-compact .occ-perk-banner {
+  padding: 6px 10px;
+  gap: 3px;
+}
+
+.official-client-card.is-compact .occ-perk-desc {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.official-client-card.is-compact .occ-spotlight {
+  padding: 9px 12px;
+  border-radius: 12px;
+  gap: 10px;
+}
+
+.official-client-card.is-compact .occ-os-icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.official-client-card.is-compact .occ-platform-title {
+  font-size: 13px;
+}
+
+.official-client-card.is-compact .occ-platform-req {
+  margin-top: 1px;
+  font-size: 11px;
+}
+
+.official-client-card.is-compact .occ-download-cta {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+.official-client-card.is-compact .occ-campus-notice {
+  padding: 6px 10px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.official-client-card.is-compact .occ-platform-track {
+  padding: 3px;
+}
+
+.official-client-card.is-compact .occ-platform-tab {
+  height: 28px;
+  font-size: 11.5px;
+}
+
+:global(html.dark) .official-client-card.is-compact {
+  border-color: rgba(45, 212, 191, 0.34);
+  border-top: 3px solid #14b8a6;
+  box-shadow:
+    0 16px 34px -10px rgba(0, 0, 0, 0.56),
+    0 4px 12px -4px rgba(20, 184, 166, 0.16);
 }
 
 :global(html.dark) .occ-verify-row {
