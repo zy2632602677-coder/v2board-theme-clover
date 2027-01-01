@@ -3956,7 +3956,7 @@ const handleResize = () => {
   if (!mainLayout) return
 
   const containerWidth = mainLayout.parentElement?.clientWidth || 0
-  const minRequiredWidth = 1000 // 平板竖屏及更窄容器切换单列流式布局
+  const minRequiredWidth = 980 // 平板竖屏及更窄容器切换单列流式布局
 
   if (containerWidth < minRequiredWidth) {
     mainLayout.classList.add('force-vertical')
@@ -4026,6 +4026,7 @@ onMounted(async () => {
   }
 
   await nextTick()
+  handleResize()
   renderHomeTrendChart()
   window.addEventListener('resize', handleHomeTrendResize)
   document.addEventListener('visibilitychange', handleDashboardVisibilityChange)
@@ -4175,12 +4176,6 @@ onUnmounted(() => {
 .permanent-guide-btn:hover {
   background: rgba(13, 148, 136, 0.18);
   border-color: rgba(13, 148, 136, 0.48);
-}
-
-:global(html.dark) .permanent-guide-btn {
-  background: rgba(20, 184, 166, 0.16);
-  border-color: rgba(45, 212, 191, 0.32);
-  color: #5eead4;
 }
 
 html.dark .permanent-entry-card {
@@ -4503,16 +4498,16 @@ html.dark .permanent-entry-desc kbd {
 .left-bottom {
   min-width: 0;
   width: 100%;
-  flex: 1 1 0%;
-  min-height: 180px;
+  flex: 1 1 auto;
+  min-height: 240px;
 }
 
-/* 桌面一屏零滚动约束：1024px+ 且可视高度 >= 680px 时锁定在一屏内，超矮窗口自动自然滚动不裁切 */
+/* 桌面一屏自适应伸展：大屏自然铺满对齐底边，MacBook 等中小高度屏幕自动平滑滚动不压扁内容 */
 @media (min-width: 1024px) and (min-height: 680px) {
   .dashboard-page,
   .dashboard-content {
-    height: 100%;
-    min-height: 0;
+    min-height: 100%;
+    height: auto;
   }
 
   .permanent-entry-icon {
@@ -4662,10 +4657,10 @@ html.dark .permanent-entry-desc kbd {
 
 /* 左下部分 */
 .left-bottom {
-  flex: 1 1 0%;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  min-height: 180px;
+  min-height: 240px;
   gap: 12px;
 }
 
@@ -7260,35 +7255,29 @@ html.dark .permanent-entry-desc kbd {
   }
 }
 
-/* 专业响应式设计系统 - 基于内容最小宽度 */
+/* 专业响应式设计系统 - 保持左 5 : 右 7 的信息密度比例，不让旧规则覆盖回 1:1 */
 
-/* 超大屏幕：严格左右 1:1 对称网格 */
-@media (min-width: 1400px) {
+/* 宽屏桌面 */
+@media (min-width: 1440px) {
   .main-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 22px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 18px;
   }
 }
 
-/* 大屏幕：保持左右 1:1 等宽对齐 */
-@media (min-width: 1200px) and (max-width: 1399px) {
+/* 主流笔记本 / MacBook 屏幕（1200px - 1439px） */
+@media (min-width: 1200px) and (max-width: 1439px) {
   .main-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 15px;
   }
 }
 
-/* 中等屏幕：保持左右 1:1 等宽对齐 */
+/* 紧凑桌面屏幕（1000px - 1199px） */
 @media (min-width: 1000px) and (max-width: 1199px) {
   .main-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .user-card-container {
-    gap: 16px;
-    padding: 22px;
-    min-height: 292px;
+    grid-template-columns: minmax(0, 5.2fr) minmax(0, 6.8fr);
+    gap: 14px;
   }
 
   .balance-cards-right {
@@ -7338,6 +7327,11 @@ html.dark .permanent-entry-desc kbd {
     height: auto !important;
     min-height: 180px !important;
     max-height: 280px !important;
+  }
+
+  .notice-section.is-left-compact {
+    min-height: auto !important;
+    max-height: none !important;
   }
 
   .left-bottom,
@@ -10430,7 +10424,7 @@ html.dark .subscription-item-compact:hover {
 
 .multi-sub-tabs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 8px;
 }
 
@@ -11147,7 +11141,7 @@ html.dark .sub-campus-net-icon {
   border-radius: 18px;
   padding: 13px 15px;
   gap: 8px;
-  flex: 1 1 0%;
+  flex: 1 0 auto;
   min-height: 0;
   border: 1px solid rgba(15, 23, 42, 0.11);
   box-shadow:
@@ -11189,42 +11183,148 @@ html.dark .sub-campus-net-icon {
 }
 
 .dashboard-page .trend-stat-chip {
-  padding: 5px 9px;
+  padding: 5px 8px;
+  gap: 5px;
   border-radius: 9px;
 }
 
-.dashboard-page .chip-label,
+.dashboard-page .chip-label {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .dashboard-page .chip-val {
   font-size: 11.5px;
 }
 
 .dashboard-page .home-trend-chart-wrap {
-  flex: 1 1 110px;
-  min-height: 110px;
+  flex: 1 1 155px;
+  min-height: 155px;
   padding: 4px 4px 2px;
 }
 
 .dashboard-page .home-trend-canvas {
-  min-height: 102px;
+  min-height: 145px;
 }
 
-.dashboard-page .multi-sub-bar {
-  padding: 9px 11px;
+/* 绿色账户主卡内嵌的多订阅栏：采用磨砂玻璃外框 + 高对比纯白订阅卡，彻底消除绿底暗字难以辨认问题 */
+.dashboard-page .user-card-container .multi-sub-bar {
+  margin: 0;
+  padding: 10px 12px;
   border-radius: 13px;
-  gap: 7px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
 }
 
-.dashboard-page .multi-sub-tab {
-  padding: 7px 10px;
+.dashboard-page .user-card-container .multi-sub-bar-head {
+  margin-bottom: 8px;
+}
+
+.dashboard-page .user-card-container .multi-sub-bar-title {
+  color: #ffffff;
+}
+
+.dashboard-page .user-card-container .multi-sub-count-pill {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
+.dashboard-page .user-card-container .multi-sub-count-pill.is-full {
+  background: rgba(254, 243, 199, 0.94);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #92400e;
+}
+
+.dashboard-page .user-card-container .multi-sub-action-btn {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+}
+
+.dashboard-page .user-card-container .multi-sub-action-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #ffffff;
+}
+
+.dashboard-page .user-card-container .multi-sub-action-btn.is-accent {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0f766e;
+  box-shadow: 0 2px 8px rgba(6, 78, 59, 0.18);
+}
+
+.dashboard-page .user-card-container .multi-sub-action-btn.is-accent:hover:not(:disabled) {
+  background: #f0fdfa;
+  border-color: #ffffff;
+  color: #0d9488;
+}
+
+.dashboard-page .user-card-container .multi-sub-tab {
+  padding: 8px 11px;
   border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: 0 3px 10px rgba(6, 78, 59, 0.12);
 }
 
-/* 全球专线态势与快捷服务（下移至订阅链接下方：左侧国家地区 + 右侧 2x2 快捷服务并排） */
+.dashboard-page .user-card-container .multi-sub-tab:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 6px 16px rgba(6, 78, 59, 0.2);
+}
+
+.dashboard-page .user-card-container .multi-sub-tab.is-primary {
+  background: #ffffff;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 6px 18px -4px rgba(6, 78, 59, 0.24);
+}
+
+.dashboard-page .user-card-container .multi-sub-tab-name {
+  color: #0f172a;
+}
+
+.dashboard-page .user-card-container .multi-sub-default-tag {
+  background: rgba(16, 185, 129, 0.15);
+  color: #047857;
+}
+
+.dashboard-page .user-card-container .multi-sub-type-tag {
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+}
+
+.dashboard-page .user-card-container .multi-sub-tab-meta {
+  color: #475569;
+}
+
+.dashboard-page .user-card-container .multi-sub-history-wrap {
+  border-top-color: rgba(255, 255, 255, 0.26);
+}
+
+.dashboard-page .user-card-container .multi-sub-history-toggle {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.dashboard-page .user-card-container .multi-sub-history-toggle:hover {
+  color: #ffffff;
+}
+
+.dashboard-page .user-card-container .multi-sub-history-item {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.62);
+  color: #1e293b;
+}
+
+/* 全球专线态势与快捷服务（宽屏左右分栏，中小屏自动上下叠放避免国家标签折叠与卡片溢出） */
 .dashboard-page .network-hub-card {
   border-radius: 18px;
   padding: 12px 15px;
   gap: 10px;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   min-height: 0;
   border: 1px solid rgba(15, 23, 42, 0.11);
   box-shadow:
@@ -11270,10 +11370,10 @@ html.dark .sub-campus-net-icon {
 }
 
 .network-hub-split {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr);
   gap: 10px;
   align-items: stretch;
 }
@@ -11351,6 +11451,54 @@ html.dark .sub-campus-net-icon {
 
 .quick-hub-grid.is-side-grid .quick-tile-desc {
   font-size: 10.5px;
+}
+
+@media (max-width: 1520px) {
+  .network-hub-split {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .regions-tags.is-wrapped {
+    overflow-y: visible;
+    max-height: none;
+  }
+
+  .quick-hub-grid.is-side-grid {
+    grid-auto-rows: auto;
+    height: auto;
+  }
+
+  .quick-hub-grid.is-side-grid .quick-hub-tile {
+    height: auto;
+    min-height: 52px;
+    padding: 9px 12px;
+  }
+}
+
+@supports (container-type: inline-size) {
+  @container (max-width: 1380px) {
+    .network-hub-split {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .regions-tags.is-wrapped {
+      overflow-y: visible;
+      max-height: none;
+    }
+
+    .quick-hub-grid.is-side-grid {
+      grid-auto-rows: auto;
+      height: auto;
+    }
+
+    .quick-hub-grid.is-side-grid .quick-hub-tile {
+      height: auto;
+      min-height: 52px;
+      padding: 9px 12px;
+    }
+  }
 }
 
 /* 12+ 专属客户端格式弹窗内部样式 */
@@ -11431,6 +11579,12 @@ html.dark .sub-campus-net-icon {
   }
 }
 
+@media (max-width: 520px) {
+  .quick-hub-grid.is-side-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* 深色模式适配新增元素与统一强化卡片轮廓阴影 */
 html.dark .dashboard-page .dashboard-trend-card,
 html.dark .dashboard-page .network-hub-card,
@@ -11455,6 +11609,29 @@ html.dark .permanent-entry-card {
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(14, 165, 233, 0.12));
   border-color: rgba(52, 211, 153, 0.34);
   box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.5);
+}
+
+html.dark .permanent-guide-btn {
+  background: rgba(20, 184, 166, 0.16);
+  border-color: rgba(45, 212, 191, 0.32);
+  color: #5eead4;
+}
+
+html.dark .permanent-guide-btn:hover {
+  background: rgba(20, 184, 166, 0.24);
+  border-color: rgba(45, 212, 191, 0.48);
+}
+
+html.dark .permanent-entry-actions .app-btn--secondary {
+  background: rgba(30, 41, 59, 0.82);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #e2e8f0;
+}
+
+html.dark .permanent-entry-actions .app-btn--secondary:hover {
+  background: rgba(30, 41, 59, 0.96);
+  border-color: rgba(45, 212, 191, 0.45);
+  color: #5eead4;
 }
 
 .mobile-quick-sub-card,
@@ -11554,5 +11731,105 @@ html.dark .formats-modal-tip {
 
 html.dark .formats-modal-docs-link {
   color: #38bdf8;
+}
+
+/* 深色模式下同步适配账户主卡内嵌的多订阅栏与卡片对比度 */
+html.dark .dashboard-page .user-card-container .multi-sub-bar {
+  background: rgba(10, 22, 28, 0.52);
+  border-color: rgba(102, 201, 179, 0.24);
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-bar-title {
+  color: #f1f5f9;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-count-pill {
+  background: rgba(45, 212, 191, 0.18);
+  border-color: rgba(45, 212, 191, 0.28);
+  color: #5eead4;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-count-pill.is-full {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fcd34d;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-action-btn {
+  background: rgba(30, 41, 59, 0.78);
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-action-btn:hover:not(:disabled) {
+  background: rgba(30, 41, 59, 0.94);
+  border-color: rgba(45, 212, 191, 0.45);
+  color: #5eead4;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-action-btn.is-accent {
+  background: rgba(20, 184, 166, 0.22);
+  border-color: rgba(45, 212, 191, 0.42);
+  color: #5eead4;
+  box-shadow: none;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-action-btn.is-accent:hover:not(:disabled) {
+  background: rgba(20, 184, 166, 0.32);
+  border-color: #2dd4bf;
+  color: #99f6e4;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-tab {
+  background: rgba(15, 23, 35, 0.78);
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow: none;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-tab:hover {
+  background: rgba(22, 34, 51, 0.92);
+  border-color: rgba(45, 212, 191, 0.45);
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-tab.is-primary {
+  background: rgba(13, 148, 136, 0.24);
+  border-color: #2dd4bf;
+  box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.24);
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-tab-name {
+  color: #f8fafc;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-default-tag {
+  background: rgba(45, 212, 191, 0.22);
+  color: #5eead4;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-type-tag {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-tab-meta {
+  color: #cbd5e1;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-history-wrap {
+  border-top-color: rgba(148, 163, 184, 0.22);
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-history-toggle {
+  color: #94a3b8;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-history-toggle:hover {
+  color: #e2e8f0;
+}
+
+html.dark .dashboard-page .user-card-container .multi-sub-history-item {
+  background: rgba(15, 23, 35, 0.78);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
 }
 </style>

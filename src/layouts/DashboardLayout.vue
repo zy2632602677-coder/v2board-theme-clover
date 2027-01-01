@@ -2252,8 +2252,16 @@ onMounted(() => {
 
 @media (min-width: 1024px) and (min-height: 680px) {
   .ios-content-container.is-dashboard-single-screen {
-    height: 100%;
-    padding: 12px clamp(16px, 2vw, 24px) 14px;
+    min-height: 100%;
+    height: auto;
+    padding: 12px clamp(16px, 2vw, 24px) 22px;
+  }
+}
+
+/* 中小高度桌面屏（如 MacBook 13"/14"）自然滚动并为右下角客服悬浮球留出底部余量 */
+@media (min-width: 1024px) and (max-height: 920px) {
+  .ios-content-container.is-dashboard-single-screen {
+    padding-bottom: 72px;
   }
 }
 

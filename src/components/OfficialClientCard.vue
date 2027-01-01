@@ -1801,198 +1801,6 @@ defineExpose({
   }
 }
 
-/* 深色模式适配 */
-:global(html.dark) .official-client-card {
-  background: rgba(18, 25, 36, 0.92);
-  border-color: rgba(148, 163, 184, 0.15);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
-}
-
-:global(html.dark) .occ-brand-badge {
-  background: transparent;
-}
-
-:global(html.dark) .occ-title,
-:global(html.dark) .occ-platform-title,
-:global(html.dark) .occ-modal-section-head,
-:global(html.dark) .occ-sha-title {
-  color: #f1f5f9;
-}
-
-:global(html.dark) .occ-feature-pill {
-  background: rgba(20, 184, 166, 0.18);
-  color: #5eead4;
-}
-
-:global(html.dark) .occ-meta-btn {
-  background: rgba(30, 41, 59, 0.72);
-  border-color: rgba(148, 163, 184, 0.18);
-  color: #cbd5e1;
-}
-
-:global(html.dark) .occ-meta-btn:hover {
-  border-color: rgba(45, 212, 191, 0.34);
-  color: #5eead4;
-}
-
-:global(html.dark) .occ-version-mono {
-  color: #5eead4;
-}
-
-:global(html.dark) .occ-perk-banner {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(20, 184, 166, 0.09) 100%);
-  border-color: rgba(52, 211, 153, 0.3);
-}
-
-:global(html.dark) .occ-perk-title-wrap,
-:global(html.dark) .occ-perk-icon {
-  color: #6ee7b7;
-}
-
-:global(html.dark) .occ-perk-chip {
-  background: rgba(52, 211, 153, 0.2);
-  color: #6ee7b7;
-}
-
-:global(html.dark) .occ-perk-chip.is-device {
-  background: rgba(45, 212, 191, 0.2);
-  color: #5eead4;
-}
-
-:global(html.dark) .occ-perk-chip.is-policy {
-  background: rgba(148, 163, 184, 0.18);
-  color: #e2e8f0;
-}
-
-:global(html.dark) .occ-perk-desc {
-  color: #cbd5e1;
-}
-
-:global(html.dark) .occ-ios-notice,
-:global(html.dark) .occ-force-banner {
-  background: rgba(245, 158, 11, 0.14);
-  border-color: rgba(251, 191, 36, 0.28);
-  color: #fcd34d;
-}
-
-:global(html.dark) .occ-spotlight {
-  background: linear-gradient(135deg, rgba(20, 184, 166, 0.15) 0%, rgba(52, 211, 153, 0.08) 100%);
-  border-color: rgba(45, 212, 191, 0.24);
-}
-
-:global(html.dark) .occ-os-icon-box {
-  background: rgba(15, 23, 35, 0.9);
-  border-color: rgba(148, 163, 184, 0.18);
-  color: #5eead4;
-}
-
-:global(html.dark) .occ-match-tag {
-  background: rgba(15, 23, 35, 0.78);
-  border-color: rgba(148, 163, 184, 0.2);
-  color: #94a3b8;
-}
-
-:global(html.dark) .occ-match-tag.is-matched {
-  background: #0d9488;
-  border-color: #14b8a6;
-  color: #ffffff;
-}
-
-:global(html.dark) .occ-platform-req,
-:global(html.dark) .occ-sha-guide,
-:global(html.dark) .occ-notes-empty {
-  color: #94a3b8;
-}
-
-:global(html.dark) .occ-platform-track {
-  background: rgba(11, 17, 26, 0.85);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
-}
-
-:global(html.dark) .occ-platform-tab {
-  color: #94a3b8;
-}
-
-:global(html.dark) .occ-platform-tab:hover:not(.is-active) {
-  color: #e2e8f0;
-}
-
-:global(html.dark) .occ-platform-tab.is-active {
-  background: rgba(30, 41, 59, 0.96);
-  color: #5eead4;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
-}
-
-:global(html.dark) .occ-notes-box,
-:global(html.dark) .occ-sha-card {
-  background: rgba(30, 41, 59, 0.56);
-  border-color: rgba(148, 163, 184, 0.15);
-}
-
-:global(html.dark) .occ-note-line {
-  color: #cbd5e1;
-}
-
-:global(html.dark) .occ-sha-copy-btn {
-  background: rgba(20, 184, 166, 0.18);
-  border-color: rgba(45, 212, 191, 0.3);
-  color: #5eead4;
-}
-
-:global(html.dark) .occ-sha-down-link {
-  background: rgba(15, 23, 35, 0.8);
-  border-color: rgba(148, 163, 184, 0.2);
-  color: #e2e8f0;
-}
-
-:global(html.dark) .occ-sha-code {
-  background: rgba(11, 17, 26, 0.85);
-  color: #cbd5e1;
-}
-
-:global(html.dark) .occ-campus-notice {
-  background: rgba(20, 184, 166, 0.11);
-  border-color: rgba(45, 212, 191, 0.24);
-  color: #99f6e4;
-}
-
-:global(html.dark) .occ-campus-icon {
-  color: #2dd4bf;
-}
-
-:global(html.dark) .occ-appstore-identity,
-:global(html.dark) .occ-verify-box {
-  background: rgba(30, 41, 59, 0.62);
-  border-color: rgba(148, 163, 184, 0.16);
-}
-
-:global(html.dark) .occ-appstore-name,
-:global(html.dark) .occ-verify-head,
-:global(html.dark) .occ-verify-val {
-  color: #f1f5f9;
-}
-
-:global(html.dark) .occ-appstore-dev,
-:global(html.dark) .occ-verify-label,
-:global(html.dark) .occ-verify-tip {
-  color: #94a3b8;
-}
-
-:global(html.dark) .occ-appstore-verified-pill {
-  background: rgba(52, 211, 153, 0.2);
-  color: #6ee7b7;
-}
-
-:global(html.dark) .occ-appleid-alert {
-  background: rgba(245, 158, 11, 0.14);
-  border-color: rgba(251, 191, 36, 0.3);
-  color: #fde68a;
-}
-
-:global(html.dark) .occ-appleid-alert-title {
-  color: #fcd34d;
-}
-
 .occ-step-badge {
   display: inline-flex;
   align-items: center;
@@ -2078,11 +1886,31 @@ defineExpose({
 }
 
 .official-client-card.is-compact .occ-platform-tab {
-  height: 28px;
+  min-height: 30px;
+  height: 30px;
   font-size: 11.5px;
 }
 
-:global(html.dark) .official-client-card.is-compact {
+</style>
+
+<style>
+/* 深色模式适配（独立非 scoped 块，避免 Tailwind v4 / LightningCSS 剥离 :global(html.dark) 规则） */
+html.dark .official-client-card {
+  background: #131d29;
+  border-color: rgba(45, 212, 191, 0.28);
+  border-top: 3px solid #14b8a6;
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.56),
+    0 4px 12px -4px rgba(20, 184, 166, 0.16);
+}
+
+html.dark .official-client-card:hover {
+  border-color: rgba(45, 212, 191, 0.42);
+  border-top-color: #14b8a6;
+}
+
+html.dark .official-client-card.is-compact {
+  background: #131d29;
   border-color: rgba(45, 212, 191, 0.34);
   border-top: 3px solid #14b8a6;
   box-shadow:
@@ -2090,7 +1918,194 @@ defineExpose({
     0 4px 12px -4px rgba(20, 184, 166, 0.16);
 }
 
-:global(html.dark) .occ-verify-row {
+html.dark .official-client-card .occ-brand-badge {
+  background: transparent;
+}
+
+html.dark .official-client-card .occ-title,
+html.dark .official-client-card .occ-platform-title,
+html.dark .occ-modal-body .occ-modal-section-head,
+html.dark .occ-modal-body .occ-sha-title {
+  color: #f1f5f9;
+}
+
+html.dark .official-client-card .occ-feature-pill {
+  background: rgba(20, 184, 166, 0.18);
+  color: #5eead4;
+}
+
+html.dark .official-client-card .occ-meta-btn {
+  background: rgba(30, 41, 59, 0.78);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+}
+
+html.dark .official-client-card .occ-meta-btn:hover {
+  background: rgba(30, 41, 59, 0.94);
+  border-color: rgba(45, 212, 191, 0.38);
+  color: #5eead4;
+}
+
+html.dark .official-client-card .occ-version-mono,
+html.dark .occ-modal-body .occ-version-mono {
+  color: #5eead4;
+}
+
+html.dark .official-client-card .occ-perk-banner {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(20, 184, 166, 0.09) 100%);
+  border-color: rgba(52, 211, 153, 0.3);
+}
+
+html.dark .official-client-card .occ-perk-title-wrap,
+html.dark .official-client-card .occ-perk-icon {
+  color: #6ee7b7;
+}
+
+html.dark .official-client-card .occ-perk-chip {
+  background: rgba(52, 211, 153, 0.2);
+  color: #6ee7b7;
+}
+
+html.dark .official-client-card .occ-perk-chip.is-device {
+  background: rgba(45, 212, 191, 0.2);
+  color: #5eead4;
+}
+
+html.dark .official-client-card .occ-perk-chip.is-policy {
+  background: rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
+}
+
+html.dark .official-client-card .occ-perk-desc {
+  color: #cbd5e1;
+}
+
+html.dark .official-client-card .occ-ios-notice,
+html.dark .occ-modal-body .occ-force-banner {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.28);
+  color: #fcd34d;
+}
+
+html.dark .official-client-card .occ-spotlight {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.15) 0%, rgba(52, 211, 153, 0.08) 100%);
+  border-color: rgba(45, 212, 191, 0.26);
+}
+
+html.dark .official-client-card .occ-os-icon-box {
+  background: rgba(15, 23, 35, 0.9);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #5eead4;
+}
+
+html.dark .official-client-card .occ-match-tag {
+  background: rgba(15, 23, 35, 0.78);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #94a3b8;
+}
+
+html.dark .official-client-card .occ-match-tag.is-matched {
+  background: #0d9488;
+  border-color: #14b8a6;
+  color: #ffffff;
+}
+
+html.dark .official-client-card .occ-platform-req,
+html.dark .occ-modal-body .occ-sha-guide,
+html.dark .occ-modal-body .occ-notes-empty {
+  color: #94a3b8;
+}
+
+html.dark .official-client-card .occ-platform-track {
+  background: rgba(11, 17, 26, 0.85);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .official-client-card .occ-platform-tab {
+  color: #94a3b8;
+}
+
+html.dark .official-client-card .occ-platform-tab:hover:not(.is-active) {
+  color: #e2e8f0;
+}
+
+html.dark .official-client-card .occ-platform-tab.is-active {
+  background: rgba(30, 41, 59, 0.96);
+  color: #5eead4;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+}
+
+html.dark .occ-modal-body .occ-notes-box,
+html.dark .occ-modal-body .occ-sha-card {
+  background: rgba(30, 41, 59, 0.56);
+  border-color: rgba(148, 163, 184, 0.15);
+}
+
+html.dark .occ-modal-body .occ-note-line {
+  color: #cbd5e1;
+}
+
+html.dark .occ-modal-body .occ-sha-copy-btn {
+  background: rgba(20, 184, 166, 0.18);
+  border-color: rgba(45, 212, 191, 0.3);
+  color: #5eead4;
+}
+
+html.dark .occ-modal-body .occ-sha-down-link {
+  background: rgba(15, 23, 35, 0.8);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #e2e8f0;
+}
+
+html.dark .occ-modal-body .occ-sha-code {
+  background: rgba(11, 17, 26, 0.85);
+  color: #cbd5e1;
+}
+
+html.dark .official-client-card .occ-campus-notice {
+  background: rgba(20, 184, 166, 0.11);
+  border-color: rgba(45, 212, 191, 0.24);
+  color: #99f6e4;
+}
+
+html.dark .official-client-card .occ-campus-icon {
+  color: #2dd4bf;
+}
+
+html.dark .occ-appstore-body .occ-appstore-identity,
+html.dark .occ-appstore-body .occ-verify-box {
+  background: rgba(30, 41, 59, 0.62);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+html.dark .occ-appstore-body .occ-appstore-name,
+html.dark .occ-appstore-body .occ-verify-head,
+html.dark .occ-appstore-body .occ-verify-val {
+  color: #f1f5f9;
+}
+
+html.dark .occ-appstore-body .occ-appstore-dev,
+html.dark .occ-appstore-body .occ-verify-label,
+html.dark .occ-appstore-body .occ-verify-tip {
+  color: #94a3b8;
+}
+
+html.dark .occ-appstore-body .occ-appstore-verified-pill {
+  background: rgba(52, 211, 153, 0.2);
+  color: #6ee7b7;
+}
+
+html.dark .occ-appstore-body .occ-appleid-alert {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.3);
+  color: #fde68a;
+}
+
+html.dark .occ-appstore-body .occ-appleid-alert-title {
+  color: #fcd34d;
+}
+
+html.dark .occ-appstore-body .occ-verify-row {
   border-bottom-color: rgba(148, 163, 184, 0.14);
 }
 </style>
