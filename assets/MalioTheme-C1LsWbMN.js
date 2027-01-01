@@ -1,0 +1,1 @@
+import o from"./index-Bc0_kyUx.js";import{d as e,h as r,o as t}from"./index-BWOUQ6bi.js";import"./LanguageToggle-F92NDXza.js";import"./index-Bf0SeVe3.js";import"./planFilterLabel-C5giJVSO.js";import"./markdown--jOyqYRm.js";const l=e({__name:"MalioTheme",setup(a){return(m,p)=>(t(),r(o))}});export{l as default};
